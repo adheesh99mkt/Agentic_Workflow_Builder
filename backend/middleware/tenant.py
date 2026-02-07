@@ -7,9 +7,10 @@ from fastapi import Request, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db, set_tenant_context
 from middleware.auth import verify_token, TokenData
-from models import Tenant, User
+from models import Tenant, User, TenantStatus
 from sqlalchemy import select
 import logging
+import uuid as uuid_module
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,17 @@ class TenantIsolationMiddleware:
             request.state.tenant_id = token_data.tenant_id
             request.state.roles = token_data.roles
             
-            # Validate tenant and user in database
+            # Special case: platform_admin creating/managing tenants doesn't need tenant_id
+            is_tenant_management = request.url.path.startswith("/api/v1/tenants")
+            is_platform_admin = "platform_admin" in token_data.roles
+            
+            if is_tenant_management and is_platform_admin and not token_data.tenant_id:
+                # Platform admin managing tenants - skip tenant validation
+                logger.info(f"Platform admin {token_data.user_id} accessing tenant management")
+                response = await call_next(request)
+                return response
+            
+            # For all other requests, validate tenant and user
             async for db in get_db():
                 await self._validate_tenant_and_user(db, token_data)
                 
@@ -87,8 +98,9 @@ class TenantIsolationMiddleware:
         5. User is active
         """
         # Check tenant
+        tenant_uuid = uuid_module.UUID(token_data.tenant_id) if isinstance(token_data.tenant_id, str) else token_data.tenant_id
         tenant_result = await db.execute(
-            select(Tenant).where(Tenant.id == token_data.tenant_id)
+            select(Tenant).where(Tenant.id == tenant_uuid)
         )
         tenant = tenant_result.scalar_one_or_none()
         
@@ -98,15 +110,16 @@ class TenantIsolationMiddleware:
                 detail=f"Tenant {token_data.tenant_id} not found"
             )
         
-        if tenant.status != "active":
+        if tenant.status != TenantStatus.ACTIVE:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Tenant {tenant.slug} is {tenant.status}"
             )
         
         # Check user
+        user_keycloak_id = uuid_module.UUID(token_data.user_id) if isinstance(token_data.user_id, str) else token_data.user_id
         user_result = await db.execute(
-            select(User).where(User.keycloak_id == token_data.user_id)
+            select(User).where(User.keycloak_id == user_keycloak_id)
         )
         user = user_result.scalar_one_or_none()
         
@@ -116,7 +129,7 @@ class TenantIsolationMiddleware:
                 detail=f"User {token_data.user_id} not found"
             )
         
-        if str(user.tenant_id) != token_data.tenant_id:
+        if user.tenant_id != tenant_uuid:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="User does not belong to this tenant"

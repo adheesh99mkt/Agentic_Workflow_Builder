@@ -45,6 +45,13 @@ async def create_user(
 ):
     """Create user in tenant"""
     
+    # Platform admins without tenant_id cannot create users
+    if not current_user.tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Tenant context required for user creation"
+        )
+    
     # Set tenant context
     await set_tenant_context(db, current_user.tenant_id)
     
@@ -58,8 +65,9 @@ async def create_user(
             detail="User already exists"
         )
     
+    tenant_uuid = uuid.UUID(current_user.tenant_id) if isinstance(current_user.tenant_id, str) else current_user.tenant_id
     new_user = User(
-        tenant_id=uuid.UUID(current_user.tenant_id),
+        tenant_id=tenant_uuid,
         keycloak_id=user_data.keycloak_id,
         email=user_data.email,
         role=user_data.role,
@@ -89,10 +97,18 @@ async def get_current_user_info(
 ):
     """Get current user information"""
     
+    # Platform admins without tenant_id cannot get user info
+    if not current_user.tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Tenant context required"
+        )
+    
     await set_tenant_context(db, current_user.tenant_id)
     
+    user_keycloak_id = uuid.UUID(current_user.user_id) if isinstance(current_user.user_id, str) else current_user.user_id
     result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.user_id)
+        select(User).where(User.keycloak_id == user_keycloak_id)
     )
     user = result.scalar_one_or_none()
     
@@ -118,6 +134,13 @@ async def list_users(
     current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin"]))
 ):
     """List all users in tenant"""
+    
+    # Platform admins without tenant_id cannot list users
+    if not current_user.tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Tenant context required"
+        )
     
     await set_tenant_context(db, current_user.tenant_id)
     

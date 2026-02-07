@@ -37,6 +37,13 @@ async def upload_schema(
     
     Validates CSV and stores normalized schema metadata
     """
+    # Platform admins without tenant_id cannot upload schemas
+    if not current_user.tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Tenant context required for schema upload"
+        )
+    
     await set_tenant_context(db, current_user.tenant_id)
     
     # Validate file type
@@ -48,7 +55,7 @@ async def upload_schema(
     
     # Read file content
     content = await file.read()
-    csv_content = content.decode('utf-8')
+    csv_content = content.decode('utf-8-sig')
     
     # Validate schema
     try:
@@ -60,41 +67,59 @@ async def upload_schema(
         )
     
     # Get tenant
+    tenant_uuid = uuid.UUID(current_user.tenant_id) if isinstance(current_user.tenant_id, str) else current_user.tenant_id
     result = await db.execute(
-        select(Tenant).where(Tenant.id == uuid.UUID(current_user.tenant_id))
+        select(Tenant).where(Tenant.id == tenant_uuid)
     )
     tenant = result.scalar_one()
     
     # Get user
+    user_keycloak_id = uuid.UUID(current_user.user_id) if isinstance(current_user.user_id, str) else current_user.user_id
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.user_id)
+        select(User).where(User.keycloak_id == user_keycloak_id)
     )
     user = user_result.scalar_one()
     
     # Increment version
     new_version = tenant.schema_version + 1
     
+    # Deactivate old schema versions
+    old_versions_result = await db.execute(
+        select(TenantSchemaVersion).where(
+            TenantSchemaVersion.tenant_id == tenant.id,
+            TenantSchemaVersion.is_active == True
+        )
+    )
+    old_versions = old_versions_result.scalars().all()
+    for old_version in old_versions:
+        old_version.is_active = False
+    
     # Update tenant schema
     tenant.schema_metadata = schema_metadata.dict()
     tenant.schema_version = new_version
     
-    # Create schema version record
+    # Create schema version record with new fields
     schema_version = TenantSchemaVersion(
         tenant_id=tenant.id,
         version=new_version,
         schema_metadata=schema_metadata.dict(),
-        uploaded_by=user.id
+        uploaded_by=user.id,
+        upload_source="csv",
+        validation_status="valid",
+        validation_errors=None,
+        is_active=True
     )
     
     db.add(schema_version)
     await db.commit()
+    await db.refresh(schema_version)
     
     logger.info(f"Uploaded schema v{new_version} for tenant {tenant.slug}")
     
     return SchemaUploadResponse(
         version=new_version,
         tables_count=len(schema_metadata.tables),
-        uploaded_at=schema_version.uploaded_at.isoformat()
+        uploaded_at=schema_version.created_at.isoformat()
     )
 
 
@@ -105,10 +130,18 @@ async def get_current_schema(
 ):
     """Get current schema metadata"""
     
+    # Platform admins without tenant_id cannot get schema
+    if not current_user.tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Tenant context required for schema retrieval"
+        )
+    
     await set_tenant_context(db, current_user.tenant_id)
     
+    tenant_uuid = uuid.UUID(current_user.tenant_id) if isinstance(current_user.tenant_id, str) else current_user.tenant_id
     result = await db.execute(
-        select(Tenant).where(Tenant.id == uuid.UUID(current_user.tenant_id))
+        select(Tenant).where(Tenant.id == tenant_uuid)
     )
     tenant = result.scalar_one()
     
@@ -126,7 +159,8 @@ async def download_template():
     import os
     
     template_path = os.path.join(
-        os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+        os.path.dirname(os.path.dirname(__file__)),
+        "static",
         "schema_template_v1.csv"
     )
     

@@ -13,6 +13,7 @@ import uuid
 from database import get_db
 from models import Tenant, TenantStatus, DBType
 from middleware.auth import get_current_user, require_role, TokenData
+from services.encryption import encrypt_credentials, decrypt_credentials
 import logging
 
 logger = logging.getLogger(__name__)
@@ -79,8 +80,8 @@ async def create_tenant(
             detail=f"Tenant with slug '{tenant_data.slug}' already exists"
         )
     
-    # TODO: Encrypt db_config before storage
-    # For now, store as-is (SECURITY: implement encryption)
+    # Encrypt db_config before storage
+    encrypted_config = encrypt_credentials(tenant_data.db_config)
     
     # Create tenant
     new_tenant = Tenant(
@@ -88,7 +89,7 @@ async def create_tenant(
         slug=tenant_data.slug,
         status=TenantStatus.ACTIVE,
         db_type=tenant_data.db_type,
-        db_config=tenant_data.db_config,
+        db_config={"encrypted": encrypted_config},
         schema_metadata={"tables": []},
         schema_version=1
     )
@@ -186,8 +187,9 @@ async def update_tenant(
     if tenant_data.status:
         tenant.status = tenant_data.status
     if tenant_data.db_config:
-        # TODO: Encrypt before storage
-        tenant.db_config = tenant_data.db_config
+        # Encrypt before storage
+        encrypted_config = encrypt_credentials(tenant_data.db_config)
+        tenant.db_config = {"encrypted": encrypted_config}
     
     await db.commit()
     await db.refresh(tenant)

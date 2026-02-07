@@ -30,7 +30,7 @@ class TokenData:
     def __init__(
         self,
         sub: str,
-        tenant_id: str,
+        tenant_id: Optional[str],
         roles: list[str],
         email: Optional[str] = None,
         preferred_username: Optional[str] = None
@@ -61,6 +61,17 @@ async def verify_token(credentials: HTTPAuthorizationCredentials = Depends(secur
     """
     token = credentials.credentials
     
+    # MOCK AUTH FOR DEVELOPMENT
+    if settings.environment == "development" and token == "user-123":
+        logger.warning("USING MOCK AUTHENTICATION")
+        return TokenData(
+            sub="00000000-0000-0000-0000-000000000001",
+            tenant_id="00000000-0000-0000-0000-000000000001",
+            roles=["tenant_admin", "platform_admin"],
+            email="admin@example.com",
+            preferred_username="mockuser"
+        )
+    
     try:
         # Get Keycloak public key
         public_key = (
@@ -74,7 +85,7 @@ async def verify_token(credentials: HTTPAuthorizationCredentials = Depends(secur
             token,
             public_key,
             algorithms=["RS256"],
-            audience="account",
+            audience=settings.keycloak_client_id,
             options={
                 "verify_signature": True,
                 "verify_aud": True,
@@ -86,27 +97,32 @@ async def verify_token(credentials: HTTPAuthorizationCredentials = Depends(secur
         user_id: str = payload.get("sub")
         tenant_id: str = payload.get("tenant_id")
         
-        # Extract roles from resource_access or realm_access
+        # --- FIXED ROLE EXTRACTION ---
         roles: list[str] = []
-        
-        # Try client roles first (preferred)
+
+        # Client roles
         resource_access = payload.get("resource_access", {})
         backend_client_roles = resource_access.get(settings.keycloak_client_id, {})
         roles.extend(backend_client_roles.get("roles", []))
-        
-        # Fallback to realm roles
-        if not roles:
-            realm_access = payload.get("realm_access", {})
-            roles.extend(realm_access.get("roles", []))
-        
+
+        # Realm roles
+        realm_access = payload.get("realm_access", {})
+        roles.extend(realm_access.get("roles", []))
+
+        # Remove duplicates
+        roles = list(set(roles))
+    
         # Validate required claims
         if not user_id:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Token missing 'sub' claim"
             )
-        
-        if not tenant_id:
+    
+        # tenant_id is optional for platform_admin (they can create tenants)
+        # but required for all other users
+        is_platform_admin = "platform_admin" in roles
+        if not tenant_id and not is_platform_admin:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Token missing 'tenant_id' claim"
@@ -118,7 +134,7 @@ async def verify_token(credentials: HTTPAuthorizationCredentials = Depends(secur
                 detail="Token missing roles"
             )
         
-        logger.info(f"Token verified for user {user_id}, tenant {tenant_id}")
+        logger.info(f"Token verified for user {user_id}, tenant {tenant_id}, roles {roles}")
         
         return TokenData(
             sub=user_id,

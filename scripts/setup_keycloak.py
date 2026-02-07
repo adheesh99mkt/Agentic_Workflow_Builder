@@ -45,7 +45,7 @@ def setup_keycloak():
                 "realm": REALM_NAME,
                 "enabled": True,
                 "displayName": "AI Platform",
-                "registrationAllowed": False,
+                "registrationAllowed": True,
                 "loginWithEmailAllowed": True,
                 "duplicateEmailsAllowed": False,
                 "resetPasswordAllowed": True,

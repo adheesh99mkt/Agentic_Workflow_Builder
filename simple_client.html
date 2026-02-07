@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic Backend Client</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: '#0f172a',
+                        card: '#1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-dark text-slate-200 min-h-screen font-sans">
+
+    <div class="max-w-4xl mx-auto p-8">
+        <header class="mb-10 flex justify-between items-center border-b border-slate-700 pb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-white tracking-tight">Agentic Workflow Builder</h1>
+                <p class="text-slate-400 mt-1">Direct Backend Interface</p>
+            </div>
+            <div class="text-xs font-mono bg-slate-800 px-3 py-1 rounded border border-slate-700">
+                v1.0.0
+            </div>
+        </header>
+
+        <!-- Auth Section -->
+        <div class="bg-card rounded-xl p-6 mb-8 border border-slate-700 shadow-lg">
+            <h2 class="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                    </path>
+                </svg>
+                Authentication
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-xs uppercase text-slate-500 font-bold mb-1">User ID / Token</label>
+                    <input type="text" id="auth-token" value="user-123"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase text-slate-500 font-bold mb-1">Tenant ID</label>
+                    <input type="text" id="tenant-id" value="tenant-123"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500 transition-colors">
+                </div>
+            </div>
+            <div class="flex justify-between items-center">
+                <button onclick="saveAuth()"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-indigo-500/20">
+                    Set Credentials
+                </button>
+                <div id="auth-status" class="text-sm font-medium text-amber-500 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    Ready to Connect
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Agents Section -->
+            <div class="bg-card rounded-xl p-6 border border-slate-700 shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-semibold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z">
+                            </path>
+                        </svg>
+                        Agents
+                    </h2>
+                    <span id="agent-count"
+                        class="bg-slate-800 text-xs px-2 py-1 rounded border border-slate-600">0</span>
+                </div>
+
+                <div class="flex gap-2 mb-4">
+                    <button onclick="fetchAgents()"
+                        class="flex-1 bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-lg text-sm transition-colors border border-slate-600">
+                        Refresh List
+                    </button>
+                    <button onclick="createAgent()"
+                        class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-sm transition-colors shadow-lg shadow-emerald-500/20">
+                        + New Agent
+                    </button>
+                </div>
+
+                <div class="bg-slate-900 rounded-lg border border-slate-700 min-h-[150px] max-h-[300px] overflow-y-auto p-1"
+                    id="agents-container">
+                    <div class="p-8 text-center text-slate-500 text-sm">No agents found.</div>
+                </div>
+            </div>
+
+            <!-- Executions Section -->
+            <div class="bg-card rounded-xl p-6 border border-slate-700 shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-semibold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        Executions
+                    </h2>
+                    <button onclick="fetchExecutions()" class="text-slate-400 hover:text-white transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="bg-slate-900 rounded-lg border border-slate-700 min-h-[200px] max-h-[350px] overflow-y-auto p-1"
+                    id="executions-container">
+                    <div class="p-8 text-center text-slate-500 text-sm">No recent activity.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schema Section -->
+        <div class="bg-card rounded-xl p-6 mt-8 border border-slate-700 shadow-lg">
+            <h2 class="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4">
+                    </path>
+                </svg>
+                Schema Management
+            </h2>
+            <div class="flex items-center gap-4">
+                <input type="file" id="schema-file"
+                    class="flex-1 bg-slate-900 text-sm text-slate-400 border border-slate-700 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-l-lg file:border-0 file:text-sm file:font-semibold file:bg-slate-700 file:text-white hover:file:bg-slate-600 cursor-pointer">
+                <button onclick="uploadSchema()"
+                    class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                    Upload CSV
+                </button>
+            </div>
+            <div id="schema-output"
+                class="mt-4 bg-slate-950 p-4 rounded-lg border border-slate-800 font-mono text-xs text-green-400 hidden">
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api/v1';
+        let token = 'user-123';
+        let tenant = 'tenant-123';
+
+        function saveAuth() {
+            token = document.getElementById('auth-token').value;
+            tenant = document.getElementById('tenant-id').value;
+            const status = document.getElementById('auth-status');
+            status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Connected';
+            status.className = "text-sm font-medium text-emerald-500 flex items-center gap-2";
+
+            // Auto fetch
+            fetchAgents();
+            fetchExecutions();
+        }
+
+        async function api(endpoint, method = 'GET', body = null) {
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'X-Tenant-ID': tenant,
+                'Content-Type': 'application/json'
+            };
+
+            const options = { method, headers };
+            if (body) options.body = JSON.stringify(body);
+
+            try {
+                const res = await fetch(`${API_URL}${endpoint}`, options);
+                let data;
+                try { data = await res.json(); } catch (e) { data = null; }
+
+                if (!res.ok) throw new Error(data?.detail || `HTTP ${res.status}`);
+                return data;
+            } catch (err) {
+                console.error(err);
+                // showToast('Error: ' + err.message, 'error');
+                return null;
+            }
+        }
+
+        async function fetchAgents() {
+            const data = await api('/agents');
+            const container = document.getElementById('agents-container');
+            if (data) {
+                document.getElementById('agent-count').innerText = data.length;
+                if (data.length === 0) {
+                    container.innerHTML = '<div class="p-8 text-center text-slate-500 text-sm">No agents created yet.</div>';
+                    return;
+                }
+                container.innerHTML = '';
+                data.forEach(agent => {
+                    const el = document.createElement('div');
+                    el.className = "p-3 border-b border-slate-800 hover:bg-slate-800/50 transition-colors flex justify-between items-center last:border-0";
+                    el.innerHTML = `
+                        <div>
+                            <div class="font-medium text-slate-200">${agent.name}</div>
+                            <div class="text-xs text-slate-500 uppercase tracking-wider">${agent.engine_type} • ${agent.status}</div>
+                        </div>
+                        <button onclick="runAgent('${agent.id}')" class="bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600 hover:text-white px-3 py-1 rounded text-xs transition-colors border border-indigo-500/30">
+                            Run
+                        </button>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+        }
+
+        async function createAgent() {
+            const name = prompt("Enter Agent Name:");
+            if (!name) return;
+
+            const payload = {
+                name: name,
+                description: "Created via plain client",
+                engine_type: "analysis",
+                workflow_definition: { steps: [{ id: "step1", type: "analyze" }] },
+                is_active: true
+            };
+
+            await api('/agents', 'POST', payload);
+            fetchAgents();
+        }
+
+        async function runAgent(id) {
+            await api('/executions', 'POST', { agent_id: id });
+            fetchExecutions();
+        }
+
+        async function fetchExecutions() {
+            const data = await api('/executions');
+            const container = document.getElementById('executions-container');
+            if (data) {
+                if (data.length === 0) {
+                    container.innerHTML = '<div class="p-8 text-center text-slate-500 text-sm">No executions recorded.</div>';
+                    return;
+                }
+                container.innerHTML = '';
+                data.forEach(exec => {
+                    const el = document.createElement('div');
+                    const isSuccess = exec.status === 'COMPLETED';
+                    const isFailed = exec.status === 'FAILED';
+                    const colorClass = isSuccess ? 'text-emerald-400' : (isFailed ? 'text-red-400' : 'text-blue-400');
+
+                    el.className = "p-3 border-b border-slate-800 hover:bg-slate-800/50 transition-colors flex items-center justify-between text-sm last:border-0";
+                    el.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="${colorClass}">${exec.status}</span>
+                            <span class="text-slate-500 font-mono text-xs opacity-50">${exec.id.substring(0, 8)}...</span>
+                        </div>
+                        <div class="text-slate-400 text-xs">
+                             ${exec.row_count || 0} rows
+                        </div>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+        }
+
+        async function uploadSchema() {
+            const fileInput = document.getElementById('schema-file');
+            if (!fileInput.files[0]) return alert("Select a file first");
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            const output = document.getElementById('schema-output');
+            output.innerText = "Uploading...";
+            output.classList.remove('hidden');
+
+            try {
+                const res = await fetch(`${API_URL}/schema/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: formData
+                });
+                const json = await res.json();
+                output.innerText = JSON.stringify(json, null, 2);
+            } catch (err) {
+                output.innerText = "Error: " + err.message;
+                output.classList.add('text-red-400');
+            }
+        }
+    </script>
+</body>
+
+</html>

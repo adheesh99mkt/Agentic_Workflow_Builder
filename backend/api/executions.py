@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 
 from database import get_db, set_tenant_context
-from models import Agent, AgentExecution, ExecutionStatus, Tenant, User
+from models import Agent, AgentExecution, ExecutionStatus, Tenant, User, AgentStatus
 from middleware.auth import get_current_user, TokenData
 from agents.base import agent_registry, AgentContext, AgentWorkflow
 import logging
@@ -71,20 +71,22 @@ async def execute_agent(
             detail="Agent not found"
         )
     
-    if agent.status != "active":
+    if agent.status != AgentStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Agent is {agent.status}"
         )
     
     # Get tenant and user
+    tenant_uuid = uuid.UUID(current_user.tenant_id) if isinstance(current_user.tenant_id, str) else current_user.tenant_id
     tenant_result = await db.execute(
-        select(Tenant).where(Tenant.id == uuid.UUID(current_user.tenant_id))
+        select(Tenant).where(Tenant.id == tenant_uuid)
     )
     tenant = tenant_result.scalar_one()
     
+    user_keycloak_id = uuid.UUID(current_user.user_id) if isinstance(current_user.user_id, str) else current_user.user_id
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.user_id)
+        select(User).where(User.keycloak_id == user_keycloak_id)
     )
     user = user_result.scalar_one()
     
@@ -168,13 +170,13 @@ async def execute_agent(
         )
 
 
-@router.get("/{execution_id}", response_model=ExecutionResponse)
-async def get_execution(
+@router.get("/{execution_id}/results")
+async def get_execution_results(
     execution_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     current_user: TokenData = Depends(get_current_user)
 ):
-    """Get execution by ID"""
+    """Get full results data for an execution"""
     
     await set_tenant_context(db, current_user.tenant_id)
     
@@ -189,17 +191,12 @@ async def get_execution(
             detail="Execution not found"
         )
     
-    return ExecutionResponse(
-        id=execution.id,
-        agent_id=execution.agent_id,
-        status=execution.status,
-        row_count=execution.row_count,
-        execution_time_ms=execution.execution_time_ms,
-        data=None,  # Don't return full data in GET
-        error_message=execution.error_message,
-        created_at=execution.created_at.isoformat(),
-        completed_at=execution.completed_at.isoformat() if execution.completed_at else None
-    )
+    return {
+        "id": execution.id,
+        "status": execution.status,
+        "data": execution.result_data,
+        "error": execution.error_message
+    }
 
 
 @router.get("/", response_model=list[ExecutionResponse])
@@ -235,3 +232,96 @@ async def list_executions(
         )
         for e in executions
     ]
+
+
+@router.get("/{execution_id}/download/csv")
+async def download_execution_csv(
+    execution_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: TokenData = Depends(get_current_user)
+):
+    """
+    Download execution results as CSV file
+    """
+    from fastapi.responses import StreamingResponse
+    import csv
+    import io
+    
+    # Get execution
+    result = await db.execute(
+        select(AgentExecution).where(AgentExecution.id == execution_id)
+    )
+    execution = result.scalar_one_or_none()
+    
+    if not execution:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Execution {execution_id} not found"
+        )
+    
+    # Verify user has access
+    user_result = await db.execute(
+        select(User).where(User.keycloak_id == current_user.sub)
+    )
+    user = user_result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # Get agent to verify tenant
+    agent_result = await db.execute(
+        select(Agent).where(Agent.id == execution.agent_id)
+    )
+    agent = agent_result.scalar_one_or_none()
+    
+    if not agent or agent.tenant_id != user.tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
+    
+    # Check if execution has data
+    if not execution.result_data or not execution.result_data.get("data"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No data available for download"
+        )
+    
+    # Convert data to CSV
+    data = execution.result_data.get("data", [])
+    
+    if not data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No data rows available"
+        )
+    
+    # Create CSV in memory
+    output = io.StringIO()
+    
+    # Get column names from first row
+    if data:
+        fieldnames = list(data[0].keys())
+        writer = csv.DictWriter(output, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(data)
+    
+    # Prepare response
+    output.seek(0)
+    
+    # Generate filename
+    agent_name = agent.name.replace(" ", "_").lower()
+    timestamp = execution.created_at.strftime("%Y%m%d_%H%M%S")
+    filename = f"{agent_name}_{timestamp}.csv"
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": f"attachment; filename={filename}"
+        }
+    )
+

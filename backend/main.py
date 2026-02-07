@@ -14,6 +14,7 @@ from config import settings
 from database import init_db, close_db
 from agents.base import agent_registry
 from agents.report_agent import ReportAgentEngine
+from agents.analysis_agent import AnalysisAgentEngine
 
 # Configure logging
 logging.basicConfig(
@@ -41,6 +42,7 @@ async def lifespan(app: FastAPI):
     
     # Register agent engines
     agent_registry.register("report", ReportAgentEngine)
+    agent_registry.register("analysis", AnalysisAgentEngine)
     logger.info(f"Registered agent engines: {agent_registry.list_engines()}")
     
     logger.info("AI Platform started successfully")
@@ -111,7 +113,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 # Import routers
-from api import tenants, users, agents, schema, executions
+from api import tenants, users, agents, schema, executions, templates, sessions, onboarding
 
 # Register routers
 app.include_router(tenants.router, prefix="/api/v1/tenants", tags=["Tenants"])
@@ -119,6 +121,9 @@ app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
 app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])
 app.include_router(schema.router, prefix="/api/v1/schema", tags=["Schema"])
 app.include_router(executions.router, prefix="/api/v1/executions", tags=["Executions"])
+app.include_router(templates.router, prefix="/api/v1/templates", tags=["Templates"])
+app.include_router(sessions.router, prefix="/api/v1/sessions", tags=["Sessions"])
+app.include_router(onboarding.router, prefix="/api/v1/onboarding", tags=["Onboarding"])
 
 
 if __name__ == "__main__":

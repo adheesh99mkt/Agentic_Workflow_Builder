@@ -66,8 +66,9 @@ async def create_agent(
         )
     
     # Get tenant
+    tenant_uuid = uuid.UUID(current_user.tenant_id) if isinstance(current_user.tenant_id, str) else current_user.tenant_id
     tenant_result = await db.execute(
-        select(Tenant).where(Tenant.id == uuid.UUID(current_user.tenant_id))
+        select(Tenant).where(Tenant.id == tenant_uuid)
     )
     tenant = tenant_result.scalar_one()
     
@@ -78,8 +79,9 @@ async def create_agent(
         )
     
     # Get user
+    user_keycloak_id = uuid.UUID(current_user.user_id) if isinstance(current_user.user_id, str) else current_user.user_id
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.user_id)
+        select(User).where(User.keycloak_id == user_keycloak_id)
     )
     user = user_result.scalar_one()
     

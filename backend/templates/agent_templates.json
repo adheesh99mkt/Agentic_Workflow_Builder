@@ -1,0 +1,408 @@
+[
+    {
+        "id": "sales_summary_report",
+        "name": "Sales Summary Report",
+        "description": "Generate a comprehensive sales summary with totals, averages, and trends",
+        "engine_type": "report",
+        "category": "sales",
+        "tags": [
+            "sales",
+            "revenue",
+            "summary"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Generate sales summary with total revenue, average order value, and customer count",
+                "entities": [
+                    "sales",
+                    "orders",
+                    "customers"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "AVG",
+                    "COUNT"
+                ],
+                "time_range": "last_month"
+            },
+            "sql_template": "SELECT \n  DATE_TRUNC('day', order_date) as date,\n  COUNT(DISTINCT customer_id) as customers,\n  COUNT(*) as orders,\n  SUM(total_amount) as revenue,\n  AVG(total_amount) as avg_order_value\nFROM orders\nWHERE order_date >= DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')\nGROUP BY DATE_TRUNC('day', order_date)\nORDER BY date",
+            "explanation": "This report shows daily sales metrics including customer count, order count, total revenue, and average order value for the last month.",
+            "chart_suggestions": [
+                {
+                    "type": "line",
+                    "title": "Revenue Trend"
+                },
+                {
+                    "type": "bar",
+                    "title": "Daily Orders"
+                }
+            ]
+        },
+        "required_tables": [
+            "orders"
+        ],
+        "required_columns": [
+            "order_date",
+            "customer_id",
+            "total_amount"
+        ]
+    },
+    {
+        "id": "top_customers_report",
+        "name": "Top Customers Report",
+        "description": "Identify top customers by revenue with purchase frequency",
+        "engine_type": "report",
+        "category": "customers",
+        "tags": [
+            "customers",
+            "revenue",
+            "ranking"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Find top 20 customers by total revenue with order count",
+                "entities": [
+                    "customers",
+                    "orders"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "sorting": "revenue DESC"
+            },
+            "sql_template": "SELECT \n  c.customer_id,\n  c.customer_name,\n  COUNT(o.order_id) as order_count,\n  SUM(o.total_amount) as total_revenue,\n  AVG(o.total_amount) as avg_order_value,\n  MAX(o.order_date) as last_order_date\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.customer_name\nORDER BY total_revenue DESC\nLIMIT 20",
+            "explanation": "This report ranks customers by total revenue, showing order frequency and average order value to identify your most valuable customers.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Top Customers by Revenue"
+                },
+                {
+                    "type": "table",
+                    "title": "Customer Details"
+                }
+            ]
+        },
+        "required_tables": [
+            "customers",
+            "orders"
+        ],
+        "required_columns": [
+            "customer_id",
+            "customer_name",
+            "order_id",
+            "total_amount",
+            "order_date"
+        ]
+    },
+    {
+        "id": "inventory_status_report",
+        "name": "Inventory Status Report",
+        "description": "Monitor inventory levels with low stock alerts",
+        "engine_type": "report",
+        "category": "inventory",
+        "tags": [
+            "inventory",
+            "stock",
+            "alerts"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Show current inventory levels with low stock warnings",
+                "entities": [
+                    "products",
+                    "inventory"
+                ],
+                "filters": [
+                    "stock_quantity < reorder_level"
+                ],
+                "sorting": "stock_quantity ASC"
+            },
+            "sql_template": "SELECT \n  p.product_id,\n  p.product_name,\n  p.category,\n  i.stock_quantity,\n  i.reorder_level,\n  i.reorder_level - i.stock_quantity as units_to_reorder,\n  CASE \n    WHEN i.stock_quantity = 0 THEN 'Out of Stock'\n    WHEN i.stock_quantity < i.reorder_level THEN 'Low Stock'\n    ELSE 'In Stock'\n  END as status\nFROM products p\nJOIN inventory i ON p.product_id = i.product_id\nWHERE i.stock_quantity < i.reorder_level\nORDER BY i.stock_quantity ASC",
+            "explanation": "This report identifies products with low or zero stock levels, helping you prioritize reordering.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Stock Levels by Product"
+                },
+                {
+                    "type": "pie",
+                    "title": "Stock Status Distribution"
+                }
+            ]
+        },
+        "required_tables": [
+            "products",
+            "inventory"
+        ],
+        "required_columns": [
+            "product_id",
+            "product_name",
+            "category",
+            "stock_quantity",
+            "reorder_level"
+        ]
+    },
+    {
+        "id": "revenue_anomaly_detection",
+        "name": "Revenue Anomaly Detection",
+        "description": "Detect unusual patterns in daily revenue using statistical analysis",
+        "engine_type": "analysis",
+        "category": "sales",
+        "tags": [
+            "revenue",
+            "anomaly",
+            "monitoring"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Detect anomalies in daily revenue patterns",
+                "analysis_type": "anomaly_detection",
+                "metrics": [
+                    "total_revenue"
+                ],
+                "entities": [
+                    "orders"
+                ]
+            },
+            "sql_template": "SELECT \n  DATE_TRUNC('day', order_date) as date,\n  SUM(total_amount) as total_revenue,\n  COUNT(*) as order_count\nFROM orders\nWHERE order_date >= CURRENT_DATE - INTERVAL '90 days'\nGROUP BY DATE_TRUNC('day', order_date)\nORDER BY date",
+            "explanation": "This analysis monitors daily revenue for statistical anomalies that may indicate issues or opportunities.",
+            "metadata": {
+                "rules": [
+                    {
+                        "name": "Revenue Drop Alert",
+                        "type": "threshold",
+                        "column": "total_revenue",
+                        "condition": "less_than",
+                        "threshold": 1000
+                    }
+                ],
+                "anomaly_config": {
+                    "enabled": true,
+                    "method": "z_score",
+                    "z_score_threshold": 2.5
+                }
+            }
+        },
+        "required_tables": [
+            "orders"
+        ],
+        "required_columns": [
+            "order_date",
+            "total_amount"
+        ]
+    },
+    {
+        "id": "customer_churn_analysis",
+        "name": "Customer Churn Analysis",
+        "description": "Identify customers at risk of churning based on purchase patterns",
+        "engine_type": "analysis",
+        "category": "customers",
+        "tags": [
+            "customers",
+            "churn",
+            "retention"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Identify customers who haven't purchased in 60+ days",
+                "analysis_type": "data_quality",
+                "metrics": [
+                    "days_since_last_order"
+                ],
+                "entities": [
+                    "customers",
+                    "orders"
+                ]
+            },
+            "sql_template": "SELECT \n  c.customer_id,\n  c.customer_name,\n  c.email,\n  MAX(o.order_date) as last_order_date,\n  CURRENT_DATE - MAX(o.order_date) as days_since_last_order,\n  COUNT(o.order_id) as lifetime_orders,\n  SUM(o.total_amount) as lifetime_value\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.customer_name, c.email\nHAVING MAX(o.order_date) < CURRENT_DATE - INTERVAL '60 days'\n  OR MAX(o.order_date) IS NULL\nORDER BY lifetime_value DESC",
+            "explanation": "This analysis identifies customers who haven't made a purchase recently, helping you target re-engagement campaigns.",
+            "metadata": {
+                "rules": [
+                    {
+                        "name": "High-Value Churn Risk",
+                        "type": "threshold",
+                        "column": "lifetime_value",
+                        "condition": "greater_than",
+                        "threshold": 5000
+                    }
+                ],
+                "thresholds": {
+                    "critical": 90,
+                    "warning": 60,
+                    "info": 30
+                }
+            }
+        },
+        "required_tables": [
+            "customers",
+            "orders"
+        ],
+        "required_columns": [
+            "customer_id",
+            "customer_name",
+            "email",
+            "order_date",
+            "order_id",
+            "total_amount"
+        ]
+    },
+    {
+        "id": "product_performance_report",
+        "name": "Product Performance Report",
+        "description": "Analyze product sales performance with rankings and trends",
+        "engine_type": "report",
+        "category": "products",
+        "tags": [
+            "products",
+            "sales",
+            "performance"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Rank products by sales performance with quantity and revenue",
+                "entities": [
+                    "products",
+                    "order_items"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_quarter"
+            },
+            "sql_template": "SELECT \n  p.product_id,\n  p.product_name,\n  p.category,\n  COUNT(DISTINCT oi.order_id) as orders,\n  SUM(oi.quantity) as units_sold,\n  SUM(oi.quantity * oi.unit_price) as revenue,\n  AVG(oi.unit_price) as avg_price\nFROM products p\nJOIN order_items oi ON p.product_id = oi.product_id\nJOIN orders o ON oi.order_id = o.order_id\nWHERE o.order_date >= DATE_TRUNC('quarter', CURRENT_DATE - INTERVAL '3 months')\nGROUP BY p.product_id, p.product_name, p.category\nORDER BY revenue DESC",
+            "explanation": "This report shows which products are driving the most revenue and volume in the last quarter.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Top Products by Revenue"
+                },
+                {
+                    "type": "pie",
+                    "title": "Revenue by Category"
+                }
+            ]
+        },
+        "required_tables": [
+            "products",
+            "order_items",
+            "orders"
+        ],
+        "required_columns": [
+            "product_id",
+            "product_name",
+            "category",
+            "order_id",
+            "quantity",
+            "unit_price",
+            "order_date"
+        ]
+    },
+    {
+        "id": "payment_status_monitor",
+        "name": "Payment Status Monitor",
+        "description": "Monitor payment statuses with overdue alerts",
+        "engine_type": "analysis",
+        "category": "finance",
+        "tags": [
+            "payments",
+            "finance",
+            "monitoring"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Monitor payment statuses and identify overdue payments",
+                "analysis_type": "threshold_monitoring",
+                "metrics": [
+                    "days_overdue",
+                    "amount"
+                ],
+                "entities": [
+                    "invoices",
+                    "payments"
+                ]
+            },
+            "sql_template": "SELECT \n  i.invoice_id,\n  i.customer_id,\n  i.invoice_date,\n  i.due_date,\n  i.total_amount,\n  COALESCE(p.payment_status, 'Unpaid') as status,\n  CASE \n    WHEN p.payment_status = 'Paid' THEN 0\n    ELSE CURRENT_DATE - i.due_date\n  END as days_overdue\nFROM invoices i\nLEFT JOIN payments p ON i.invoice_id = p.invoice_id\nWHERE p.payment_status != 'Paid' OR p.payment_status IS NULL\nORDER BY days_overdue DESC",
+            "explanation": "This analysis tracks unpaid invoices and calculates how many days they are overdue.",
+            "metadata": {
+                "rules": [
+                    {
+                        "name": "Severely Overdue",
+                        "type": "threshold",
+                        "column": "days_overdue",
+                        "condition": "greater_than",
+                        "threshold": 30
+                    },
+                    {
+                        "name": "High Value Overdue",
+                        "type": "threshold",
+                        "column": "total_amount",
+                        "condition": "greater_than",
+                        "threshold": 10000
+                    }
+                ]
+            }
+        },
+        "required_tables": [
+            "invoices",
+            "payments"
+        ],
+        "required_columns": [
+            "invoice_id",
+            "customer_id",
+            "invoice_date",
+            "due_date",
+            "total_amount",
+            "payment_status"
+        ]
+    },
+    {
+        "id": "monthly_kpi_dashboard",
+        "name": "Monthly KPI Dashboard",
+        "description": "Comprehensive monthly KPIs including revenue, customers, and growth",
+        "engine_type": "report",
+        "category": "executive",
+        "tags": [
+            "kpi",
+            "dashboard",
+            "executive"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Generate monthly KPI summary with comparisons to previous month",
+                "entities": [
+                    "orders",
+                    "customers"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT",
+                    "AVG"
+                ],
+                "time_range": "current_month"
+            },
+            "sql_template": "WITH current_month AS (\n  SELECT \n    COUNT(DISTINCT customer_id) as customers,\n    COUNT(*) as orders,\n    SUM(total_amount) as revenue,\n    AVG(total_amount) as avg_order_value\n  FROM orders\n  WHERE order_date >= DATE_TRUNC('month', CURRENT_DATE)\n),\nprevious_month AS (\n  SELECT \n    COUNT(DISTINCT customer_id) as customers,\n    COUNT(*) as orders,\n    SUM(total_amount) as revenue,\n    AVG(total_amount) as avg_order_value\n  FROM orders\n  WHERE order_date >= DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')\n    AND order_date < DATE_TRUNC('month', CURRENT_DATE)\n)\nSELECT \n  'Revenue' as metric,\n  cm.revenue as current_value,\n  pm.revenue as previous_value,\n  ROUND(((cm.revenue - pm.revenue) / pm.revenue * 100), 2) as growth_pct\nFROM current_month cm, previous_month pm\nUNION ALL\nSELECT \n  'Orders',\n  cm.orders,\n  pm.orders,\n  ROUND(((cm.orders - pm.orders)::numeric / pm.orders * 100), 2)\nFROM current_month cm, previous_month pm\nUNION ALL\nSELECT \n  'Customers',\n  cm.customers,\n  pm.customers,\n  ROUND(((cm.customers - pm.customers)::numeric / pm.customers * 100), 2)\nFROM current_month cm, previous_month pm",
+            "explanation": "This dashboard shows key business metrics for the current month compared to the previous month.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Month-over-Month Growth"
+                },
+                {
+                    "type": "table",
+                    "title": "KPI Summary"
+                }
+            ]
+        },
+        "required_tables": [
+            "orders"
+        ],
+        "required_columns": [
+            "customer_id",
+            "order_date",
+            "total_amount"
+        ]
+    }
+]

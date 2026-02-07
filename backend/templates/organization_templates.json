@@ -1,0 +1,2587 @@
+[
+    {
+        "id": "retail_report_1",
+        "name": "Retail Summary Report",
+        "description": "Standard retail summary report for the Retail industry.",
+        "engine_type": "report",
+        "category": "retail",
+        "organization_type": "Retail",
+        "tags": [
+            "retail",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze retail summary report data for Retail",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Retail businesses understand their retail summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Retail Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "retail_report_2",
+        "name": "Retail Audit Report",
+        "description": "Standard retail audit report for the Retail industry.",
+        "engine_type": "report",
+        "category": "retail",
+        "organization_type": "Retail",
+        "tags": [
+            "retail",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze retail audit report data for Retail",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Retail businesses understand their retail audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Retail Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "retail_report_3",
+        "name": "Retail Performance Report",
+        "description": "Standard retail performance report for the Retail industry.",
+        "engine_type": "report",
+        "category": "retail",
+        "organization_type": "Retail",
+        "tags": [
+            "retail",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze retail performance report data for Retail",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Retail businesses understand their retail performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Retail Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "retail_report_4",
+        "name": "Retail Growth Report",
+        "description": "Standard retail growth report for the Retail industry.",
+        "engine_type": "report",
+        "category": "retail",
+        "organization_type": "Retail",
+        "tags": [
+            "retail",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze retail growth report data for Retail",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Retail businesses understand their retail growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Retail Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "retail_report_5",
+        "name": "Retail Risk Report",
+        "description": "Standard retail risk report for the Retail industry.",
+        "engine_type": "report",
+        "category": "retail",
+        "organization_type": "Retail",
+        "tags": [
+            "retail",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze retail risk report data for Retail",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Retail businesses understand their retail risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Retail Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "fintech_report_1",
+        "name": "Fintech Summary Report",
+        "description": "Standard fintech summary report for the Fintech industry.",
+        "engine_type": "report",
+        "category": "fintech",
+        "organization_type": "Fintech",
+        "tags": [
+            "fintech",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze fintech summary report data for Fintech",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Fintech businesses understand their fintech summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Fintech Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "fintech_report_2",
+        "name": "Fintech Audit Report",
+        "description": "Standard fintech audit report for the Fintech industry.",
+        "engine_type": "report",
+        "category": "fintech",
+        "organization_type": "Fintech",
+        "tags": [
+            "fintech",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze fintech audit report data for Fintech",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Fintech businesses understand their fintech audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Fintech Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "fintech_report_3",
+        "name": "Fintech Performance Report",
+        "description": "Standard fintech performance report for the Fintech industry.",
+        "engine_type": "report",
+        "category": "fintech",
+        "organization_type": "Fintech",
+        "tags": [
+            "fintech",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze fintech performance report data for Fintech",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Fintech businesses understand their fintech performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Fintech Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "fintech_report_4",
+        "name": "Fintech Growth Report",
+        "description": "Standard fintech growth report for the Fintech industry.",
+        "engine_type": "report",
+        "category": "fintech",
+        "organization_type": "Fintech",
+        "tags": [
+            "fintech",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze fintech growth report data for Fintech",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Fintech businesses understand their fintech growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Fintech Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "fintech_report_5",
+        "name": "Fintech Risk Report",
+        "description": "Standard fintech risk report for the Fintech industry.",
+        "engine_type": "report",
+        "category": "fintech",
+        "organization_type": "Fintech",
+        "tags": [
+            "fintech",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze fintech risk report data for Fintech",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Fintech businesses understand their fintech risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Fintech Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "saas_report_1",
+        "name": "SaaS Summary Report",
+        "description": "Standard saas summary report for the SaaS industry.",
+        "engine_type": "report",
+        "category": "saas",
+        "organization_type": "SaaS",
+        "tags": [
+            "saas",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze saas summary report data for SaaS",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps SaaS businesses understand their saas summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "SaaS Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "saas_report_2",
+        "name": "SaaS Audit Report",
+        "description": "Standard saas audit report for the SaaS industry.",
+        "engine_type": "report",
+        "category": "saas",
+        "organization_type": "SaaS",
+        "tags": [
+            "saas",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze saas audit report data for SaaS",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps SaaS businesses understand their saas audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "SaaS Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "saas_report_3",
+        "name": "SaaS Performance Report",
+        "description": "Standard saas performance report for the SaaS industry.",
+        "engine_type": "report",
+        "category": "saas",
+        "organization_type": "SaaS",
+        "tags": [
+            "saas",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze saas performance report data for SaaS",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps SaaS businesses understand their saas performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "SaaS Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "saas_report_4",
+        "name": "SaaS Growth Report",
+        "description": "Standard saas growth report for the SaaS industry.",
+        "engine_type": "report",
+        "category": "saas",
+        "organization_type": "SaaS",
+        "tags": [
+            "saas",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze saas growth report data for SaaS",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps SaaS businesses understand their saas growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "SaaS Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "saas_report_5",
+        "name": "SaaS Risk Report",
+        "description": "Standard saas risk report for the SaaS industry.",
+        "engine_type": "report",
+        "category": "saas",
+        "organization_type": "SaaS",
+        "tags": [
+            "saas",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze saas risk report data for SaaS",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps SaaS businesses understand their saas risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "SaaS Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "healthcare_report_1",
+        "name": "Healthcare Summary Report",
+        "description": "Standard healthcare summary report for the Healthcare industry.",
+        "engine_type": "report",
+        "category": "healthcare",
+        "organization_type": "Healthcare",
+        "tags": [
+            "healthcare",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze healthcare summary report data for Healthcare",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Healthcare businesses understand their healthcare summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Healthcare Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "healthcare_report_2",
+        "name": "Healthcare Audit Report",
+        "description": "Standard healthcare audit report for the Healthcare industry.",
+        "engine_type": "report",
+        "category": "healthcare",
+        "organization_type": "Healthcare",
+        "tags": [
+            "healthcare",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze healthcare audit report data for Healthcare",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Healthcare businesses understand their healthcare audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Healthcare Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "healthcare_report_3",
+        "name": "Healthcare Performance Report",
+        "description": "Standard healthcare performance report for the Healthcare industry.",
+        "engine_type": "report",
+        "category": "healthcare",
+        "organization_type": "Healthcare",
+        "tags": [
+            "healthcare",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze healthcare performance report data for Healthcare",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Healthcare businesses understand their healthcare performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Healthcare Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "healthcare_report_4",
+        "name": "Healthcare Growth Report",
+        "description": "Standard healthcare growth report for the Healthcare industry.",
+        "engine_type": "report",
+        "category": "healthcare",
+        "organization_type": "Healthcare",
+        "tags": [
+            "healthcare",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze healthcare growth report data for Healthcare",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Healthcare businesses understand their healthcare growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Healthcare Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "healthcare_report_5",
+        "name": "Healthcare Risk Report",
+        "description": "Standard healthcare risk report for the Healthcare industry.",
+        "engine_type": "report",
+        "category": "healthcare",
+        "organization_type": "Healthcare",
+        "tags": [
+            "healthcare",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze healthcare risk report data for Healthcare",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Healthcare businesses understand their healthcare risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Healthcare Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "manufacturing_report_1",
+        "name": "Manufacturing Summary Report",
+        "description": "Standard manufacturing summary report for the Manufacturing industry.",
+        "engine_type": "report",
+        "category": "manufacturing",
+        "organization_type": "Manufacturing",
+        "tags": [
+            "manufacturing",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze manufacturing summary report data for Manufacturing",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Manufacturing businesses understand their manufacturing summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Manufacturing Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "manufacturing_report_2",
+        "name": "Manufacturing Audit Report",
+        "description": "Standard manufacturing audit report for the Manufacturing industry.",
+        "engine_type": "report",
+        "category": "manufacturing",
+        "organization_type": "Manufacturing",
+        "tags": [
+            "manufacturing",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze manufacturing audit report data for Manufacturing",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Manufacturing businesses understand their manufacturing audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Manufacturing Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "manufacturing_report_3",
+        "name": "Manufacturing Performance Report",
+        "description": "Standard manufacturing performance report for the Manufacturing industry.",
+        "engine_type": "report",
+        "category": "manufacturing",
+        "organization_type": "Manufacturing",
+        "tags": [
+            "manufacturing",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze manufacturing performance report data for Manufacturing",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Manufacturing businesses understand their manufacturing performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Manufacturing Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "manufacturing_report_4",
+        "name": "Manufacturing Growth Report",
+        "description": "Standard manufacturing growth report for the Manufacturing industry.",
+        "engine_type": "report",
+        "category": "manufacturing",
+        "organization_type": "Manufacturing",
+        "tags": [
+            "manufacturing",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze manufacturing growth report data for Manufacturing",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Manufacturing businesses understand their manufacturing growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Manufacturing Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "manufacturing_report_5",
+        "name": "Manufacturing Risk Report",
+        "description": "Standard manufacturing risk report for the Manufacturing industry.",
+        "engine_type": "report",
+        "category": "manufacturing",
+        "organization_type": "Manufacturing",
+        "tags": [
+            "manufacturing",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze manufacturing risk report data for Manufacturing",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Manufacturing businesses understand their manufacturing risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Manufacturing Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "logistics_report_1",
+        "name": "Logistics Summary Report",
+        "description": "Standard logistics summary report for the Logistics industry.",
+        "engine_type": "report",
+        "category": "logistics",
+        "organization_type": "Logistics",
+        "tags": [
+            "logistics",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze logistics summary report data for Logistics",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Logistics businesses understand their logistics summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Logistics Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "logistics_report_2",
+        "name": "Logistics Audit Report",
+        "description": "Standard logistics audit report for the Logistics industry.",
+        "engine_type": "report",
+        "category": "logistics",
+        "organization_type": "Logistics",
+        "tags": [
+            "logistics",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze logistics audit report data for Logistics",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Logistics businesses understand their logistics audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Logistics Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "logistics_report_3",
+        "name": "Logistics Performance Report",
+        "description": "Standard logistics performance report for the Logistics industry.",
+        "engine_type": "report",
+        "category": "logistics",
+        "organization_type": "Logistics",
+        "tags": [
+            "logistics",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze logistics performance report data for Logistics",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Logistics businesses understand their logistics performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Logistics Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "logistics_report_4",
+        "name": "Logistics Growth Report",
+        "description": "Standard logistics growth report for the Logistics industry.",
+        "engine_type": "report",
+        "category": "logistics",
+        "organization_type": "Logistics",
+        "tags": [
+            "logistics",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze logistics growth report data for Logistics",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Logistics businesses understand their logistics growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Logistics Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "logistics_report_5",
+        "name": "Logistics Risk Report",
+        "description": "Standard logistics risk report for the Logistics industry.",
+        "engine_type": "report",
+        "category": "logistics",
+        "organization_type": "Logistics",
+        "tags": [
+            "logistics",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze logistics risk report data for Logistics",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Logistics businesses understand their logistics risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Logistics Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "education_report_1",
+        "name": "Education Summary Report",
+        "description": "Standard education summary report for the Education industry.",
+        "engine_type": "report",
+        "category": "education",
+        "organization_type": "Education",
+        "tags": [
+            "education",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze education summary report data for Education",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Education businesses understand their education summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Education Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "education_report_2",
+        "name": "Education Audit Report",
+        "description": "Standard education audit report for the Education industry.",
+        "engine_type": "report",
+        "category": "education",
+        "organization_type": "Education",
+        "tags": [
+            "education",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze education audit report data for Education",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Education businesses understand their education audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Education Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "education_report_3",
+        "name": "Education Performance Report",
+        "description": "Standard education performance report for the Education industry.",
+        "engine_type": "report",
+        "category": "education",
+        "organization_type": "Education",
+        "tags": [
+            "education",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze education performance report data for Education",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Education businesses understand their education performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Education Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "education_report_4",
+        "name": "Education Growth Report",
+        "description": "Standard education growth report for the Education industry.",
+        "engine_type": "report",
+        "category": "education",
+        "organization_type": "Education",
+        "tags": [
+            "education",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze education growth report data for Education",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Education businesses understand their education growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Education Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "education_report_5",
+        "name": "Education Risk Report",
+        "description": "Standard education risk report for the Education industry.",
+        "engine_type": "report",
+        "category": "education",
+        "organization_type": "Education",
+        "tags": [
+            "education",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze education risk report data for Education",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Education businesses understand their education risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Education Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "real estate_report_1",
+        "name": "Real Estate Summary Report",
+        "description": "Standard real estate summary report for the Real Estate industry.",
+        "engine_type": "report",
+        "category": "real estate",
+        "organization_type": "Real Estate",
+        "tags": [
+            "real estate",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze real estate summary report data for Real Estate",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Real Estate businesses understand their real estate summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Real Estate Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "real estate_report_2",
+        "name": "Real Estate Audit Report",
+        "description": "Standard real estate audit report for the Real Estate industry.",
+        "engine_type": "report",
+        "category": "real estate",
+        "organization_type": "Real Estate",
+        "tags": [
+            "real estate",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze real estate audit report data for Real Estate",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Real Estate businesses understand their real estate audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Real Estate Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "real estate_report_3",
+        "name": "Real Estate Performance Report",
+        "description": "Standard real estate performance report for the Real Estate industry.",
+        "engine_type": "report",
+        "category": "real estate",
+        "organization_type": "Real Estate",
+        "tags": [
+            "real estate",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze real estate performance report data for Real Estate",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Real Estate businesses understand their real estate performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Real Estate Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "real estate_report_4",
+        "name": "Real Estate Growth Report",
+        "description": "Standard real estate growth report for the Real Estate industry.",
+        "engine_type": "report",
+        "category": "real estate",
+        "organization_type": "Real Estate",
+        "tags": [
+            "real estate",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze real estate growth report data for Real Estate",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Real Estate businesses understand their real estate growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Real Estate Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "real estate_report_5",
+        "name": "Real Estate Risk Report",
+        "description": "Standard real estate risk report for the Real Estate industry.",
+        "engine_type": "report",
+        "category": "real estate",
+        "organization_type": "Real Estate",
+        "tags": [
+            "real estate",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze real estate risk report data for Real Estate",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Real Estate businesses understand their real estate risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Real Estate Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "insurance_report_1",
+        "name": "Insurance Summary Report",
+        "description": "Standard insurance summary report for the Insurance industry.",
+        "engine_type": "report",
+        "category": "insurance",
+        "organization_type": "Insurance",
+        "tags": [
+            "insurance",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze insurance summary report data for Insurance",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Insurance businesses understand their insurance summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Insurance Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "insurance_report_2",
+        "name": "Insurance Audit Report",
+        "description": "Standard insurance audit report for the Insurance industry.",
+        "engine_type": "report",
+        "category": "insurance",
+        "organization_type": "Insurance",
+        "tags": [
+            "insurance",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze insurance audit report data for Insurance",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Insurance businesses understand their insurance audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Insurance Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "insurance_report_3",
+        "name": "Insurance Performance Report",
+        "description": "Standard insurance performance report for the Insurance industry.",
+        "engine_type": "report",
+        "category": "insurance",
+        "organization_type": "Insurance",
+        "tags": [
+            "insurance",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze insurance performance report data for Insurance",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Insurance businesses understand their insurance performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Insurance Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "insurance_report_4",
+        "name": "Insurance Growth Report",
+        "description": "Standard insurance growth report for the Insurance industry.",
+        "engine_type": "report",
+        "category": "insurance",
+        "organization_type": "Insurance",
+        "tags": [
+            "insurance",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze insurance growth report data for Insurance",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Insurance businesses understand their insurance growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Insurance Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "insurance_report_5",
+        "name": "Insurance Risk Report",
+        "description": "Standard insurance risk report for the Insurance industry.",
+        "engine_type": "report",
+        "category": "insurance",
+        "organization_type": "Insurance",
+        "tags": [
+            "insurance",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze insurance risk report data for Insurance",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Insurance businesses understand their insurance risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Insurance Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "hospitality_report_1",
+        "name": "Hospitality Summary Report",
+        "description": "Standard hospitality summary report for the Hospitality industry.",
+        "engine_type": "report",
+        "category": "hospitality",
+        "organization_type": "Hospitality",
+        "tags": [
+            "hospitality",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze hospitality summary report data for Hospitality",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Hospitality businesses understand their hospitality summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Hospitality Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "hospitality_report_2",
+        "name": "Hospitality Audit Report",
+        "description": "Standard hospitality audit report for the Hospitality industry.",
+        "engine_type": "report",
+        "category": "hospitality",
+        "organization_type": "Hospitality",
+        "tags": [
+            "hospitality",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze hospitality audit report data for Hospitality",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Hospitality businesses understand their hospitality audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Hospitality Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "hospitality_report_3",
+        "name": "Hospitality Performance Report",
+        "description": "Standard hospitality performance report for the Hospitality industry.",
+        "engine_type": "report",
+        "category": "hospitality",
+        "organization_type": "Hospitality",
+        "tags": [
+            "hospitality",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze hospitality performance report data for Hospitality",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Hospitality businesses understand their hospitality performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Hospitality Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "hospitality_report_4",
+        "name": "Hospitality Growth Report",
+        "description": "Standard hospitality growth report for the Hospitality industry.",
+        "engine_type": "report",
+        "category": "hospitality",
+        "organization_type": "Hospitality",
+        "tags": [
+            "hospitality",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze hospitality growth report data for Hospitality",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Hospitality businesses understand their hospitality growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Hospitality Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "hospitality_report_5",
+        "name": "Hospitality Risk Report",
+        "description": "Standard hospitality risk report for the Hospitality industry.",
+        "engine_type": "report",
+        "category": "hospitality",
+        "organization_type": "Hospitality",
+        "tags": [
+            "hospitality",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze hospitality risk report data for Hospitality",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Hospitality businesses understand their hospitality risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Hospitality Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "enterprise_report_1",
+        "name": "Enterprise Summary Report",
+        "description": "Standard enterprise summary report for the Enterprise industry.",
+        "engine_type": "report",
+        "category": "enterprise",
+        "organization_type": "Enterprise",
+        "tags": [
+            "enterprise",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze enterprise summary report data for Enterprise",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Enterprise businesses understand their enterprise summary report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Enterprise Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "enterprise_report_2",
+        "name": "Enterprise Audit Report",
+        "description": "Standard enterprise audit report for the Enterprise industry.",
+        "engine_type": "report",
+        "category": "enterprise",
+        "organization_type": "Enterprise",
+        "tags": [
+            "enterprise",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze enterprise audit report data for Enterprise",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Enterprise businesses understand their enterprise audit report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Enterprise Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "enterprise_report_3",
+        "name": "Enterprise Performance Report",
+        "description": "Standard enterprise performance report for the Enterprise industry.",
+        "engine_type": "report",
+        "category": "enterprise",
+        "organization_type": "Enterprise",
+        "tags": [
+            "enterprise",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze enterprise performance report data for Enterprise",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Enterprise businesses understand their enterprise performance report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Enterprise Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "enterprise_report_4",
+        "name": "Enterprise Growth Report",
+        "description": "Standard enterprise growth report for the Enterprise industry.",
+        "engine_type": "report",
+        "category": "enterprise",
+        "organization_type": "Enterprise",
+        "tags": [
+            "enterprise",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze enterprise growth report data for Enterprise",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Enterprise businesses understand their enterprise growth report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Enterprise Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    },
+    {
+        "id": "enterprise_report_5",
+        "name": "Enterprise Risk Report",
+        "description": "Standard enterprise risk report for the Enterprise industry.",
+        "engine_type": "report",
+        "category": "enterprise",
+        "organization_type": "Enterprise",
+        "tags": [
+            "enterprise",
+            "standard",
+            "automated"
+        ],
+        "workflow_template": {
+            "intent": {
+                "objective": "Analyze enterprise risk report data for Enterprise",
+                "entities": [
+                    "transactions",
+                    "customers",
+                    "products"
+                ],
+                "aggregations": [
+                    "SUM",
+                    "COUNT"
+                ],
+                "time_range": "last_30_days"
+            },
+            "explanation": "This template helps Enterprise businesses understand their enterprise risk report metrics.",
+            "chart_suggestions": [
+                {
+                    "type": "bar",
+                    "title": "Enterprise Metrics"
+                },
+                {
+                    "type": "line",
+                    "title": "Trend Analysis"
+                }
+            ]
+        },
+        "required_tables": [
+            "transactions"
+        ],
+        "required_columns": [
+            "amount",
+            "date",
+            "status"
+        ]
+    }
+]

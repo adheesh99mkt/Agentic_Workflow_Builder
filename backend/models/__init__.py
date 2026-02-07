@@ -14,39 +14,39 @@ import enum
 
 # Enums
 class TenantStatus(str, enum.Enum):
-    ACTIVE = "active"
-    SUSPENDED = "suspended"
-    INACTIVE = "inactive"
+    active = "active"
+    suspended = "suspended"
+    inactive = "inactive"
 
 
 class DBType(str, enum.Enum):
-    POSTGRESQL = "postgresql"
-    MYSQL = "mysql"
-    MSSQL = "mssql"
-    ORACLE = "oracle"
+    postgresql = "postgresql"
+    mysql = "mysql"
+    mssql = "mssql"
+    oracle = "oracle"
 
 
 class AgentStatus(str, enum.Enum):
-    DRAFT = "draft"
-    ACTIVE = "active"
-    PAUSED = "paused"
-    ARCHIVED = "archived"
+    draft = "draft"
+    active = "active"
+    paused = "paused"
+    archived = "archived"
 
 
 class ExecutionStatus(str, enum.Enum):
-    PENDING = "pending"
-    RUNNING = "running"
-    COMPLETED = "completed"
-    FAILED = "failed"
-    CANCELLED = "cancelled"
+    pending = "pending"
+    running = "running"
+    completed = "completed"
+    failed = "failed"
+    cancelled = "cancelled"
 
 
 class UserRole(str, enum.Enum):
-    PLATFORM_ADMIN = "platform_admin"
-    TENANT_ADMIN = "tenant_admin"
-    TENANT_USER = "tenant_user"
-    TENANT_ANALYST = "tenant_analyst"
-    TENANT_VIEWER = "tenant_viewer"
+    platform_admin = "platform_admin"
+    tenant_admin = "tenant_admin"
+    tenant_user = "tenant_user"
+    tenant_analyst = "tenant_analyst"
+    tenant_viewer = "tenant_viewer"
 
 
 # Models
@@ -56,8 +56,8 @@ class Tenant(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String(255), nullable=False)
     slug = Column(String(100), unique=True, nullable=False)
-    status = Column(Enum(TenantStatus), nullable=False, default=TenantStatus.ACTIVE)
-    db_type = Column(Enum(DBType), nullable=False)
+    status = Column(Enum(TenantStatus, name='tenant_status_enum'), nullable=False, default=TenantStatus.active)
+    db_type = Column(Enum(DBType, name='db_type_enum'), nullable=False)
     db_config = Column(JSONB, nullable=False)  # Encrypted
     schema_metadata = Column(JSONB)
     schema_version = Column(Integer, default=1)
@@ -79,7 +79,7 @@ class User(Base):
     tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
     keycloak_id = Column(UUID(as_uuid=True), unique=True, nullable=False)
     email = Column(String(255), nullable=False)
-    role = Column(Enum(UserRole), nullable=False)
+    role = Column(Enum(UserRole, name='user_role_enum'), nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -101,7 +101,7 @@ class Agent(Base):
     name = Column(String(255), nullable=False)
     description = Column(Text)
     workflow_definition = Column(JSONB, nullable=False)
-    status = Column(Enum(AgentStatus), nullable=False, default=AgentStatus.DRAFT)
+    status = Column(Enum(AgentStatus, name='agent_status_enum'), nullable=False, default=AgentStatus.draft)
     created_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -119,7 +119,7 @@ class AgentExecution(Base):
     tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
     agent_id = Column(UUID(as_uuid=True), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    status = Column(Enum(ExecutionStatus), nullable=False, default=ExecutionStatus.PENDING)
+    status = Column(Enum(ExecutionStatus, name='execution_status_enum'), nullable=False, default=ExecutionStatus.pending)
     retry_count = Column(Integer, default=0)
     execution_time_ms = Column(Integer)
     row_count = Column(Integer)
@@ -134,17 +134,37 @@ class AgentExecution(Base):
     user = relationship("User", back_populates="executions")
 
 
+class SessionStatus(str, enum.Enum):
+    ACTIVE = "active"
+    COMPLETED = "completed"
+    ABANDONED = "abandoned"
+
+
+class SessionType(str, enum.Enum):
+    CREATION = "creation"
+    REFINEMENT = "refinement"
+    EXECUTION = "execution"
+
+
 class AgentSession(Base):
     __tablename__ = "agent_sessions"
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    agent_id = Column(UUID(as_uuid=True), ForeignKey("agents.id", ondelete="SET NULL"))
-    context = Column(JSONB)
-    is_active = Column(Boolean, default=True)
+    agent_id = Column(UUID(as_uuid=True), ForeignKey("agents.id", ondelete="CASCADE"))
+    
+    # Session state
+    status = Column(String(50), nullable=False, default="active")
+    session_type = Column(String(50), nullable=False)
+    
+    # Conversational context
+    context = Column(JSONB, nullable=False, server_default='{}')
+    
+    # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    completed_at = Column(DateTime(timezone=True))
     
     # Relationships
     tenant = relationship("Tenant", back_populates="sessions")
@@ -158,8 +178,18 @@ class TenantSchemaVersion(Base):
     tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
     version = Column(Integer, nullable=False)
     schema_metadata = Column(JSONB, nullable=False)
+    
+    # Upload info
     uploaded_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
+    upload_source = Column(String(255))  # csv, api, manual
+    
+    # Validation
+    validation_status = Column(String(50), nullable=False, default="pending")  # pending, valid, invalid
+    validation_errors = Column(JSONB)
+    
+    # Metadata
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    is_active = Column(Boolean, nullable=False, default=True)
     
     # Relationships
     tenant = relationship("Tenant", back_populates="schema_versions")

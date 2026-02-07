@@ -130,7 +130,7 @@ Use this curl command (or Postman):
 curl -X POST "http://localhost:8080/realms/ai-platform/protocol/openid-connect/token" `
   -H "Content-Type: application/x-www-form-urlencoded" `
   -d "client_id=backend-client" `
-  -d "client_secret=<YOUR_CLIENT_SECRET>" `
+  -d "client_secret=se2j641SeUdDLDOW4r5wFSSBy6bljrXI" `
   -d "username=testadmin" `
   -d "password=Test123!" `
   -d "grant_type=password"
