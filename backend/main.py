@@ -1,0 +1,133 @@
+"""
+Main FastAPI Application
+AI Platform - Multi-Tenant Agentic Workflow Builder
+"""
+
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from contextlib import asynccontextmanager
+import logging
+import sys
+
+from config import settings
+from database import init_db, close_db
+from agents.base import agent_registry
+from agents.report_agent import ReportAgentEngine
+
+# Configure logging
+logging.basicConfig(
+    level=getattr(logging, settings.log_level),
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.StreamHandler(sys.stdout)
+    ]
+)
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Application lifespan manager
+    Handles startup and shutdown events
+    """
+    # Startup
+    logger.info("Starting AI Platform...")
+    
+    # Initialize database
+    await init_db()
+    
+    # Register agent engines
+    agent_registry.register("report", ReportAgentEngine)
+    logger.info(f"Registered agent engines: {agent_registry.list_engines()}")
+    
+    logger.info("AI Platform started successfully")
+    
+    yield
+    
+    # Shutdown
+    logger.info("Shutting down AI Platform...")
+    await close_db()
+    logger.info("AI Platform shut down")
+
+
+# Create FastAPI app
+app = FastAPI(
+    title="AI Platform",
+    description="Enterprise Multi-Tenant Agentic Workflow Builder",
+    version="1.0.0",
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc"
+)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# Health check endpoint
+@app.get("/health", tags=["Health"])
+async def health_check():
+    """Health check endpoint"""
+    return {
+        "status": "healthy",
+        "environment": settings.environment,
+        "version": "1.0.0"
+    }
+
+
+# Root endpoint
+@app.get("/", tags=["Root"])
+async def root():
+    """Root endpoint"""
+    return {
+        "message": "AI Platform API",
+        "version": "1.0.0",
+        "docs": "/docs"
+    }
+
+
+# Global exception handler
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """Handle all unhandled exceptions"""
+    logger.error(f"Unhandled exception: {exc}", exc_info=True)
+    
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "detail": "Internal server error",
+            "error": str(exc) if settings.debug else "An error occurred"
+        }
+    )
+
+
+# Import routers
+from api import tenants, users, agents, schema, executions
+
+# Register routers
+app.include_router(tenants.router, prefix="/api/v1/tenants", tags=["Tenants"])
+app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
+app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])
+app.include_router(schema.router, prefix="/api/v1/schema", tags=["Schema"])
+app.include_router(executions.router, prefix="/api/v1/executions", tags=["Executions"])
+
+
+if __name__ == "__main__":
+    import uvicorn
+    
+    uvicorn.run(
+        "main:app",
+        host=settings.backend_host,
+        port=settings.backend_port,
+        reload=settings.debug,
+        log_level=settings.log_level.lower()
+    )
