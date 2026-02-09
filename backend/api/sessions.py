@@ -85,7 +85,7 @@ async def get_session(
     
     # Verify user has access
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.sub)
+        select(User).where(User.keycloak_id == current_user.user_id)
     )
     user = user_result.scalar_one_or_none()
     
@@ -159,7 +159,7 @@ async def send_message(
     
     # Verify user has access
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.sub)
+        select(User).where(User.keycloak_id == current_user.user_id)
     )
     user = user_result.scalar_one_or_none()
     
@@ -329,7 +329,7 @@ async def confirm_agent(
     
     # Verify user has access
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.sub)
+        select(User).where(User.keycloak_id == current_user.user_id)
     )
     user = user_result.scalar_one_or_none()
     
@@ -401,7 +401,7 @@ async def delete_session(
     
     # Verify user has access
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.sub)
+        select(User).where(User.keycloak_id == current_user.user_id)
     )
     user = user_result.scalar_one_or_none()
     
@@ -433,7 +433,7 @@ async def list_agent_sessions(
     """
     # Get user
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.sub)
+        select(User).where(User.keycloak_id == current_user.user_id)
     )
     user = user_result.scalar_one_or_none()
     

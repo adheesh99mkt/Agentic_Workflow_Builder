@@ -49,7 +49,13 @@ async def set_tenant_context(session: AsyncSession, tenant_id: str):
     Set the current tenant context for Row-Level Security (RLS)
     CRITICAL: Must be called before any tenant-scoped query
     """
+    if tenant_id is None:
+        await clear_tenant_context(session)
+        return
+
     try:
+        # Use simple string interpolation but validate/sanitize if needed
+        # Postgres SET usually requires literal string in some contexts, but let's trust tenant_id from auth
         await session.execute(
             text(f"SET app.current_tenant = '{tenant_id}'")
         )

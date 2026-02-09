@@ -27,8 +27,18 @@ class Settings(BaseSettings):
     # Keycloak
     keycloak_url: str = Field(..., env="KEYCLOAK_URL")
     keycloak_realm: str = Field(default="ai-platform", env="KEYCLOAK_REALM")
-    keycloak_client_id: str = Field(default="backend-client", env="KEYCLOAK_CLIENT_ID")
+    keycloak_backend_client_id: str = Field(default="backend-client", env="KEYCLOAK_BACKEND_CLIENT_ID")
+    keycloak_frontend_client_id: str = Field(default="frontend-client", env="KEYCLOAK_FRONTEND_CLIENT_ID")
     keycloak_client_secret: str = Field(..., env="KEYCLOAK_CLIENT_SECRET")
+    
+    # Keycloak Admin (For creating users)
+    keycloak_admin_user: str = Field(default="admin", env="KEYCLOAK_ADMIN_USER")
+    keycloak_admin_password: str = Field(..., env="KEYCLOAK_ADMIN_PASSWORD")
+
+    # Legacy alias or if user sets KEYCLOAK_CLIENT_ID
+    @property
+    def keycloak_client_id(self):
+        return self.keycloak_backend_client_id
     
     # JWT
     secret_key: str = Field(..., env="SECRET_KEY")
@@ -52,7 +62,15 @@ class Settings(BaseSettings):
     redis_url: Optional[str] = Field(default=None, env="REDIS_URL")
     
     # CORS
-    cors_origins: list[str] = ["*"]
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5173"
+    ]
+    
+    # Client Origin URL (for Redirects)
+    client_origin_url: str = Field(default="http://localhost:5173", env="CLIENT_ORIGIN_URL")
     
     model_config = {
         "env_file": "../.env",

@@ -47,9 +47,24 @@ class UserRole(str, enum.Enum):
     tenant_user = "tenant_user"
     tenant_analyst = "tenant_analyst"
     tenant_viewer = "tenant_viewer"
+    custom = "custom"
 
 
 # Models
+class Role(Base):
+    __tablename__ = "roles"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(100), nullable=False)
+    description = Column(String(255))
+    permissions = Column(JSONB, nullable=False, server_default='[]')  # List of permission strings
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    # Relationships
+    tenant = relationship("Tenant", back_populates="custom_roles")
+    users = relationship("User", back_populates="custom_role")
 class Tenant(Base):
     __tablename__ = "tenants"
     
@@ -70,6 +85,7 @@ class Tenant(Base):
     executions = relationship("AgentExecution", back_populates="tenant", cascade="all, delete-orphan")
     sessions = relationship("AgentSession", back_populates="tenant", cascade="all, delete-orphan")
     schema_versions = relationship("TenantSchemaVersion", back_populates="tenant", cascade="all, delete-orphan")
+    custom_roles = relationship("Role", back_populates="tenant", cascade="all, delete-orphan")
 
 
 class User(Base):
@@ -80,12 +96,14 @@ class User(Base):
     keycloak_id = Column(UUID(as_uuid=True), unique=True, nullable=False)
     email = Column(String(255), nullable=False)
     role = Column(Enum(UserRole, name='user_role_enum'), nullable=False)
+    custom_role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id", ondelete="SET NULL"))
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     
     # Relationships
     tenant = relationship("Tenant", back_populates="users")
+    custom_role = relationship("Role", back_populates="users")
     created_agents = relationship("Agent", back_populates="creator")
     executions = relationship("AgentExecution", back_populates="user")
     sessions = relationship("AgentSession", back_populates="user")

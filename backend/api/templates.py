@@ -230,7 +230,7 @@ async def clone_template(
     
     # Get user and tenant
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.sub)
+        select(User).where(User.keycloak_id == current_user.user_id)
     )
     user = user_result.scalar_one_or_none()
     

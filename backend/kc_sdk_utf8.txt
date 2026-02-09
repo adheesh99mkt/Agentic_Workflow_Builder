@@ -1,0 +1,12 @@
+﻿Methods in KeycloakAdmin:
+ - a_get_client_service_account_user
+ - a_send_update_account
+ - a_send_verify_email
+ - get_client_service_account_user
+ - send_update_account
+ - send_verify_email
+
+Signatures:
+send_verify_email: (self, user_id: 'str', client_id: 'str | None' = None, redirect_uri: 'str | None' = None) -> 'dict'
+send_update_account: (self, user_id: 'str', payload: 'list', client_id: 'str | None' = None, lifespan: 'int | None' = None, redirect_uri: 'str | None' = None) -> 'dict'
+execute_actions_email: NOT FOUND (type object 'KeycloakAdmin' has no attribute 'execute_actions_email')

@@ -1,0 +1,17 @@
+/* Base overrides for Keycloak specific elements */
+.kc-feedback-text {
+    @apply text-sm font-medium;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 30px hsl(var(--secondary) / 0.5) inset !important;
+    -webkit-text-fill-color: hsl(var(--foreground)) !important;
+}
+
+/* Ensure icons in inputs are consistently sized */
+.relative svg {
+    pointer-events: none;
+}

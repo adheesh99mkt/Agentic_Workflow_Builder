@@ -8,13 +8,19 @@ export function Onboarding() {
     const navigate = useNavigate();
     const { completeOnboarding, isLoading, user } = useAuthStore();
     const [workspaceName, setWorkspaceName] = useState('');
+    const [error, setError] = useState<string | null>(null);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!workspaceName.trim()) return;
+        setError(null);
 
-        await completeOnboarding(workspaceName);
-        navigate('/');
+        try {
+            await completeOnboarding(workspaceName);
+            navigate('/');
+        } catch (err: any) {
+            setError(err.message || 'Failed to setup workspace');
+        }
     };
 
     return (
@@ -23,6 +29,11 @@ export function Onboarding() {
             subtitle={`Hi ${user?.name || 'there'}! Let's get your environment ready.`}
         >
             <form onSubmit={handleSubmit} className="space-y-6">
+                {error && (
+                    <div className="p-3 text-sm bg-destructive/10 border border-destructive/20 text-destructive rounded-md">
+                        {error}
+                    </div>
+                )}
                 <div className="space-y-2">
                     <label className="text-sm font-medium">Workspace Name</label>
                     <div className="relative">

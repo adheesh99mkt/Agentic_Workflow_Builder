@@ -12,7 +12,7 @@ import uuid
 
 from database import get_db, set_tenant_context
 from models import Agent, AgentStatus, Tenant, User
-from middleware.auth import get_current_user, TokenData
+from middleware.auth import get_current_user, TokenData, require_any_role
 from agents.base import agent_registry, AgentContext
 import logging
 
@@ -45,7 +45,7 @@ class AgentResponse(BaseModel):
 async def create_agent(
     agent_data: AgentCreateRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user)
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin", "tenant_user", "tenant_analyst"]))
 ):
     """
     Create new agent through AI-guided workflow
@@ -197,7 +197,7 @@ async def list_agents(
 async def delete_agent(
     agent_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user)
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin"]))
 ):
     """Delete agent"""
     

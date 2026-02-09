@@ -1,5 +1,5 @@
-table_name,table_description,column_name,column_type,is_primary_key,is_foreign_key,fk_table,fk_column,is_nullable,json_structure,column_description
-customers,"Customer master data",customer_id,integer,true,false,,,false,,Unique customer identifier
+table_name,table_description,column_name,data_type,is_primary_key,is_foreign_key,fk_table,fk_column,is_nullable,json_structure,column_description
+customers,"Customer master data",customer_id,integer,true,false,false,Unique customer identifier
 customers,"Customer master data",customer_name,varchar(255),false,false,,,false,,Full name of the customer
 customers,"Customer master data",email,varchar(255),false,false,,,false,,Customer email address
 customers,"Customer master data",phone,varchar(20),false,false,,,true,,Customer phone number

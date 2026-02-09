@@ -261,7 +261,7 @@ async def download_execution_csv(
     
     # Verify user has access
     user_result = await db.execute(
-        select(User).where(User.keycloak_id == current_user.sub)
+        select(User).where(User.keycloak_id == current_user.user_id)
     )
     user = user_result.scalar_one_or_none()
     

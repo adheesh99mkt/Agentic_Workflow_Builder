@@ -1,11 +1,23 @@
 import api from './api';
+import { SchemaMetadata, SchemaResponse } from '../types/schema';
 
 export const schemaService = {
-    getCurrentSchema: async () => {
+    getCurrentSchema: async (): Promise<SchemaResponse> => {
         const { data } = await api.get('/schema/current');
         return data;
     },
 
+    introspectSchema: async () => {
+        const { data } = await api.post('/schema/introspect');
+        return data;
+    },
+
+    scanSchema: async (): Promise<SchemaMetadata> => {
+        const { data } = await api.post('/schema/scan');
+        return data;
+    },
+
+    // CSV Upload logic deprecated in favor of Introspection
     uploadSchema: async (file: File) => {
         const formData = new FormData();
         formData.append('file', file);
@@ -20,7 +32,6 @@ export const schemaService = {
 
     downloadTemplate: async () => {
         const response = await api.get('/schema/template', { responseType: 'blob' });
-        // Helper to trigger download
         const url = window.URL.createObjectURL(new Blob([response.data]));
         const link = document.createElement('a');
         link.href = url;
@@ -28,5 +39,10 @@ export const schemaService = {
         document.body.appendChild(link);
         link.click();
         link.remove();
+    },
+
+    updateSchemaManual: async (metadata: SchemaMetadata) => {
+        const { data } = await api.post('/schema/manual', { schema_metadata: metadata });
+        return data;
     }
 };

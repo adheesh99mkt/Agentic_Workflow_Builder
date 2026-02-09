@@ -1,0 +1,36 @@
+:root {
+    --primary-color: #111827;
+    --primary-text: #ffffff;
+    --bg-color: #f9fafb;
+    --card-bg: #ffffff;
+    --border-color: #e5e7eb;
+}
+
+body {
+    background-color: var(--bg-color) !important;
+    font-family: 'Inter', -apple-system, sans-serif !important;
+}
+
+/* Branded Header */
+.pf-c-page__header {
+    background-color: var(--primary-color) !important;
+}
+
+.pf-c-brand {
+    transform: scale(1.2);
+}
+
+.pf-c-page__main {
+    background-color: var(--bg-color) !important;
+}
+
+.pf-c-card {
+    border-radius: 12px !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
+    border: 1px solid var(--border-color) !important;
+}
+
+.pf-c-button.pf-m-primary {
+    background-color: var(--primary-color) !important;
+    border-radius: 8px !important;
+}

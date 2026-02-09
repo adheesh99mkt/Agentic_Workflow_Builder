@@ -11,7 +11,7 @@ from utils.db_helpers import get_decrypted_db_config
 from typing import Dict, Any, List, Optional, Tuple
 from config import settings
 from agents.visualization_planner import get_visualization_planner
-import openai
+from services.openai_client import get_openai_client
 import json
 import logging
 import time
@@ -20,7 +20,6 @@ import statistics
 logger = logging.getLogger(__name__)
 
 # Configure OpenAI
-openai.api_key = settings.openai_api_key
 
 
 class AnalysisAgentEngine(AgentEngine):
@@ -576,13 +575,17 @@ Provide insights as a JSON array of strings:
         """
         Extract analysis intent from user input
         """
+        # Filter schema to only relevant tables
+        filtered_schema = self._filter_relevant_tables(user_input, schema_metadata)
+        schema_summary = self._create_schema_summary(filtered_schema)
+        
         prompt = f"""
 Extract the analysis intent from the user's request.
 
 User Request: "{user_input}"
 
-Schema:
-{json.dumps(schema_metadata, indent=2)}
+Schema (filtered to relevant tables):
+{schema_summary}
 
 Provide JSON with:
 1. objective: What analysis to perform
@@ -607,14 +610,16 @@ Response (JSON only):
         """
         Generate SQL for data extraction
         """
+        schema_summary = self._create_schema_summary(schema_metadata)
+        
         prompt = f"""
 Generate SQL query to extract data for analysis.
 
 Intent:
 {json.dumps(intent, indent=2)}
 
-Schema:
-{json.dumps(schema_metadata, indent=2)}
+Schema (summary):
+{schema_summary}
 
 Generate ONLY the SQL query:
 """
@@ -710,7 +715,8 @@ Generate ONLY the SQL query:
     async def _call_openai(self, prompt: str, temperature: float = 0.3) -> str:
         """Call OpenAI API"""
         try:
-            response = await openai.ChatCompletion.acreate(
+            client = get_openai_client()
+            response = await client.chat.completions.create(
                 model=settings.openai_model,
                 messages=[
                     {"role": "system", "content": "You are a data analysis expert."},
@@ -723,3 +729,176 @@ Generate ONLY the SQL query:
         except Exception as e:
             logger.error(f"OpenAI API call failed: {e}")
             raise
+    
+    def _filter_relevant_tables(
+        self,
+        user_input: str,
+        schema_metadata: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Filter schema to only include tables relevant to the user's request
+        Uses keyword-based semantic matching
+        """
+        if not schema_metadata or not isinstance(schema_metadata, dict):
+            return schema_metadata
+        
+        tables = schema_metadata.get("tables", {})
+        if not tables:
+            return schema_metadata
+        
+        # Extract keywords from user input
+        user_lower = user_input.lower()
+        keywords = set()
+        
+        # Common business terms and their variations
+        keyword_patterns = {
+            'invoice': ['invoice', 'bill', 'billing', 'payment'],
+            'customer': ['customer', 'client', 'buyer', 'account'],
+            'product': ['product', 'item', 'goods', 'merchandise', 'sku'],
+            'order': ['order', 'purchase', 'transaction', 'sale'],
+            'payment': ['payment', 'paid', 'pay', 'transaction'],
+            'user': ['user', 'employee', 'staff', 'person'],
+            'report': ['report', 'summary', 'analysis', 'analytics'],
+            'inventory': ['inventory', 'stock', 'warehouse'],
+            'shipping': ['shipping', 'delivery', 'shipment'],
+            'category': ['category', 'type', 'classification'],
+            'vendor': ['vendor', 'supplier', 'provider'],
+            'revenue': ['revenue', 'sales', 'income', 'earnings'],
+            'expense': ['expense', 'cost', 'spending'],
+        }
+        
+        # Extract keywords from user input
+        for base_keyword, variations in keyword_patterns.items():
+            for variation in variations:
+                if variation in user_lower:
+                    keywords.add(base_keyword)
+                    keywords.update(variations)
+        
+        # If no specific keywords found, include all tables (fallback)
+        if not keywords:
+            logger.debug("No specific keywords found, including all tables")
+            return schema_metadata
+        
+        # Score each table based on relevance
+        table_scores = {}
+        for table_name, table_info in tables.items():
+            score = 0
+            table_lower = table_name.lower()
+            
+            # Check table name
+            for keyword in keywords:
+                if keyword in table_lower:
+                    score += 10
+            
+            # Check column names
+            columns = table_info.get("columns", {})
+            for col_name in columns.keys():
+                col_lower = col_name.lower()
+                for keyword in keywords:
+                    if keyword in col_lower:
+                        score += 2
+            
+            # Check foreign key relationships
+            for col_name, col_info in columns.items():
+                if isinstance(col_info, dict) and col_info.get("foreign_key"):
+                    fk = col_info.get("foreign_key", {})
+                    ref_table = fk.get("references_table", "").lower()
+                    for keyword in keywords:
+                        if keyword in ref_table:
+                            score += 5
+            
+            if score > 0:
+                table_scores[table_name] = score
+        
+        # If no tables matched, return all
+        if not table_scores:
+            logger.debug("No tables matched keywords, including all tables")
+            return schema_metadata
+        
+        # Select top relevant tables (max 10)
+        sorted_tables = sorted(table_scores.items(), key=lambda x: x[1], reverse=True)
+        relevant_table_names = [name for name, score in sorted_tables[:10]]
+        
+        # Include tables referenced by foreign keys
+        extended_tables = set(relevant_table_names)
+        for table_name in relevant_table_names:
+            table_info = tables.get(table_name, {})
+            columns = table_info.get("columns", {})
+            for col_info in columns.values():
+                if isinstance(col_info, dict) and col_info.get("foreign_key"):
+                    ref_table = col_info["foreign_key"].get("references_table")
+                    if ref_table and ref_table in tables:
+                        extended_tables.add(ref_table)
+        
+        # Build filtered schema
+        filtered_tables = {name: tables[name] for name in extended_tables if name in tables}
+        
+        logger.info(f"Filtered schema: {len(filtered_tables)}/{len(tables)} tables based on keywords: {keywords}")
+        
+        return {
+            "tables": filtered_tables
+        }
+    
+    def _create_schema_summary(self, schema_metadata: Dict[str, Any]) -> str:
+        """
+        Create a compact schema summary to reduce token usage
+        Includes table names, column names, types, PKs, FKs, and relationships
+        """
+        if not schema_metadata or not isinstance(schema_metadata, dict):
+            return "No schema available"
+        
+        tables = schema_metadata.get("tables", {})
+        if not tables:
+            return "No tables available"
+        
+        summary_lines = []
+        
+        for table_name, table_info in tables.items():
+            columns = table_info.get("columns", {})
+            
+            # Collect column information with metadata
+            column_items = list(columns.items())[:15]
+            col_parts = []
+            pk_cols = []
+            fk_info = []
+            
+            for col_name, col_info in column_items:
+                if isinstance(col_info, dict):
+                    col_type = col_info.get("type", "unknown")
+                    # Shorten common type names
+                    col_type = col_type.replace("character varying", "varchar").replace("timestamp without time zone", "timestamp")
+                    
+                    # Mark primary keys
+                    is_pk = col_info.get("primary_key", False)
+                    if is_pk:
+                        pk_cols.append(col_name)
+                        col_parts.append(f"{col_name}({col_type},PK)")
+                    # Mark foreign keys
+                    elif col_info.get("foreign_key"):
+                        fk = col_info.get("foreign_key", {})
+                        ref_table = fk.get("references_table", "?")
+                        ref_col = fk.get("references_column", "?")
+                        fk_info.append(f"{col_name}→{ref_table}.{ref_col}")
+                        col_parts.append(f"{col_name}({col_type},FK)")
+                    # Mark nullable
+                    elif col_info.get("nullable", True):
+                        col_parts.append(f"{col_name}({col_type},null)")
+                    else:
+                        col_parts.append(f"{col_name}({col_type})")
+                else:
+                    col_parts.append(f"{col_name}(unknown)")
+            
+            col_summary = ", ".join(col_parts)
+            if len(columns) > 15:
+                col_summary += f" ... +{len(columns) - 15} more"
+            
+            # Build table line
+            table_line = f"• {table_name}: {col_summary}"
+            
+            # Add foreign key relationships on separate line for clarity
+            if fk_info:
+                table_line += f"\n  ↳ Relationships: {', '.join(fk_info)}"
+            
+            summary_lines.append(table_line)
+        
+        return "\n".join(summary_lines)

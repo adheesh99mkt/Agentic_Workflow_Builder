@@ -1,0 +1,327 @@
+import { useState } from 'react';
+import { useUsers, useInviteUser, useUpdateUser, useResendInvitation } from '../hooks/useUsers';
+import { Users as UsersIcon, UserPlus, CheckCircle2, Search, X, AlertCircle, Edit2, RotateCw, RefreshCw } from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { cn } from '../lib/utils';
+import { User } from '../services/userService';
+import { useRoles } from '../hooks/useRoles';
+import { Shield } from 'lucide-react';
+
+export function Users() {
+    const { data: users, isLoading } = useUsers();
+    const { data: roles } = useRoles();
+    const inviteUser = useInviteUser();
+    const updateUser = useUpdateUser();
+    const resendInvite = useResendInvitation();
+
+    const [isInviteOpen, setIsInviteOpen] = useState(false);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [editingUser, setEditingUser] = useState<User | null>(null);
+
+    const [email, setEmail] = useState('');
+    const [role, setRole] = useState('tenant_user');
+    const [customRoleId, setCustomRoleId] = useState<string>('');
+    const [inviteError, setInviteError] = useState('');
+    const [isInviting, setIsInviting] = useState(false);
+    const [isResending, setIsResending] = useState<string | null>(null);
+
+    const handleInvite = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setInviteError('');
+        setIsInviting(true);
+
+        try {
+            // Determine platform role based on custom role name
+            const selectedRole = roles?.find(r => r.id === customRoleId);
+            const platformRole = selectedRole?.name === 'Admin' ? 'tenant_admin' : 'tenant_user';
+
+            await inviteUser.mutateAsync({
+                email,
+                role: platformRole,
+                custom_role_id: customRoleId || null
+            });
+            setIsInviteOpen(false);
+            setEmail('');
+            setCustomRoleId('');
+        } catch (err: any) {
+            setInviteError(err.response?.data?.detail || 'Failed to invite user.');
+        } finally {
+            setIsInviting(false);
+        }
+    };
+
+    const handleUpdate = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingUser) return;
+        try {
+            // Determine platform role based on custom role name
+            const selectedRole = roles?.find(r => r.id === customRoleId);
+            const platformRole = selectedRole?.name === 'Admin' ? 'tenant_admin' : 'tenant_user';
+
+            await updateUser.mutateAsync({
+                userId: editingUser.id,
+                role: platformRole,
+                custom_role_id: customRoleId || null
+            });
+            setIsEditOpen(false);
+            setEditingUser(null);
+            setCustomRoleId('');
+        } catch (err) {
+            console.error('Update error:', err);
+        }
+    };
+
+    const handleResendInvite = async (userId: string) => {
+        setIsResending(userId);
+        try {
+            await resendInvite.mutateAsync(userId);
+            // Optionally show a toast
+        } catch (err) {
+            console.error('Resend error:', err);
+        } finally {
+            setIsResending(null);
+        }
+    };
+
+    const openEditModal = (user: User) => {
+        setEditingUser(user);
+        setCustomRoleId(user.custom_role_id || '');
+        setIsEditOpen(true);
+    };
+
+    const getRoleBadge = (user: User) => {
+        if (user.role === 'platform_admin') {
+            return (
+                <span className="px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-700 border border-purple-200">
+                    Super Admin
+                </span>
+            );
+        }
+
+        const displayName = user.custom_role_name || (user.role === 'tenant_admin' ? 'Admin' : 'User');
+        const isAdmin = user.role === 'tenant_admin' || displayName === 'Admin';
+
+        return (
+            <span className={cn(
+                "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
+                isAdmin ? "bg-blue-100 text-blue-700 border border-blue-200" :
+                    "bg-zinc-100 text-zinc-600 border border-zinc-200"
+            )}>
+                {displayName}
+            </span>
+        );
+    };
+
+    return (
+        <div className="p-8 max-w-7xl mx-auto space-y-8 relative">
+            <header className="flex justify-between items-end">
+                <div>
+                    <h1 className="text-3xl font-bold flex items-center gap-3">
+                        <UsersIcon className="w-8 h-8 text-primary" />
+                        User Management
+                    </h1>
+                    <p className="text-muted-foreground mt-2">Manage access and roles for your current workspace.</p>
+                </div>
+                <Button
+                    onClick={() => setIsInviteOpen(true)}
+                    className="flex items-center gap-2"
+                >
+                    <UserPlus className="w-4 h-4" />
+                    Invite Member
+                </Button>
+            </header>
+
+            {/* Invite Modal */}
+            {isInviteOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+                    <div className="bg-card w-full max-w-md border border-border rounded-2xl shadow-2xl p-6">
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-bold flex items-center gap-2">
+                                <UserPlus className="w-5 h-5 text-primary" />
+                                Invite New Member
+                            </h3>
+                            <button onClick={() => setIsInviteOpen(false)} className="p-2 hover:bg-muted rounded-full">
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleInvite} className="space-y-4">
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Email Address</label>
+                                <input
+                                    type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+                                    className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-sm focus:outline-none"
+                                    placeholder="coworker@company.com"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Select Workspace Role</label>
+                                <select
+                                    required
+                                    value={customRoleId} onChange={(e) => setCustomRoleId(e.target.value)}
+                                    className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-sm focus:outline-none"
+                                >
+                                    <option value="" disabled>Choose a role...</option>
+                                    {roles?.map(r => (
+                                        <option key={r.id} value={r.id}>{r.name}</option>
+                                    ))}
+                                </select>
+                                <p className="text-[10px] text-muted-foreground italic">Roles define exactly what this user can see and do.</p>
+                            </div>
+                            <Button type="submit" disabled={isInviting} className="w-full h-11 text-sm font-bold mt-2">
+                                {isInviting ? "Sending Invite..." : "Send Invite"}
+                            </Button>
+                            {inviteError && (
+                                <div className="p-3 bg-red-50 text-red-600 text-xs rounded-xl flex items-center gap-2">
+                                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                                    {inviteError}
+                                </div>
+                            )}
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Modal */}
+            {isEditOpen && editingUser && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+                    <div className="bg-card w-full max-w-md border border-border rounded-2xl shadow-2xl p-6">
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-bold flex items-center gap-2">
+                                <Edit2 className="w-5 h-5 text-primary" />
+                                Edit Member
+                            </h3>
+                            <button onClick={() => setIsEditOpen(false)} className="p-2 hover:bg-muted rounded-full">
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleUpdate} className="space-y-4">
+                            <div className="space-y-1">
+                                <label className="text-sm font-medium">Email</label>
+                                <div className="text-sm text-muted-foreground bg-muted p-2 rounded-lg">{editingUser.email}</div>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Workspace Role</label>
+                                <select
+                                    value={customRoleId} onChange={(e) => setCustomRoleId(e.target.value)}
+                                    className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-sm focus:outline-none"
+                                >
+                                    <option value="">Default (Based on Account Type)</option>
+                                    {roles?.map(r => (
+                                        <option key={r.id} value={r.id}>{r.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <Button type="submit" disabled={updateUser.isPending} className="w-full h-11 text-sm font-bold mt-4">
+                                {updateUser.isPending ? "Updating..." : "Save Changes"}
+                            </Button>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Search & Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-2 relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <input
+                        className="w-full bg-card border border-border rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none"
+                        placeholder="Search users..."
+                    />
+                </div>
+                <div className="flex gap-4 justify-end">
+                    <div className="px-4 py-2 bg-card border border-border rounded-xl text-center min-w-[100px]">
+                        <div className="text-xs text-muted-foreground uppercase font-semibold">Total</div>
+                        <div className="text-xl font-bold">{users?.length || 0}</div>
+                    </div>
+                    <div className="px-4 py-2 bg-card border border-border rounded-xl text-center min-w-[100px]">
+                        <div className="text-xs text-muted-foreground uppercase font-semibold">Verified</div>
+                        <div className="text-xl font-bold text-green-600">{users?.filter(u => u.email_verified).length || 0}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
+                <table className="w-full text-left border-collapse">
+                    <thead>
+                        <tr className="bg-muted/30 border-b border-border">
+                            <th className="px-6 py-4 text-sm font-semibold text-muted-foreground">User</th>
+                            <th className="px-6 py-4 text-sm font-semibold text-muted-foreground">Role</th>
+                            <th className="px-6 py-4 text-sm font-semibold text-muted-foreground">Status</th>
+                            <th className="px-6 py-4 text-sm font-semibold text-muted-foreground text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                        {isLoading ? (
+                            Array.from({ length: 3 }).map((_, i) => (
+                                <tr key={i} className="animate-pulse">
+                                    <td className="px-6 py-6"><div className="h-4 bg-muted rounded w-48" /></td>
+                                    <td className="px-6 py-6"><div className="h-4 bg-muted rounded w-20" /></td>
+                                    <td className="px-6 py-6"><div className="h-4 bg-muted rounded w-16" /></td>
+                                    <td className="px-6 py-6"><div className="h-4 bg-muted rounded w-24 ml-auto" /></td>
+                                </tr>
+                            ))
+                        ) : users?.map((user) => (
+                            <tr key={user.id} className="hover:bg-muted/20 transition-colors">
+                                <td className="px-6 py-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                                            {user.email[0].toUpperCase()}
+                                        </div>
+                                        <div>
+                                            <div className="font-medium">{user.email.split('@')[0]}</div>
+                                            <div className="text-xs text-muted-foreground">{user.email}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                    {getRoleBadge(user)}
+                                </td>
+                                <td className="px-6 py-4">
+                                    <div className="flex items-center gap-1.5 text-xs font-bold">
+                                        {user.email_verified ? (
+                                            <>
+                                                <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
+                                                <span className="text-green-600 uppercase">Verified</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
+                                                <span className="text-amber-600 uppercase">Pending Verification</span>
+                                            </>
+                                        )}
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4 text-right">
+                                    <div className="flex justify-end gap-2">
+                                        {!user.email_verified && (
+                                            <Button
+                                                variant="ghost" size="icon"
+                                                title="Resend Invitation"
+                                                onClick={() => handleResendInvite(user.id)}
+                                                disabled={isResending === user.id}
+                                                className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/5"
+                                            >
+                                                {isResending === user.id ? (
+                                                    <RotateCw className="w-4 h-4 animate-spin text-primary" />
+                                                ) : (
+                                                    <RefreshCw className="w-4 h-4" />
+                                                )}
+                                            </Button>
+                                        )}
+                                        <Button
+                                            variant="ghost" size="icon"
+                                            onClick={() => openEditModal(user)}
+                                            className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/5"
+                                        >
+                                            <Edit2 className="w-4 h-4" />
+                                        </Button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}

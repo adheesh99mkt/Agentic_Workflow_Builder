@@ -113,7 +113,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 # Import routers
-from api import tenants, users, agents, schema, executions, templates, sessions, onboarding
+from api import tenants, users, agents, schema, executions, templates, sessions, onboarding, roles, auth
 
 # Register routers
 app.include_router(tenants.router, prefix="/api/v1/tenants", tags=["Tenants"])
@@ -124,6 +124,8 @@ app.include_router(executions.router, prefix="/api/v1/executions", tags=["Execut
 app.include_router(templates.router, prefix="/api/v1/templates", tags=["Templates"])
 app.include_router(sessions.router, prefix="/api/v1/sessions", tags=["Sessions"])
 app.include_router(onboarding.router, prefix="/api/v1/onboarding", tags=["Onboarding"])
+app.include_router(roles.router, prefix="/api/v1/roles", tags=["Roles"])
+app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
 
 
 if __name__ == "__main__":

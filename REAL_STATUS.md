@@ -21,8 +21,7 @@ Let me provide an HONEST assessment based on actual code review:
 - ✅ Keycloak integration
 - ✅ JWT validation middleware
 - ✅ Basic role checking
-- ❌ **MISSING**: Tenant groups in Keycloak
-- ❌ **MISSING**: Group attribute mapper for `tenant_id`
+
 - ❌ **MISSING**: Proper tenant isolation in Keycloak
 
 ### 3. Core Backend APIs (60%)
@@ -127,6 +126,7 @@ Current state:
 - ❌ Keycloak integration code
 - ❌ State management
 - ❌ Chart rendering
+- ❌ Agent workflow 
 
 **Reality:** Frontend is just scaffolding, no actual UI.
 

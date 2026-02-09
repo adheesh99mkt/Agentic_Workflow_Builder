@@ -230,7 +230,6 @@ I will implement in this exact order:
 4. ✅ **Template Cloning API**
 5. ✅ **Agent Sessions for Conversational Refinement**
 6. ✅ **Visualization Enhancements**
-7. ⚠️ **Frontend UI** (recommend @openai/apps-sdk-ui)
 
 ---
 

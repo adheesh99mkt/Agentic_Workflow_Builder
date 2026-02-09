@@ -1,0 +1,7 @@
+table_name,column_name,data_type,is_nullable,is_primary_key,is_foreign_key,references_table,references_column,description
+users,id,uuid,NO,YES,NO,,,"Primary key for the users table"
+users,email,varchar,NO,NO,NO,,,"User email address"
+users,created_at,timestamp,NO,NO,NO,,,"Timestamp when the user was created"
+orders,id,uuid,NO,YES,NO,,,"Order ID"
+orders,user_id,uuid,NO,NO,YES,users,id,"Foreign key to users table"
+orders,amount,numeric,NO,NO,NO,,,"Total order amount"
