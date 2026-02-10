@@ -15,6 +15,7 @@ from database import init_db, close_db
 from agents.base import agent_registry
 from agents.report_agent import ReportAgentEngine
 from agents.analysis_agent import AnalysisAgentEngine
+from agents.domain_expert_agent import DomainExpertEngine
 
 # Configure logging
 logging.basicConfig(
@@ -40,9 +41,10 @@ async def lifespan(app: FastAPI):
     # Initialize database
     await init_db()
     
-    # Register agent engines
+    # Register agent engines (all 3 builders at same hierarchy)
     agent_registry.register("report", ReportAgentEngine)
     agent_registry.register("analysis", AnalysisAgentEngine)
+    agent_registry.register("domain", DomainExpertEngine)
     logger.info(f"Registered agent engines: {agent_registry.list_engines()}")
     
     logger.info("AI Platform started successfully")
@@ -57,9 +59,9 @@ async def lifespan(app: FastAPI):
 
 # Create FastAPI app
 app = FastAPI(
-    title="AI Platform",
-    description="Enterprise Multi-Tenant Agentic Workflow Builder",
-    version="1.0.0",
+    title="B2B AI Agent Workflow Platform",
+    description="Enterprise Multi-Tenant B2B AI Agent Workflow Platform with Schema Intelligence, Builder Architecture, and MCP Memory",
+    version="2.0.0",
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc"
@@ -82,7 +84,8 @@ async def health_check():
     return {
         "status": "healthy",
         "environment": settings.environment,
-        "version": "1.0.0"
+        "version": "2.0.0",
+        "builders": agent_registry.list_engines()
     }
 
 
@@ -91,9 +94,10 @@ async def health_check():
 async def root():
     """Root endpoint"""
     return {
-        "message": "AI Platform API",
-        "version": "1.0.0",
-        "docs": "/docs"
+        "message": "B2B AI Agent Workflow Platform API",
+        "version": "2.0.0",
+        "docs": "/docs",
+        "builders": agent_registry.list_engines()
     }
 
 
@@ -114,18 +118,28 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 # Import routers
 from api import tenants, users, agents, schema, executions, templates, sessions, onboarding, roles, auth
+from api import builders, validation, schema_intelligence
 
-# Register routers
+# Register routers - Core
+app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
 app.include_router(tenants.router, prefix="/api/v1/tenants", tags=["Tenants"])
 app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
-app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])
+app.include_router(roles.router, prefix="/api/v1/roles", tags=["Roles"])
+app.include_router(onboarding.router, prefix="/api/v1/onboarding", tags=["Onboarding"])
+
+# Register routers - Schema Intelligence
 app.include_router(schema.router, prefix="/api/v1/schema", tags=["Schema"])
+app.include_router(schema_intelligence.router, prefix="/api/v1/schema-intelligence", tags=["Schema Intelligence"])
+
+# Register routers - Builder Orchestration
+app.include_router(builders.router, prefix="/api/v1/builders", tags=["Builders"])
+app.include_router(validation.router, prefix="/api/v1/validation", tags=["Validation"])
+
+# Register routers - Agent Lifecycle
+app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])
+app.include_router(sessions.router, prefix="/api/v1/sessions", tags=["Sessions"])
 app.include_router(executions.router, prefix="/api/v1/executions", tags=["Executions"])
 app.include_router(templates.router, prefix="/api/v1/templates", tags=["Templates"])
-app.include_router(sessions.router, prefix="/api/v1/sessions", tags=["Sessions"])
-app.include_router(onboarding.router, prefix="/api/v1/onboarding", tags=["Onboarding"])
-app.include_router(roles.router, prefix="/api/v1/roles", tags=["Roles"])
-app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
 
 
 if __name__ == "__main__":
