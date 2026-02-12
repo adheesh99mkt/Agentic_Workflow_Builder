@@ -1,6 +1,6 @@
 """
 PostgreSQL DBReader Implementation
-Secure read-only query execution for PostgreSQL databases
+Secure read-only query execution for PostgreSQL databases with caching support
 """
 
 import asyncpg
@@ -13,6 +13,7 @@ from adapters.base import (
     SecurityError,
     QueryError
 )
+from services.result_cache import result_cache_service
 import logging
 
 logger = logging.getLogger(__name__)
@@ -62,18 +63,41 @@ class PostgresReader(DBReaderAdapter):
     async def execute_query(
         self,
         sql: str,
-        limit: Optional[int] = None
+        limit: Optional[int] = None,
+        tenant_id: Optional[str] = None,
+        db_config: Optional[Dict[str, Any]] = None
     ) -> QueryResult:
         """
-        Execute SELECT query with security checks
-        
+        Execute SELECT query with security checks and caching
+
         Steps:
-        1. Validate query safety (static checks)
-        2. Run EXPLAIN to validate syntax
-        3. Apply row limit
-        4. Execute in read-only transaction
-        5. Return results
+        1. Check result cache (if tenant_id and db_config provided)
+        2. Validate query safety (static checks)
+        3. Run EXPLAIN to validate syntax
+        4. Apply row limit
+        5. Execute in read-only transaction
+        6. Store results in cache
+        7. Return results
         """
+        # Check cache first if caching is enabled
+        if tenant_id and db_config:
+            try:
+                cached_result = await result_cache_service.get_cached_result(
+                    tenant_id, sql, db_config
+                )
+                if cached_result:
+                    logger.info(f"Returning cached result for query (tenant={tenant_id})")
+                    data = cached_result.get('data', [])
+                    columns = list(data[0].keys()) if data else []
+                    return QueryResult(
+                        columns=columns,
+                        rows=data,
+                        row_count=len(data),
+                        execution_time_ms=0  # Cached result
+                    )
+            except Exception as e:
+                logger.warning(f"Cache lookup failed, executing query: {e}")
+
         # Validate safety
         self.validate_query_safety(sql)
         
@@ -107,12 +131,21 @@ class PostgresReader(DBReaderAdapter):
                     row_count=len(row_dicts),
                     execution_time_ms=execution_time_ms
                 )
-                
+
                 logger.info(
                     f"Query executed: {len(row_dicts)} rows, "
                     f"{execution_time_ms}ms"
                 )
-                
+
+                # Store result in cache for future use
+                if tenant_id and db_config:
+                    try:
+                        await result_cache_service.store_result(
+                            tenant_id, sql, db_config, row_dicts
+                        )
+                    except Exception as e:
+                        logger.warning(f"Failed to cache query result: {e}")
+
                 return result
                 
         except asyncpg.QueryCanceledError:

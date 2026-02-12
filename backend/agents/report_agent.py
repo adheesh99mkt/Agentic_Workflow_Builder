@@ -192,10 +192,44 @@ class ReportAgentEngine(AgentEngine):
                 last_error = str(e)
                 retry_count += 1
                 logger.warning(f"Execution attempt {retry_count} failed: {e}")
-                
+
+                # Categorize error for smart retry
+                error_category = self._categorize_error(str(e))
+                logger.info(f"Error categorized as: {error_category}")
+
                 if retry_count <= self.max_retries:
-                    # Wait before retry (exponential backoff)
-                    await self._async_sleep(2 ** retry_count)
+                    # Handle syntax errors with LLM correction
+                    if error_category == 'syntax' and retry_count == 1:
+                        logger.info("Attempting to fix SQL with LLM...")
+
+                        # Get schema summary for context
+                        schema_summary = self._create_schema_summary(
+                            workflow.metadata.get("matched_schema", context.schema_metadata)
+                        )
+
+                        # Use LLM to fix the SQL
+                        fixed_sql = await self._fix_sql_with_llm(
+                            original_sql=workflow.sql_query,
+                            error_message=str(e),
+                            schema_summary=schema_summary,
+                            intent=workflow.intent
+                        )
+
+                        # Update workflow with fixed SQL
+                        if fixed_sql != workflow.sql_query:
+                            workflow.sql_query = fixed_sql
+                            logger.info("SQL query updated with LLM correction")
+
+                    # Don't retry permission errors (they won't succeed)
+                    elif error_category == 'permission':
+                        logger.error("Permission error - not retrying")
+                        break
+
+                    # Exponential backoff for connection/timeout errors
+                    backoff_time = 2 ** retry_count if error_category in ['connection', 'timeout'] else 1
+
+                    logger.info(f"Retrying in {backoff_time} seconds...")
+                    await self._async_sleep(backoff_time)
         
         # All retries failed
         logger.error(f"Report agent execution failed after {retry_count} attempts")
@@ -716,7 +750,118 @@ Provide a brief 1-2 sentence summary:
             summary_lines.append(table_line)
         
         return "\n".join(summary_lines)
-    
+
+    def _categorize_error(self, error_message: str) -> str:
+        """
+        Categorize error type for smart retry strategy.
+
+        Args:
+            error_message: Error message string
+
+        Returns:
+            Error category: 'syntax', 'timeout', 'connection', 'permission', 'other'
+        """
+        error_lower = error_message.lower()
+
+        # Syntax errors
+        if any(keyword in error_lower for keyword in [
+            'syntax error', 'invalid syntax', 'column', 'does not exist',
+            'relation', 'does not exist', 'ambiguous', 'unknown column',
+            'invalid identifier', 'must appear in the group by'
+        ]):
+            return 'syntax'
+
+        # Timeout errors
+        if any(keyword in error_lower for keyword in [
+            'timeout', 'timed out', 'connection timeout', 'query timeout'
+        ]):
+            return 'timeout'
+
+        # Connection errors
+        if any(keyword in error_lower for keyword in [
+            'connection refused', 'could not connect', 'connection lost',
+            'connection error', 'connection closed'
+        ]):
+            return 'connection'
+
+        # Permission errors
+        if any(keyword in error_lower for keyword in [
+            'permission denied', 'access denied', 'insufficient privileges',
+            'authorization', 'not authorized'
+        ]):
+            return 'permission'
+
+        return 'other'
+
+    async def _fix_sql_with_llm(
+        self,
+        original_sql: str,
+        error_message: str,
+        schema_summary: str,
+        intent: Dict[str, Any]
+    ) -> str:
+        """
+        Use LLM to fix SQL query based on error message.
+
+        Args:
+            original_sql: The SQL that failed
+            error_message: Database error message
+            schema_summary: Schema context
+            intent: Original user intent
+
+        Returns:
+            Fixed SQL query
+        """
+        prompt = f"""
+You are a SQL expert. The following SQL query failed with an error.
+Please fix the query based on the error message and schema.
+
+Original SQL Query:
+```sql
+{original_sql}
+```
+
+Error Message:
+{error_message}
+
+Available Schema:
+{schema_summary}
+
+User Intent:
+{json.dumps(intent, indent=2)}
+
+Instructions:
+1. Analyze the error message carefully
+2. Identify the specific issue (wrong column name, missing GROUP BY, syntax error, etc.)
+3. Fix ONLY the issue - do not change the query logic unnecessarily
+4. Ensure the fixed query matches the user's intent
+5. Return ONLY the corrected SQL query (no explanations)
+
+Corrected SQL:
+"""
+
+        try:
+            response = await self._call_openai(prompt, temperature=0.2)
+
+            # Extract SQL from response (remove markdown if present)
+            fixed_sql = response.strip()
+            if fixed_sql.startswith("```sql"):
+                fixed_sql = fixed_sql[6:]
+            if fixed_sql.startswith("```"):
+                fixed_sql = fixed_sql[3:]
+            if fixed_sql.endswith("```"):
+                fixed_sql = fixed_sql[:-3]
+
+            fixed_sql = fixed_sql.strip()
+
+            logger.info(f"LLM fixed SQL query based on error: {error_message[:100]}")
+
+            return fixed_sql
+
+        except Exception as e:
+            logger.error(f"Failed to fix SQL with LLM: {e}")
+            return original_sql
+
     async def _async_sleep(self, seconds: float):
         """Async sleep for retry backoff"""
         import asyncio

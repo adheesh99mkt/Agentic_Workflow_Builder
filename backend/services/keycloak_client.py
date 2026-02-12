@@ -60,5 +60,41 @@ class KeycloakManager:
             logger.error(f"Keycloak Create Error: {e}")
             raise e
 
+    def assign_client_role(self, user_id: str, role_name: str) -> bool:
+        """
+        Assigns a client role to a user in Keycloak.
+
+        Args:
+            user_id: Keycloak user UUID
+            role_name: Role name (e.g., 'consumer_admin', 'tenant_admin', 'tenant_user')
+
+        Returns:
+            True if successful, False otherwise
+        """
+        if not self.admin:
+            raise Exception("Keycloak Admin not initialized")
+
+        try:
+            # Get the client ID for 'ai-platform-frontend'
+            client_id = self.admin.get_client_id(self.client_name)
+            if not client_id:
+                logger.error(f"Client '{self.client_name}' not found in Keycloak")
+                return False
+
+            # Get the role object
+            role = self.admin.get_client_role(client_id, role_name)
+            if not role:
+                logger.error(f"Client role '{role_name}' not found")
+                return False
+
+            # Assign the role to the user
+            self.admin.assign_client_role(user_id, client_id, role)
+            logger.info(f"Assigned client role '{role_name}' to user {user_id}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to assign client role '{role_name}' to user {user_id}: {e}")
+            return False
+
 # Global instance
 keycloak_client = KeycloakManager()

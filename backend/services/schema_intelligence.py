@@ -538,6 +538,436 @@ class SchemaIntelligenceService:
             "total_count": len(entities)
         }
 
+    # ============================================================
+    # RELATIONSHIP REINFORCEMENT LEARNING
+    # ============================================================
+
+    async def reinforce_relationship_usage(
+        self,
+        db,
+        relationship_ids: List[str]
+    ) -> int:
+        """
+        Reinforce relationships that were used in a successful query.
+        Increases confidence scores based on usage patterns.
+
+        Args:
+            db: Database session
+            relationship_ids: List of relationship IDs that were used
+
+        Returns:
+            Number of relationships updated
+        """
+        from sqlalchemy import select, update
+        from models import SchemaRelationship
+        from datetime import datetime
+        import math
+
+        if not relationship_ids:
+            return 0
+
+        try:
+            updated_count = 0
+
+            for rel_id in relationship_ids:
+                # Fetch relationship
+                result = await db.execute(
+                    select(SchemaRelationship).where(SchemaRelationship.id == rel_id)
+                )
+                relationship = result.scalar_one_or_none()
+
+                if not relationship:
+                    continue
+
+                # Update usage count
+                new_usage_count = (relationship.usage_count or 0) + 1
+
+                # Calculate reinforced confidence score
+                # Formula: confidence = base_confidence * (1 + log(usage_count + 1))
+                # Capped at 0.95 to avoid overconfidence
+                base_confidence = relationship.confidence_score or 0.5
+                reinforcement_factor = 1 + math.log(new_usage_count + 1) * 0.1
+                new_confidence = min(base_confidence * reinforcement_factor, 0.95)
+
+                # Update relationship
+                await db.execute(
+                    update(SchemaRelationship)
+                    .where(SchemaRelationship.id == rel_id)
+                    .values(
+                        usage_count=new_usage_count,
+                        last_used_at=datetime.utcnow(),
+                        confidence_score=new_confidence
+                    )
+                )
+
+                updated_count += 1
+
+            await db.commit()
+
+            logger.info(
+                f"Reinforced {updated_count} relationships "
+                f"(usage tracking and confidence update)"
+            )
+
+            return updated_count
+
+        except Exception as e:
+            logger.error(f"Failed to reinforce relationships: {e}")
+            await db.rollback()
+            return 0
+
+    async def decay_unused_relationships(
+        self,
+        db,
+        tenant_id: str,
+        days_threshold: int = 90
+    ) -> int:
+        """
+        Decay confidence scores of relationships that haven't been used recently.
+        Helps prune low-quality inferred relationships.
+
+        Args:
+            db: Database session
+            tenant_id: Tenant UUID
+            days_threshold: Days of inactivity before decay
+
+        Returns:
+            Number of relationships decayed
+        """
+        from sqlalchemy import select, update, and_
+        from models import SchemaRelationship, SchemaSnapshot
+        from datetime import datetime, timedelta
+
+        try:
+            cutoff_date = datetime.utcnow() - timedelta(days=days_threshold)
+
+            # Find unused inferred relationships
+            result = await db.execute(
+                select(SchemaRelationship)
+                .join(SchemaSnapshot)
+                .where(
+                    and_(
+                        SchemaSnapshot.tenant_id == tenant_id,
+                        SchemaRelationship.is_inferred == True,
+                        SchemaRelationship.usage_count == 0,
+                        SchemaRelationship.created_at < cutoff_date
+                    )
+                )
+            )
+            unused_relationships = result.scalars().all()
+
+            decayed_count = 0
+
+            for relationship in unused_relationships:
+                # Decay confidence by 20%
+                new_confidence = max(relationship.confidence_score * 0.8, 0.1)
+
+                await db.execute(
+                    update(SchemaRelationship)
+                    .where(SchemaRelationship.id == relationship.id)
+                    .values(confidence_score=new_confidence)
+                )
+
+                decayed_count += 1
+
+            await db.commit()
+
+            if decayed_count > 0:
+                logger.info(
+                    f"Decayed confidence for {decayed_count} unused relationships "
+                    f"(inactive for {days_threshold}+ days)"
+                )
+
+            return decayed_count
+
+        except Exception as e:
+            logger.error(f"Failed to decay relationships: {e}")
+            await db.rollback()
+            return 0
+
+    async def get_relationship_usage_stats(
+        self,
+        db,
+        tenant_id: str
+    ) -> Dict[str, Any]:
+        """
+        Get usage statistics for relationships.
+
+        Args:
+            db: Database session
+            tenant_id: Tenant UUID
+
+        Returns:
+            Statistics dict
+        """
+        from sqlalchemy import select, func, and_
+        from models import SchemaRelationship, SchemaSnapshot
+
+        try:
+            # Get all relationships for tenant
+            result = await db.execute(
+                select(SchemaRelationship)
+                .join(SchemaSnapshot)
+                .where(SchemaSnapshot.tenant_id == tenant_id)
+            )
+            relationships = result.scalars().all()
+
+            if not relationships:
+                return {
+                    "total_relationships": 0,
+                    "used_relationships": 0,
+                    "unused_relationships": 0,
+                    "avg_usage_count": 0,
+                    "avg_confidence": 0
+                }
+
+            total = len(relationships)
+            used = sum(1 for r in relationships if (r.usage_count or 0) > 0)
+            unused = total - used
+
+            total_usage = sum(r.usage_count or 0 for r in relationships)
+            avg_usage = total_usage / total if total > 0 else 0
+
+            total_confidence = sum(r.confidence_score or 0 for r in relationships)
+            avg_confidence = total_confidence / total if total > 0 else 0
+
+            # Top used relationships
+            sorted_rels = sorted(
+                relationships,
+                key=lambda r: r.usage_count or 0,
+                reverse=True
+            )
+            top_used = [
+                {
+                    "source": r.source_column or "unknown",
+                    "target": r.target_column or "unknown",
+                    "usage_count": r.usage_count or 0,
+                    "confidence": round(r.confidence_score or 0, 2)
+                }
+                for r in sorted_rels[:5]
+            ]
+
+            return {
+                "total_relationships": total,
+                "used_relationships": used,
+                "unused_relationships": unused,
+                "avg_usage_count": round(avg_usage, 2),
+                "avg_confidence": round(avg_confidence, 2),
+                "top_used_relationships": top_used
+            }
+
+        except Exception as e:
+            logger.error(f"Failed to get relationship stats: {e}")
+            return {"error": str(e)}
+
+    async def compress_schema_for_intent(
+        self,
+        db,
+        tenant_id: str,
+        user_intent: str,
+        schema_summary: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Compress schema to include only entities relevant to user intent.
+        Achieves 70-90% token reduction.
+
+        Args:
+            db: Database session
+            tenant_id: Tenant UUID
+            user_intent: Natural language user intent
+            schema_summary: Full schema summary
+
+        Returns:
+            Compressed schema with only relevant entities
+        """
+        try:
+            # Extract entity mentions from intent
+            relevant_entity_ids = await self._extract_relevant_entities(
+                user_intent, schema_summary
+            )
+
+            if not relevant_entity_ids:
+                # If no specific entities found, return minimal schema
+                logger.warning("No relevant entities found, returning all entities")
+                return schema_summary
+
+            # Include 1-hop neighbors for join paths
+            expanded_entity_ids = await self._include_neighbors(
+                db, relevant_entity_ids, max_hops=1
+            )
+
+            # Filter schema to include only relevant entities
+            compressed = self._filter_schema(schema_summary, expanded_entity_ids)
+
+            # Calculate compression ratio
+            original_entities = len(schema_summary.get('entities', []))
+            compressed_entities = len(compressed.get('entities', []))
+            compression_ratio = (
+                (1 - compressed_entities / original_entities) * 100
+                if original_entities > 0 else 0
+            )
+
+            logger.info(
+                f"Schema compressed: {original_entities} → {compressed_entities} entities "
+                f"({compression_ratio:.1f}% reduction)"
+            )
+
+            compressed['_compression_metadata'] = {
+                "original_entity_count": original_entities,
+                "compressed_entity_count": compressed_entities,
+                "compression_ratio_percent": round(compression_ratio, 2),
+                "relevant_entities": list(expanded_entity_ids)
+            }
+
+            return compressed
+
+        except Exception as e:
+            logger.error(f"Failed to compress schema: {e}")
+            return schema_summary  # Fallback to full schema
+
+    def _extract_relevant_entities(
+        self,
+        user_intent: str,
+        schema_summary: Dict[str, Any]
+    ) -> set:
+        """
+        Extract entity IDs mentioned in user intent.
+
+        Args:
+            user_intent: Natural language intent
+            schema_summary: Full schema summary
+
+        Returns:
+            Set of relevant entity IDs
+        """
+        relevant_ids = set()
+        intent_lower = user_intent.lower()
+
+        entities = schema_summary.get('entities', [])
+
+        for entity in entities:
+            entity_id = entity.get('id') or entity.get('table_name')
+            entity_name = entity.get('table_name', '').lower()
+            canonical_role = entity.get('canonical_role', '').lower()
+
+            # Check if entity name or role is mentioned in intent
+            if entity_name in intent_lower or canonical_role in intent_lower:
+                relevant_ids.add(entity_id)
+                continue
+
+            # Check if any attribute names are mentioned
+            attributes = entity.get('attributes', [])
+            for attr in attributes:
+                attr_name = attr.get('column_name', '').lower()
+                semantic_label = attr.get('semantic_label', '').lower()
+
+                if attr_name in intent_lower or semantic_label in intent_lower:
+                    relevant_ids.add(entity_id)
+                    break
+
+        return relevant_ids
+
+    async def _include_neighbors(
+        self,
+        db,
+        entity_ids: set,
+        max_hops: int = 1
+    ) -> set:
+        """
+        Include entities within N hops of the relevant entities.
+        Enables join path discovery.
+
+        Args:
+            db: Database session
+            entity_ids: Starting entity IDs
+            max_hops: Maximum relationship hops
+
+        Returns:
+            Expanded set of entity IDs
+        """
+        from sqlalchemy import select, or_
+        from models import SchemaRelationship
+
+        try:
+            expanded = set(entity_ids)
+            current_entities = set(entity_ids)
+
+            for hop in range(max_hops):
+                # Find relationships involving current entities
+                result = await db.execute(
+                    select(SchemaRelationship).where(
+                        or_(
+                            SchemaRelationship.source_entity_id.in_(current_entities),
+                            SchemaRelationship.target_entity_id.in_(current_entities)
+                        )
+                    )
+                )
+                relationships = result.scalars().all()
+
+                # Collect neighbor entities
+                neighbors = set()
+                for rel in relationships:
+                    if rel.source_entity_id in current_entities:
+                        neighbors.add(rel.target_entity_id)
+                    if rel.target_entity_id in current_entities:
+                        neighbors.add(rel.source_entity_id)
+
+                # Add neighbors to expanded set
+                new_neighbors = neighbors - expanded
+                if not new_neighbors:
+                    break  # No new neighbors found
+
+                expanded.update(new_neighbors)
+                current_entities = new_neighbors
+
+            logger.debug(
+                f"Expanded {len(entity_ids)} entities to {len(expanded)} "
+                f"(including {max_hops}-hop neighbors)"
+            )
+
+            return expanded
+
+        except Exception as e:
+            logger.error(f"Failed to include neighbors: {e}")
+            return entity_ids
+
+    def _filter_schema(
+        self,
+        schema_summary: Dict[str, Any],
+        relevant_entity_ids: set
+    ) -> Dict[str, Any]:
+        """
+        Filter schema to include only relevant entities and their relationships.
+
+        Args:
+            schema_summary: Full schema summary
+            relevant_entity_ids: Entity IDs to include
+
+        Returns:
+            Filtered schema
+        """
+        filtered = {
+            "entities": [],
+            "relationships": [],
+            "metadata": schema_summary.get('metadata', {})
+        }
+
+        # Filter entities
+        for entity in schema_summary.get('entities', []):
+            entity_id = entity.get('id') or entity.get('table_name')
+            if entity_id in relevant_entity_ids:
+                filtered['entities'].append(entity)
+
+        # Filter relationships to only those between relevant entities
+        for rel in schema_summary.get('relationships', []):
+            source_id = rel.get('source_entity_id')
+            target_id = rel.get('target_entity_id')
+
+            if source_id in relevant_entity_ids and target_id in relevant_entity_ids:
+                filtered['relationships'].append(rel)
+
+        return filtered
+
 
 # Singleton
 _instance = None

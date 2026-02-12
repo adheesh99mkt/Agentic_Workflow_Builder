@@ -4,23 +4,23 @@ import { Users as UsersIcon, UserPlus, CheckCircle2, Search, X, AlertCircle, Edi
 import { Button } from '../components/ui/button';
 import { cn } from '../lib/utils';
 import { User } from '../services/userService';
-import { useRoles } from '../hooks/useRoles';
-import { Shield } from 'lucide-react';
+import { useWorkspaceRoles } from '../hooks/useRoles';
+// import { Shield } from 'lucide-react';
 
 export function Users() {
-    const { data: users, isLoading } = useUsers();
-    const { data: roles } = useRoles();
+    // Filter to show only tenant_user role users (regular members)
+    const { data: users, isLoading } = useUsers('tenant_user');
+    const { data: workspaceRoles } = useWorkspaceRoles();
+    const tenantUserRoles = workspaceRoles?.filter(r => r.master_role_name === 'tenant_user');
     const inviteUser = useInviteUser();
     const updateUser = useUpdateUser();
     const resendInvite = useResendInvitation();
-
     const [isInviteOpen, setIsInviteOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
 
     const [email, setEmail] = useState('');
-    const [role, setRole] = useState('tenant_user');
-    const [customRoleId, setCustomRoleId] = useState<string>('');
+    const [workspaceRoleId, setWorkspaceRoleId] = useState<string>('');
     const [inviteError, setInviteError] = useState('');
     const [isInviting, setIsInviting] = useState(false);
     const [isResending, setIsResending] = useState<string | null>(null);
@@ -31,18 +31,15 @@ export function Users() {
         setIsInviting(true);
 
         try {
-            // Determine platform role based on custom role name
-            const selectedRole = roles?.find(r => r.id === customRoleId);
-            const platformRole = selectedRole?.name === 'Admin' ? 'tenant_admin' : 'tenant_user';
-
+            // Backend will handle role validation and assignment
             await inviteUser.mutateAsync({
                 email,
-                role: platformRole,
-                custom_role_id: customRoleId || null
+                workspace_role_id: workspaceRoleId
             });
             setIsInviteOpen(false);
             setEmail('');
-            setCustomRoleId('');
+            setWorkspaceRoleId('');
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (err: any) {
             setInviteError(err.response?.data?.detail || 'Failed to invite user.');
         } finally {
@@ -54,18 +51,14 @@ export function Users() {
         e.preventDefault();
         if (!editingUser) return;
         try {
-            // Determine platform role based on custom role name
-            const selectedRole = roles?.find(r => r.id === customRoleId);
-            const platformRole = selectedRole?.name === 'Admin' ? 'tenant_admin' : 'tenant_user';
-
+            // Backend will handle role validation and assignment
             await updateUser.mutateAsync({
                 userId: editingUser.id,
-                role: platformRole,
-                custom_role_id: customRoleId || null
+                workspace_role_id: workspaceRoleId
             });
             setIsEditOpen(false);
             setEditingUser(null);
-            setCustomRoleId('');
+            setWorkspaceRoleId('');
         } catch (err) {
             console.error('Update error:', err);
         }
@@ -85,7 +78,7 @@ export function Users() {
 
     const openEditModal = (user: User) => {
         setEditingUser(user);
-        setCustomRoleId(user.custom_role_id || '');
+        setWorkspaceRoleId(user.workspace_role_id || '');
         setIsEditOpen(true);
     };
 
@@ -98,8 +91,11 @@ export function Users() {
             );
         }
 
-        const displayName = user.custom_role_name || (user.role === 'tenant_admin' ? 'Admin' : 'User');
-        const isAdmin = user.role === 'tenant_admin' || displayName === 'Admin';
+        // Show custom role name if it's a custom role, otherwise show system role name
+        const displayName = user.workspace_role?.custom_role_name ||
+                           user.workspace_role?.master_role_name ||
+                           (user.role === 'tenant_admin' ? 'Admin' : 'User');
+        const isAdmin = user.role === 'tenant_admin' || user.role === 'consumer_admin';
 
         return (
             <span className={cn(
@@ -157,12 +153,12 @@ export function Users() {
                                 <label className="text-sm font-medium">Select Workspace Role</label>
                                 <select
                                     required
-                                    value={customRoleId} onChange={(e) => setCustomRoleId(e.target.value)}
+                                    value={workspaceRoleId} onChange={(e) => setWorkspaceRoleId(e.target.value)}
                                     className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-sm focus:outline-none"
                                 >
                                     <option value="" disabled>Choose a role...</option>
-                                    {roles?.map(r => (
-                                        <option key={r.id} value={r.id}>{r.name}</option>
+                                    {tenantUserRoles?.map(r => (
+                                        <option key={r?.id} value={r?.id}>{r?.name}</option>
                                     ))}
                                 </select>
                                 <p className="text-[10px] text-muted-foreground italic">Roles define exactly what this user can see and do.</p>
@@ -202,12 +198,12 @@ export function Users() {
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">Workspace Role</label>
                                 <select
-                                    value={customRoleId} onChange={(e) => setCustomRoleId(e.target.value)}
+                                    value={workspaceRoleId} onChange={(e) => setWorkspaceRoleId(e.target.value)}
                                     className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-sm focus:outline-none"
                                 >
                                     <option value="">Default (Based on Account Type)</option>
-                                    {roles?.map(r => (
-                                        <option key={r.id} value={r.id}>{r.name}</option>
+                                    {tenantUserRoles?.map(r => (
+                                        <option key={r?.id} value={r?.id}>{r?.name}</option>
                                     ))}
                                 </select>
                             </div>

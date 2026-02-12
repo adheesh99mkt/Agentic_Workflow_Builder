@@ -2,45 +2,45 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userService } from '../services/userService';
 import { useAuthStore } from '../lib/auth';
 
-export const useUsers = () => {
+export const useUsers = (roleFilter?: string) => {
     const { user } = useAuthStore();
     return useQuery({
-        queryKey: ['users', user?.workspaceId],
-        queryFn: userService.listUsers,
+        queryKey: ['users', user?.workspaceId, roleFilter],
+        queryFn: () => userService.listUsers(roleFilter),
         enabled: !!user?.workspaceId,
     });
 };
 
 export const useCreateUser = () => {
     const queryClient = useQueryClient();
-    const { user } = useAuthStore();
     return useMutation({
         mutationFn: userService.createUser,
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['users', user?.workspaceId] });
+            // Invalidate all user queries (all role filters)
+            queryClient.invalidateQueries({ queryKey: ['users'] });
         }
     });
 };
 
 export const useInviteUser = () => {
     const queryClient = useQueryClient();
-    const { user } = useAuthStore();
     return useMutation({
         mutationFn: userService.inviteUser,
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['users', user?.workspaceId] });
+            // Invalidate all user queries (all role filters)
+            queryClient.invalidateQueries({ queryKey: ['users'] });
         }
     });
 };
 
 export const useUpdateUser = () => {
     const queryClient = useQueryClient();
-    const { user } = useAuthStore();
     return useMutation({
-        mutationFn: ({ userId, ...data }: { userId: string; role?: string; custom_role_id?: string | null }) =>
+        mutationFn: ({ userId, ...data }: { userId: string; workspace_role_id?: string }) =>
             userService.updateUser(userId, data),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['users', user?.workspaceId] });
+            // Invalidate all user queries (all role filters)
+            queryClient.invalidateQueries({ queryKey: ['users'] });
         }
     });
 };

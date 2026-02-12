@@ -76,7 +76,7 @@ export function Signup() {
 
             await customSignup(signupData);
             setSuccess(true);
-            setTimeout(() => login(), 5000);
+            // Removed auto-redirect - user stays on success card until they click "Go to Login"
         } catch (err: any) {
             setError(err.message || 'Signup failed. This email might already be registered.');
         }

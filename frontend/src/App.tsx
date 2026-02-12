@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import { MainLayout } from './components/layout/MainLayout';
 import { Dashboard } from './pages/Dashboard';
 import { Agents } from './pages/Agents';
@@ -7,7 +8,7 @@ import { Templates } from './pages/Templates';
 import { CreateAgent } from './pages/CreateAgent';
 import { Executions } from './pages/Executions';
 import { Schema } from './pages/Schema';
-import { Login } from './pages/auth/Login';
+import { WelcomingPage } from './pages/auth/WelcomingPage';
 import { Signup } from './pages/auth/Signup';
 import { Callback } from './pages/auth/Callback';
 import { Onboarding } from './pages/auth/Onboarding';
@@ -16,11 +17,12 @@ import { Users } from './pages/Users';
 import { Tenants } from './pages/Tenants';
 import { DatabaseDetails } from './pages/DatabaseDetails';
 import { Roles } from './pages/Roles';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 import { Loader2 } from 'lucide-react';
 
-// Protected Route Component
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+// Onboarding Route Guard (special case)
+function OnboardingRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user, isLoading } = useAuthStore();
   const location = useLocation();
 
@@ -85,40 +87,27 @@ const PlaceholderPage = ({ title }: { title: string }) => (
   </div>
 );
 
-// Helper for Admin routes (platform_admin or tenant_admin)
-function AdminRoute({ children }: { children: React.ReactNode }) {
-  const { user } = useAuthStore();
-  const hasAdminAccess = user?.roles?.some(role => ['platform_admin', 'tenant_admin'].includes(role));
-
-  if (!hasAdminAccess) return <Navigate to="/" replace />;
-  return <>{children}</>;
-}
-
-// Helper for Super Admin routes (platform_admin only)
-function SuperAdminRoute({ children }: { children: React.ReactNode }) {
-  const { user } = useAuthStore();
-  const isSuperAdmin = user?.roles?.includes('platform_admin');
-
-  if (!isSuperAdmin) return <Navigate to="/" replace />;
-  return <>{children}</>;
-}
-
 function App() {
+  const init = useAuthStore((state) => state.init);
+
+  // Initialize auth state on app startup
+  useEffect(() => {
+    init();
+  }, [init]);
+
   return (
     <BrowserRouter>
       <Routes>
-        {/* ... Public Routes ... */}
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<WelcomingPage />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/callback" element={<Callback />} />
 
         <Route path="/onboarding" element={
-          <ProtectedRoute>
+          <OnboardingRoute>
             <Onboarding />
-          </ProtectedRoute>
+          </OnboardingRoute>
         } />
 
-        {/* Protected App Routes */}
         <Route path="/" element={
           <ProtectedRoute>
             <MainLayout />
@@ -133,23 +122,11 @@ function App() {
           <Route path="executions" element={<Executions />} />
           <Route path="schema" element={<Schema />} />
 
-          {/* New RBAC Modules */}
-          <Route path="tenants" element={
-            <SuperAdminRoute>
-              <Tenants />
-            </SuperAdminRoute>
-          } />
-          <Route path="users" element={
-            <AdminRoute>
-              <Users />
-            </AdminRoute>
-          } />
+          {/* Dynamic permission-based routes (no hardcoded role checks) */}
+          <Route path="tenants" element={<Tenants />} />
+          <Route path="users" element={<Users />} />
           <Route path="database" element={<DatabaseDetails />} />
-          <Route path="roles" element={
-            <AdminRoute>
-              <Roles />
-            </AdminRoute>
-          } />
+          <Route path="roles" element={<Roles />} />
           <Route path="api-keys" element={<PlaceholderPage title="API Key Management" />} />
         </Route>
 

@@ -8,12 +8,21 @@ export const useRoles = () => {
     });
 };
 
+export const useWorkspaceRoles = () => {
+    return useQuery({
+        queryKey: ['workspace-roles'],
+        queryFn: rolesService.listWorkspaceRoles
+    });
+};
+
 export const useCreateRole = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (data: Omit<Role, 'id'>) => rolesService.createRole(data),
         onSuccess: () => {
+            // Invalidate both query keys to ensure UI updates immediately
             queryClient.invalidateQueries({ queryKey: ['roles'] });
+            queryClient.invalidateQueries({ queryKey: ['workspace-roles'] });
         }
     });
 };
@@ -23,7 +32,9 @@ export const useUpdateRole = () => {
     return useMutation({
         mutationFn: ({ id, data }: { id: string, data: Partial<Role> }) => rolesService.updateRole(id, data),
         onSuccess: () => {
+            // Invalidate both query keys to ensure UI updates immediately
             queryClient.invalidateQueries({ queryKey: ['roles'] });
+            queryClient.invalidateQueries({ queryKey: ['workspace-roles'] });
         }
     });
 };
@@ -33,7 +44,9 @@ export const useDeleteRole = () => {
     return useMutation({
         mutationFn: (id: string) => rolesService.deleteRole(id),
         onSuccess: () => {
+            // Invalidate both query keys to ensure UI updates immediately
             queryClient.invalidateQueries({ queryKey: ['roles'] });
+            queryClient.invalidateQueries({ queryKey: ['workspace-roles'] });
         }
     });
 };

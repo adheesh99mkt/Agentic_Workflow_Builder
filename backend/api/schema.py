@@ -48,7 +48,7 @@ async def get_tenant_by_id_or_slug(db: AsyncSession, identifier: str) -> Tenant:
 @router.post("/scan")
 async def scan_db_schema(
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin"]))
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin", "tenant_admin"]))
 ):
     """
     Scan tenant database for schema metadata without saving
@@ -84,7 +84,7 @@ async def scan_db_schema(
 @router.post("/introspect", response_model=SchemaUploadResponse)
 async def introspect_db_schema(
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin"]))
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin", "tenant_admin"]))
 ):
     """
     Introspect AND save tenant database schema (Original automated flow)
@@ -169,7 +169,7 @@ class ManualSchemaUpdate(BaseModel):
 async def manual_schema_update(
     request: ManualSchemaUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin"]))
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin", "tenant_admin"]))
 ):
     """
     Manually update tenant schema metadata (JSON paste)

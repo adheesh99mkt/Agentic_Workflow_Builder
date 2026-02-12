@@ -45,7 +45,7 @@ class AgentResponse(BaseModel):
 async def create_agent(
     agent_data: AgentCreateRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin", "tenant_user", "tenant_analyst"]))
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin", "tenant_admin", "tenant_user", "tenant_analyst"]))
 ):
     """
     Create new agent through AI-guided workflow
@@ -197,7 +197,7 @@ async def list_agents(
 async def delete_agent(
     agent_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin"]))
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin", "tenant_admin"]))
 ):
     """Delete agent"""
     

@@ -7,9 +7,22 @@ export interface Role {
     permissions: string[];
 }
 
+export interface WorkspaceRole {
+    id: string;
+    name: string;
+    description?: string;
+    is_system_role: boolean;
+    master_role_name?: string;
+}
+
 export const rolesService = {
     listRoles: async (): Promise<Role[]> => {
         const response = await api.get('/roles/');
+        return response.data;
+    },
+
+    listWorkspaceRoles: async (): Promise<WorkspaceRole[]> => {
+        const response = await api.get('/roles/workspace');
         return response.data;
     },
 

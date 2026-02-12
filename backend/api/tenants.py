@@ -12,7 +12,7 @@ import uuid
 
 from database import get_db
 from models import Tenant, TenantStatus, DBType
-from middleware.auth import get_current_user, require_role, TokenData
+from middleware.auth import get_current_user, require_role, require_any_role, TokenData
 from services.encryption import encrypt_credentials, decrypt_credentials
 import logging
 
@@ -56,7 +56,7 @@ class TenantResponse(BaseModel):
 async def create_tenant(
     tenant_data: TenantCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_role("platform_admin"))
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin"]))
 ):
     ...
     # (Simplified for brevity, but I should keep the logic)
@@ -184,16 +184,30 @@ async def update_tenant(
 @router.get("/", response_model=list[TenantResponse])
 async def list_tenants(
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_role("platform_admin"))
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin"]))
 ):
     """
-    List all tenants
-    
-    Requires: platform_admin role
+    List tenants based on user role
+
+    - platform_admin: Sees ALL tenants
+    - consumer_admin: Sees only child tenants (where parent_tenant_id = consumer's tenant)
     """
-    result = await db.execute(select(Tenant))
-    tenants = result.scalars().all()
-    
+    is_platform_admin = "platform_admin" in current_user.roles
+
+    if is_platform_admin:
+        # Platform admin sees ALL tenants
+        result = await db.execute(select(Tenant))
+        tenants = result.scalars().all()
+    else:
+        # Consumer admin sees only their child tenants
+        if not current_user.tenant_id:
+            return []  # No tenants if no tenant context
+
+        result = await db.execute(
+            select(Tenant).where(Tenant.parent_tenant_id == uuid.UUID(current_user.tenant_id))
+        )
+        tenants = result.scalars().all()
+
     return [
         TenantResponse(
             id=t.id,

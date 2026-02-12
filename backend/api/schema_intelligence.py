@@ -230,7 +230,7 @@ async def get_compressed_schema(
 async def create_schema_override(
     request: SchemaOverrideRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_any_role(["platform_admin", "tenant_admin"]))
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin", "tenant_admin"]))
 ):
     """
     Create a manual schema override.

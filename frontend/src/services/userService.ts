@@ -1,20 +1,30 @@
 import api from './api';
 
+export interface WorkspaceRole {
+    id: string;
+    master_role_id: string;
+    master_role_name: string;
+    is_system_role: boolean;
+    custom_role_name?: string;
+    custom_role_description?: string;
+}
+
 export interface User {
     id: string;
     tenant_id: string;
     email: string;
     role: string;
-    custom_role_id?: string;
-    custom_role_name?: string;
+    workspace_role_id?: string;
+    workspace_role?: WorkspaceRole;
     is_active: boolean;
     email_verified: boolean;
     created_at: string;
 }
 
 export const userService = {
-    listUsers: async (): Promise<User[]> => {
-        const response = await api.get('/users/');
+    listUsers: async (roleFilter?: string): Promise<User[]> => {
+        const params = roleFilter ? { role_filter: roleFilter } : {};
+        const response = await api.get('/users/', { params });
         return response.data;
     },
 
@@ -23,17 +33,17 @@ export const userService = {
         return response.data;
     },
 
-    createUser: async (userData: { email: string; keycloak_id?: string; role: string; custom_role_id?: string }): Promise<User> => {
+    createUser: async (userData: { email: string; keycloak_id?: string; role?: string; workspace_role_id?: string }): Promise<User> => {
         const response = await api.post('/users/', userData);
         return response.data;
     },
 
-    inviteUser: async (inviteData: { email: string; role: string; custom_role_id?: string | null }): Promise<{ message: string; user: User }> => {
+    inviteUser: async (inviteData: { email: string; workspace_role_id: string }): Promise<{ message: string; user: User }> => {
         const response = await api.post('/users/invite', inviteData);
         return response.data;
     },
 
-    updateUser: async (userId: string, updateData: { role?: string; custom_role_id?: string | null }): Promise<User> => {
+    updateUser: async (userId: string, updateData: { workspace_role_id?: string }): Promise<User> => {
         const response = await api.patch(`/users/${userId}`, updateData);
         return response.data;
     },

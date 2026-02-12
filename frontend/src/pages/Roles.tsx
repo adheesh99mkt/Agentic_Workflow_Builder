@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useRoles, useCreateRole, useUpdateRole, useDeleteRole } from '../hooks/useRoles';
-import { Shield, Plus, X, Check, Trash2, Edit2, LayoutDashboard, Bot, Library, Activity, Database, Server, Key, Users, Save } from 'lucide-react';
+import { useWorkspaceRoles, useCreateRole, useUpdateRole, useDeleteRole } from '../hooks/useRoles';
+import { Shield, Plus, X, Check, Trash2, Edit2, LayoutDashboard, Bot, Library, Activity, Database, Server, Key, Users, Save, Lock } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { cn } from '../lib/utils';
 
@@ -11,23 +11,31 @@ interface PermissionEntry {
     description: string;
 }
 
+// IMPORTANT: 'id' values MUST match exact permission names in master_permission_menu table (case-sensitive!)
 const PERMISSIONS: PermissionEntry[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, description: 'Access to system overview and metrics' },
-    { id: 'agents', label: 'Agents', icon: Bot, description: 'Create and manage AI agents' },
-    { id: 'library', label: 'Blueprints', icon: Library, description: 'Access to pre-built templates' },
-    { id: 'executions', label: 'Executions', icon: Activity, description: 'Monitor agent task logs' },
-    { id: 'schema', label: 'Data Schema', icon: Database, description: 'Manage CSV schema mappings' },
-    { id: 'database', label: 'Database Details', icon: Server, description: 'Configure organization data sources' },
-    { id: 'api-keys', label: 'API Keys', icon: Key, description: 'Manage developer integration keys' },
-    { id: 'users', label: 'User Management', icon: Users, description: 'Manage organization members' },
-    { id: 'roles', label: 'Roles & Permissions', icon: Shield, description: 'Configure granular access levels' },
+    { id: 'Dashboard', label: 'Dashboard', icon: LayoutDashboard, description: 'Access to system overview and metrics' },
+    { id: 'Agents', label: 'Agents', icon: Bot, description: 'Create and manage AI agents' },
+    { id: 'Templates', label: 'Templates', icon: Library, description: 'Access to pre-built templates' },
+    { id: 'Library', label: 'Library', icon: Library, description: 'Access to agent library' },
+    { id: 'Executions', label: 'Executions', icon: Activity, description: 'Monitor agent task logs' },
+    { id: 'Schema', label: 'Data Schema', icon: Database, description: 'Manage CSV schema mappings' },
+    { id: 'Database', label: 'Database Details', icon: Server, description: 'Configure organization data sources' },
+    { id: 'API Keys', label: 'API Keys', icon: Key, description: 'Manage developer integration keys' },
+    { id: 'Consumers', label: 'Consumers', icon: Users, description: 'Manage consumer organizations' },
+    { id: 'Tenants', label: 'Tenants', icon: Users, description: 'Manage tenant workspaces' },
+    { id: 'Users', label: 'User Management', icon: Users, description: 'Manage organization members' },
+    { id: 'Roles', label: 'Roles & Permissions', icon: Shield, description: 'Configure granular access levels' },
 ];
 
 export function Roles() {
-    const { data: roles, isLoading } = useRoles();
+    const { data: workspaceRoles, isLoading } = useWorkspaceRoles();
     const createRole = useCreateRole();
     const updateRole = useUpdateRole();
     const deleteRole = useDeleteRole();
+
+    // Separate system and custom roles
+    const systemRoles = workspaceRoles?.filter(r => r.is_system_role) || [];
+    const customRoles = workspaceRoles?.filter(r => !r.is_system_role) || [];
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingRole, setEditingRole] = useState<any>(null);
@@ -45,7 +53,7 @@ export function Roles() {
             setEditingRole(null);
             setName('');
             setDescription('');
-            setSelectedPermissions(['dashboard']); // Default
+            setSelectedPermissions(['Dashboard']); // Default (must match database name exactly)
         }
         setIsModalOpen(true);
     };
@@ -84,54 +92,86 @@ export function Roles() {
                 </Button>
             </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {isLoading ? (
-                    Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className=" bg-card border border-border h-48 rounded-2xl animate-pulse" />
-                    ))
-                ) : roles?.length === 0 ? (
-                    <div className="col-span-full py-16 text-center bg-card border border-border border-dashed rounded-2xl">
-                        <Shield className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
-                        <h3 className="text-lg font-bold">No Custom Roles Yet</h3>
-                        <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto mb-6">
-                            Custom roles allow you to define specific access levels for your team members.
-                        </p>
-                        <Button variant="outline" onClick={() => handleOpenModal()}>
-                            Create First Role
-                        </Button>
+            {/* System Roles Section */}
+            {systemRoles.length > 0 && (
+                <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                        <Lock className="w-5 h-5 text-muted-foreground" />
+                        <h2 className="text-xl font-bold">System Roles</h2>
+                        <span className="text-xs text-muted-foreground">(Read-only)</span>
                     </div>
-                ) : (
-                    roles?.map((role) => (
-                        // ... existing role card ...
-                        <div key={role.id} className="bg-card border border-border rounded-2xl p-6 flex flex-col justify-between hover:shadow-md transition-all">
-                            <div>
-                                <div className="flex justify-between items-start mb-4">
-                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                        <Shield className="w-5 h-5 text-primary" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {systemRoles.map((role) => (
+                            <div key={role.id} className="bg-muted/30 border border-border rounded-2xl p-6 flex flex-col justify-between">
+                                <div>
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div className="p-2 bg-muted rounded-lg">
+                                            <Shield className="w-5 h-5 text-muted-foreground" />
+                                        </div>
+                                        <div className="px-2 py-1 bg-secondary rounded-md">
+                                            <Lock className="w-3 h-3 text-muted-foreground" />
+                                        </div>
                                     </div>
-                                    <div className="flex gap-1">
-                                        <Button variant="ghost" size="icon" onClick={() => handleOpenModal(role)} className="h-8 w-8 text-muted-foreground hover:text-primary">
-                                            <Edit2 className="w-4 h-4" />
-                                        </Button>
-                                        <Button variant="ghost" size="icon" onClick={() => deleteRole.mutate(role.id)} className="h-8 w-8 text-muted-foreground hover:text-red-500">
-                                            <Trash2 className="w-4 h-4" />
-                                        </Button>
-                                    </div>
-                                </div>
-                                <h3 className="text-xl font-bold">{role.name}</h3>
-                                <p className="text-sm text-muted-foreground mt-1 mb-4">{role.description || 'No description provided.'}</p>
-
-                                <div className="flex flex-wrap gap-1.5">
-                                    {role.permissions.map(p => (
-                                        <span key={p} className="text-[10px] font-bold uppercase py-0.5 px-1.5 bg-secondary border border-border rounded text-muted-foreground">
-                                            {p}
-                                        </span>
-                                    ))}
+                                    <h3 className="text-xl font-bold">{role.name}</h3>
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                        {role.description || `System-defined ${role.master_role_name || role.name} role`}
+                                    </p>
                                 </div>
                             </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Custom Roles Section */}
+            <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-primary" />
+                    <h2 className="text-xl font-bold">Custom Roles</h2>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {isLoading ? (
+                        Array.from({ length: 3 }).map((_, i) => (
+                            <div key={i} className="bg-card border border-border h-48 rounded-2xl animate-pulse" />
+                        ))
+                    ) : customRoles.length === 0 ? (
+                        <div className="col-span-full py-16 text-center bg-card border border-border border-dashed rounded-2xl">
+                            <Shield className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+                            <h3 className="text-lg font-bold">No Custom Roles Yet</h3>
+                            <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto mb-6">
+                                Custom roles allow you to define specific access levels for your team members.
+                            </p>
+                            <Button variant="outline" onClick={() => handleOpenModal()}>
+                                Create First Role
+                            </Button>
                         </div>
-                    ))
-                )}
+                    ) : (
+                        customRoles.map((role) => (
+                            <div key={role.id} className="bg-card border border-border rounded-2xl p-6 flex flex-col justify-between hover:shadow-md transition-all">
+                                <div>
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div className="p-2 bg-primary/10 rounded-lg">
+                                            <Shield className="w-5 h-5 text-primary" />
+                                        </div>
+                                        <div className="flex gap-1">
+                                            <Button variant="ghost" size="icon" onClick={() => handleOpenModal(role)} className="h-8 w-8 text-muted-foreground hover:text-primary">
+                                                <Edit2 className="w-4 h-4" />
+                                            </Button>
+                                            <Button variant="ghost" size="icon" onClick={() => deleteRole.mutate(role.id)} className="h-8 w-8 text-muted-foreground hover:text-red-500">
+                                                <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    <h3 className="text-xl font-bold">{role.name}</h3>
+                                    <p className="text-sm text-muted-foreground mt-1 mb-2">{role.description || 'No description provided.'}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Based on: <span className="font-semibold">{role.master_role_name}</span>
+                                    </p>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
             </div>
 
             {/* Role Editor Modal */}

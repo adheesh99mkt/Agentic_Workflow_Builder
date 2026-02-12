@@ -25,42 +25,50 @@ export function Sidebar() {
     const { user, logout } = useAuthStore();
     const navigate = useNavigate();
 
-    // Role Helpers
-    const roles = user?.roles || [];
-    const isPlatformAdmin = roles.includes('platform_admin'); // Super Admin
-    const isTenantAdmin = roles.includes('tenant_admin');     // Admin
-    const isAnyAdmin = isPlatformAdmin || isTenantAdmin;
+    // Icon mapping for dynamic menu items
+    const iconMap: Record<string, any> = {
+        'dashboard': LayoutDashboard,
+        'bot': Bot,
+        'library': Library,
+        'server': Server,
+        'database': Database,
+        'key': Key,
+        'building': Building2,
+        'users': Users,
+        'shield': Shield,
+    };
 
-    // Navigation Configuration
-    // 1. Common
-    const commonItems = [
-        { icon: LayoutDashboard, label: 'Dashboard', href: '/' },
-    ];
+    // Get menu items from backend (dynamic based on workspace role permissions)
+    const menuItems = user?.menuItems || [];
+    console.log("Menu items from backend:", menuItems);
 
-    // 2. Studio (Building Agents)
-    const studioItems = [
-        { icon: Bot, label: 'Agents', href: '/agents' },
-        { icon: Library, label: 'Blueprints', href: '/library' },
-    ];
+    // Group menu items by section based on URL patterns
+    const commonItems = menuItems.filter(item => item.url_pattern === '/' || item.url_pattern.includes('dashboard'));
+    const studioItems = menuItems.filter(item =>
+        item.url_pattern.includes('/agents') ||
+        item.url_pattern.includes('/library') ||
+        item.url_pattern.includes('/blueprints')
+    );
+    const developerItems = menuItems.filter(item =>
+        item.url_pattern.includes('/database') ||
+        item.url_pattern.includes('/schema') ||
+        item.url_pattern.includes('/api-keys')
+    );
+    const adminItems = menuItems.filter(item =>
+        item.url_pattern.includes('/tenants') ||
+        item.url_pattern.includes('/users') ||
+        item.url_pattern.includes('/roles')
+    );
 
-    // 3. Developer (Integration & Data) - B2B Focus
-    const developerItems = [
-        { icon: Server, label: 'Database Details', href: '/database' },
-        { icon: Database, label: 'Data Schema', href: '/schema' },
-        { icon: Key, label: 'API Keys', href: '/api-keys' },
-    ];
-
-    // 4. Administration
-    const adminItems = [];
-
-    if (isPlatformAdmin) {
-        adminItems.push({ icon: Building2, label: 'Tenants', href: '/tenants' });
-    }
-
-    if (isPlatformAdmin || isTenantAdmin) {
-        adminItems.push({ icon: Users, label: 'Users', href: '/users' });
-        adminItems.push({ icon: Shield, label: 'Roles & Perms', href: '/roles' });
-    }
+    // Convert backend menu items to navigation items
+    const toNavItem = (item: any) => {
+        const iconName = item.icon?.toLowerCase() || 'bot';
+        return {
+            icon: iconMap[iconName] || Bot,
+            label: item.name,
+            href: item.url_pattern.replace('/*', ''),  // Remove wildcard for routing
+        };
+    };
 
     // Mock sessions for now
     const [sessions] = useState([
@@ -150,67 +158,12 @@ export function Sidebar() {
                 {/* Main Menu */}
                 <div className="px-2">
                     <nav className="flex flex-col gap-1">
-                        {commonItems.map((item) => (
-                            <NavLink
-                                key={item.href}
-                                to={item.href}
-                                className={({ isActive }) => cn(
-                                    "flex items-center gap-3 px-3 py-2 rounded-md transition-all text-sm font-medium",
-                                    isActive
-                                        ? "bg-primary/10 text-primary hover:bg-primary/15"
-                                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                                    !sidebarOpen && "justify-center px-0 w-10 h-10 mx-auto"
-                                )}
-                                title={!sidebarOpen ? item.label : undefined}
-                            >
-                                <item.icon className="w-5 h-5 flex-shrink-0" />
-                                {sidebarOpen && <span>{item.label}</span>}
-                            </NavLink>
-                        ))}
-                    </nav>
-                </div>
-
-                {/* Studio Section */}
-                <div className="px-2">
-                    {sidebarOpen && (
-                        <h3 className="text-xs font-semibold text-muted-foreground mb-2 px-2 uppercase tracking-wider">
-                            Studio
-                        </h3>
-                    )}
-                    <nav className="flex flex-col gap-1">
-                        {studioItems.map((item) => (
-                            <NavLink
-                                key={item.href}
-                                to={item.href}
-                                className={({ isActive }) => cn(
-                                    "flex items-center gap-3 px-3 py-2 rounded-md transition-all text-sm font-medium",
-                                    isActive
-                                        ? "bg-primary/10 text-primary hover:bg-primary/15"
-                                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                                    !sidebarOpen && "justify-center px-0 w-10 h-10 mx-auto"
-                                )}
-                                title={!sidebarOpen ? item.label : undefined}
-                            >
-                                <item.icon className="w-5 h-5 flex-shrink-0" />
-                                {sidebarOpen && <span>{item.label}</span>}
-                            </NavLink>
-                        ))}
-                    </nav>
-                </div>
-
-                {/* Developer Section */}
-                {isAnyAdmin && (
-                    <div className="px-2">
-                        {sidebarOpen && (
-                            <h3 className="text-xs font-semibold text-muted-foreground mb-2 px-2 uppercase tracking-wider">
-                                Developer
-                            </h3>
-                        )}
-                        <nav className="flex flex-col gap-1">
-                            {developerItems.map((item) => (
+                        {commonItems.map((menuItem) => {
+                            const navItem = toNavItem(menuItem);
+                            return (
                                 <NavLink
-                                    key={item.href}
-                                    to={item.href}
+                                    key={navItem.href}
+                                    to={navItem.href}
                                     className={({ isActive }) => cn(
                                         "flex items-center gap-3 px-3 py-2 rounded-md transition-all text-sm font-medium",
                                         isActive
@@ -218,12 +171,78 @@ export function Sidebar() {
                                             : "text-muted-foreground hover:bg-muted hover:text-foreground",
                                         !sidebarOpen && "justify-center px-0 w-10 h-10 mx-auto"
                                     )}
-                                    title={!sidebarOpen ? item.label : undefined}
+                                    title={!sidebarOpen ? navItem.label : undefined}
                                 >
-                                    <item.icon className="w-5 h-5 flex-shrink-0" />
-                                    {sidebarOpen && <span>{item.label}</span>}
+                                    <navItem.icon className="w-5 h-5 flex-shrink-0" />
+                                    {sidebarOpen && <span>{navItem.label}</span>}
                                 </NavLink>
-                            ))}
+                            );
+                        })}
+                    </nav>
+                </div>
+
+                {/* Studio Section */}
+                {studioItems.length > 0 && (
+                    <div className="px-2">
+                        {sidebarOpen && (
+                            <h3 className="text-xs font-semibold text-muted-foreground mb-2 px-2 uppercase tracking-wider">
+                                Studio
+                            </h3>
+                        )}
+                        <nav className="flex flex-col gap-1">
+                            {studioItems.map((menuItem) => {
+                                const navItem = toNavItem(menuItem);
+                                return (
+                                    <NavLink
+                                        key={navItem.href}
+                                        to={navItem.href}
+                                        className={({ isActive }) => cn(
+                                            "flex items-center gap-3 px-3 py-2 rounded-md transition-all text-sm font-medium",
+                                            isActive
+                                                ? "bg-primary/10 text-primary hover:bg-primary/15"
+                                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                                            !sidebarOpen && "justify-center px-0 w-10 h-10 mx-auto"
+                                        )}
+                                        title={!sidebarOpen ? navItem.label : undefined}
+                                    >
+                                        <navItem.icon className="w-5 h-5 flex-shrink-0" />
+                                        {sidebarOpen && <span>{navItem.label}</span>}
+                                    </NavLink>
+                                );
+                            })}
+                        </nav>
+                    </div>
+                )}
+
+                {/* Developer Section */}
+                {developerItems.length > 0 && (
+                    <div className="px-2">
+                        {sidebarOpen && (
+                            <h3 className="text-xs font-semibold text-muted-foreground mb-2 px-2 uppercase tracking-wider">
+                                Developer
+                            </h3>
+                        )}
+                        <nav className="flex flex-col gap-1">
+                            {developerItems.map((menuItem) => {
+                                const navItem = toNavItem(menuItem);
+                                return (
+                                    <NavLink
+                                        key={navItem.href}
+                                        to={navItem.href}
+                                        className={({ isActive }) => cn(
+                                            "flex items-center gap-3 px-3 py-2 rounded-md transition-all text-sm font-medium",
+                                            isActive
+                                                ? "bg-primary/10 text-primary hover:bg-primary/15"
+                                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                                            !sidebarOpen && "justify-center px-0 w-10 h-10 mx-auto"
+                                        )}
+                                        title={!sidebarOpen ? navItem.label : undefined}
+                                    >
+                                        <navItem.icon className="w-5 h-5 flex-shrink-0" />
+                                        {sidebarOpen && <span>{navItem.label}</span>}
+                                    </NavLink>
+                                );
+                            })}
                         </nav>
                     </div>
                 )}
@@ -237,23 +256,26 @@ export function Sidebar() {
                             </h3>
                         )}
                         <nav className="flex flex-col gap-1">
-                            {adminItems.map((item) => (
-                                <NavLink
-                                    key={item.href}
-                                    to={item.href}
-                                    className={({ isActive }) => cn(
-                                        "flex items-center gap-3 px-3 py-2 rounded-md transition-all text-sm font-medium",
-                                        isActive
-                                            ? "bg-primary/10 text-primary hover:bg-primary/15"
-                                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                                        !sidebarOpen && "justify-center px-0 w-10 h-10 mx-auto"
-                                    )}
-                                    title={!sidebarOpen ? item.label : undefined}
-                                >
-                                    <item.icon className="w-5 h-5 flex-shrink-0" />
-                                    {sidebarOpen && <span>{item.label}</span>}
-                                </NavLink>
-                            ))}
+                            {adminItems.map((menuItem) => {
+                                const navItem = toNavItem(menuItem);
+                                return (
+                                    <NavLink
+                                        key={navItem.href}
+                                        to={navItem.href}
+                                        className={({ isActive }) => cn(
+                                            "flex items-center gap-3 px-3 py-2 rounded-md transition-all text-sm font-medium",
+                                            isActive
+                                                ? "bg-primary/10 text-primary hover:bg-primary/15"
+                                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                                            !sidebarOpen && "justify-center px-0 w-10 h-10 mx-auto"
+                                        )}
+                                        title={!sidebarOpen ? navItem.label : undefined}
+                                    >
+                                        <navItem.icon className="w-5 h-5 flex-shrink-0" />
+                                        {sidebarOpen && <span>{navItem.label}</span>}
+                                    </NavLink>
+                                );
+                            })}
                         </nav>
                     </div>
                 )}

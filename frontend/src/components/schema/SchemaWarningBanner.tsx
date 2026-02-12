@@ -13,7 +13,10 @@ export function SchemaWarningBanner() {
     // If schema is already populated, don't show the warning
     if (schemaData && schemaData.version > 0) return null;
 
-    const isAdmin = user?.roles?.some(role => ['platform_admin', 'tenant_admin'].includes(role));
+    const isAdmin = !user?.roles?.some(role => ['tenant_user'].includes(role));
+    console.log('SchemaWarningBanner - User Roles:', user);
+    console.log('SchemaWarningBanner - Is Admin:', isAdmin);
+
 
     return (
         <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 relative z-40">

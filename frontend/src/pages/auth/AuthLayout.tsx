@@ -17,9 +17,9 @@ export function AuthLayout({ children, title, subtitle }: { children: React.Reac
                 <div className="bg-card border border-border rounded-xl p-8 shadow-sm">
                     {children}
                 </div>
-
+                
                 <div className="text-center text-sm text-muted-foreground">
-                    &copy; 2026 AI Agent Platform. All rights reserved.
+                    &copy; 2026 Agentic workflow builder. All rights reserved.
                 </div>
             </div>
         </div>

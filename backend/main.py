@@ -76,6 +76,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# URL-based permission checking middleware (returns 404 for unauthorized)
+from middleware.permissions import permission_middleware
+app.middleware("http")(permission_middleware)
+
 
 # Health check endpoint
 @app.get("/health", tags=["Health"])
@@ -117,14 +121,15 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 # Import routers
-from api import tenants, users, agents, schema, executions, templates, sessions, onboarding, roles, auth
-from api import builders, validation, schema_intelligence
+from api import tenants, users, agents, schema, executions, templates, sessions, onboarding, roles, auth, invitations
+from api import builders, validation, schema_intelligence, webhooks, platform_admin, usage, monitoring
 
 # Register routers - Core
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
 app.include_router(tenants.router, prefix="/api/v1/tenants", tags=["Tenants"])
 app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
 app.include_router(roles.router, prefix="/api/v1/roles", tags=["Roles"])
+app.include_router(invitations.router, prefix="/api/v1/invitations", tags=["Invitations"])
 app.include_router(onboarding.router, prefix="/api/v1/onboarding", tags=["Onboarding"])
 
 # Register routers - Schema Intelligence
@@ -140,6 +145,14 @@ app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])
 app.include_router(sessions.router, prefix="/api/v1/sessions", tags=["Sessions"])
 app.include_router(executions.router, prefix="/api/v1/executions", tags=["Executions"])
 app.include_router(templates.router, prefix="/api/v1/templates", tags=["Templates"])
+
+# Register routers - B2B Integration
+app.include_router(webhooks.router, prefix="/api/v1/webhooks", tags=["Webhooks"])
+app.include_router(platform_admin.router, prefix="/api/v1/platform", tags=["Platform Admin"])
+app.include_router(usage.router, prefix="/api/v1/usage", tags=["Usage"])
+
+# Register routers - Monitoring & Observability
+app.include_router(monitoring.router, prefix="/api/v1/monitoring", tags=["Monitoring"])
 
 
 if __name__ == "__main__":
