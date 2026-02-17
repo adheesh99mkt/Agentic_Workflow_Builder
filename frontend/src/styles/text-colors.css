@@ -1,0 +1,32 @@
+/* Text Color Utilities */
+.text-primary { color: hsl(var(--text-primary)); }
+.text-secondary { color: hsl(var(--text-secondary)); }
+.text-muted { color: hsl(var(--text-muted)); }
+.text-accent { color: hsl(var(--text-accent)); }
+.text-success { color: hsl(var(--text-success)); }
+.text-warning { color: hsl(var(--text-warning)); }
+.text-error { color: hsl(var(--text-error)); }
+.text-link { color: hsl(var(--text-link)); }
+.text-inverse { color: hsl(var(--text-inverse)); }
+
+/* Hover states for text colors */
+.hover-text-primary:hover { color: hsl(var(--text-primary)); }
+.hover-text-secondary:hover { color: hsl(var(--text-secondary)); }
+.hover-text-muted:hover { color: hsl(var(--text-muted)); }
+.hover-text-accent:hover { color: hsl(var(--text-accent)); }
+.hover-text-success:hover { color: hsl(var(--text-success)); }
+.hover-text-warning:hover { color: hsl(var(--text-warning)); }
+.hover-text-error:hover { color: hsl(var(--text-error)); }
+.hover-text-link:hover { color: hsl(var(--text-link)); }
+.hover-text-inverse:hover { color: hsl(var(--text-inverse)); }
+
+/* Focus states for text colors */
+.focus-text-primary:focus { color: hsl(var(--text-primary)); }
+.focus-text-secondary:focus { color: hsl(var(--text-secondary)); }
+.focus-text-muted:focus { color: hsl(var(--text-muted)); }
+.focus-text-accent:focus { color: hsl(var(--text-accent)); }
+.focus-text-success:focus { color: hsl(var(--text-success)); }
+.focus-text-warning:focus { color: hsl(var(--text-warning)); }
+.focus-text-error:focus { color: hsl(var(--text-error)); }
+.focus-text-link:focus { color: hsl(var(--text-link)); }
+.focus-text-inverse:focus { color: hsl(var(--text-inverse)); }

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTemplates } from '../hooks/useTemplates';
-import { Search, Filter, Copy, ArrowRight, Briefcase, ShoppingCart, Landmark, Activity, Settings, Truck, GraduationCap, Building2, ShieldCheck, Hotel, Building, AlertCircle } from 'lucide-react';
+import { Search, ChevronsRight, Briefcase, ShoppingCart, Landmark, Activity, Settings, Truck, GraduationCap, Building2, ShieldCheck, Hotel, Building, AlertCircle } from 'lucide-react';
 
 const industryIcons: Record<string, any> = {
     "retail": ShoppingCart,
@@ -27,7 +27,7 @@ export function Templates() {
 
     if (isLoading) {
         return (
-            <div className="p-8 space-y-8 animate-pulse">
+            <div className="p-4 sm:p-6 lg:p-8 space-y-8 animate-pulse">
                 <div className="h-10 w-48 bg-secondary rounded-md" />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-48 bg-secondary rounded-xl" />)}
@@ -38,7 +38,7 @@ export function Templates() {
 
     if (error) {
         return (
-            <div className="p-8 text-center text-red-500">
+            <div className="p-4 sm:p-6 lg:p-8 text-center text-red-500">
                 Failed to load templates. {(error as any)?.message}
             </div>
         );
@@ -61,10 +61,10 @@ export function Templates() {
     }
 
     return (
-        <div className="p-8 max-w-7xl mx-auto space-y-8">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div>
-                    <h1 className="text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary/60">
+                    <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary/60">
                         Template Gallery
                     </h1>
                     <p className="text-muted-foreground mt-2">
@@ -79,14 +79,14 @@ export function Templates() {
                     <input
                         type="text"
                         placeholder="Search templates..."
-                        className="w-full pl-10 pr-4 py-2 bg-secondary/30 border border-border rounded-lg focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+                        className="w-full pl-10 pr-4 h-11 bg-secondary/30 border border-border rounded-lg focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
                     <select
-                        className="bg-card border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                        className="bg-card border border-border rounded-lg px-3 h-11 text-sm focus:ring-2 focus:ring-primary/20 outline-none w-full sm:w-auto"
                         value={selectedOrg || ''}
                         onChange={(e) => setSelectedOrg(e.target.value || undefined)}
                     >
@@ -97,7 +97,7 @@ export function Templates() {
                     </select>
 
                     <select
-                        className="bg-card border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                        className="bg-card border border-border rounded-lg px-3 h-11 text-sm focus:ring-2 focus:ring-primary/20 outline-none w-full sm:w-auto"
                         value={selectedCategory || ''}
                         onChange={(e) => setSelectedCategory(e.target.value || undefined)}
                     >
@@ -133,7 +133,7 @@ export function Templates() {
                                 {template.description}
                             </p>
 
-                            <div className="flex items-center justify-between pt-4 border-t border-border/50">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-border/50">
                                 <div className="flex gap-1.5">
                                     {template.tags.slice(0, 2).map(tag => (
                                         <span key={tag} className="text-[10px] font-medium bg-secondary px-2 py-0.5 rounded-full text-muted-foreground">
@@ -143,9 +143,9 @@ export function Templates() {
                                 </div>
                                 <button
                                     onClick={() => navigate(`/agents/create?template=${template.id}`)}
-                                    className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-90 transition-all transform hover:translate-x-1"
+                                    className="h-11 inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 rounded-xl text-sm font-semibold hover:opacity-90 transition-all transform hover:translate-x-1"
                                 >
-                                    Use <ArrowRight className="w-4 h-4" />
+                                    Use <ChevronsRight className="w-4 h-4" />
                                 </button>
                             </div>
                         </div>

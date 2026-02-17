@@ -44,8 +44,8 @@ def test_encryption():
     print("\n✅ Encryption/Decryption: PASSED")
     
     # Test helper function
-    tenant_config = {"encrypted": encrypted}
-    result = get_decrypted_db_config(tenant_config)
+    workspace_config = {"encrypted": encrypted}
+    result = get_decrypted_db_config(workspace_config)
     assert result == db_config, "Helper function failed!"
     print("✅ Helper function: PASSED")
     

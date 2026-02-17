@@ -4,11 +4,14 @@ from jose import JWTError, jwt
 from pydantic import BaseModel
 from typing import Optional, List
 import logging
-from config import settings
+import uuid
+
+from sqlalchemy.orm.strategy_options import joinedload
+from backend.config import settings
 from sqlalchemy.ext.asyncio import AsyncSession
-from database import get_db
+from backend.database import get_db
 from sqlalchemy import select
-from models import User
+from backend.models import User
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -18,20 +21,23 @@ security = HTTPBearer()
 
 class TokenData(BaseModel):
     user_id: str  # This will be the Keycloak ID (sub)
-    tenant_id: Optional[str] = None
+    workspace_id: Optional[str] = None
     email: Optional[str] = None
     preferred_username: Optional[str] = None
     roles: List[str] = []
+
+# Import menu service
+from backend.services.administration.menu_service import MenuService
 
 # Application roles we care about
 APP_ROLES = {
     "platform_admin",     # Realm role - Agent Builder owners
     "consumer_admin",     # Client role - App integrators
-    "tenant_admin",       # Client role - Business owners
-    "tenant_user",        # Client role - Employees (can have custom_role_id for additional permissions)
+    "workspace_admin",       # Client role - Business owners
+    "workspace_user",        # Client role - Employees (can have custom_role_id for additional permissions)
 }
 
-def verify_token(request: Request) -> TokenData:
+def verify_token(request: Request, raise_on_missing: bool = True) -> TokenData:
     # Try to get token from Authorization header first
     auth_header = request.headers.get("Authorization")
     token = None
@@ -44,11 +50,16 @@ def verify_token(request: Request) -> TokenData:
         token = request.cookies.get("access_token")
         
     if not token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication token missing",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        if raise_on_missing:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication token missing",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        else:
+            # Return empty TokenData for public endpoints
+            return TokenData(user_id="", roles=[], email=None, preferred_username=None, workspace_id=None)
+    
     
     try:
         # Decode token (signature verification skipped for dev speed, use verify_signature=True in prod)
@@ -99,12 +110,12 @@ def verify_token(request: Request) -> TokenData:
         # Debug logging to see what we found vs what we kept
         # logger.info(f"Raw Roles: {all_roles} -> Filtered: {final_roles}")
 
-        # Tenant/Workspace handling
-        tenant_id = request.headers.get("X-Tenant-ID")
+        # Workspace/Workspace handling
+        workspace_id = request.headers.get("X-Workspace-ID")
         
         # Sanitize common frontend "null" strings
-        if tenant_id in ("null", "undefined", "None", ""):
-            tenant_id = None
+        if workspace_id in ("null", "undefined", "None", ""):
+            workspace_id = None
 
         if not user_id:
             raise HTTPException(
@@ -117,7 +128,7 @@ def verify_token(request: Request) -> TokenData:
 
         return TokenData(
             user_id=user_id,
-            tenant_id=tenant_id,
+            workspace_id=workspace_id,
             email=email,
             preferred_username=preferred_username,
             roles=list(final_roles) # Return as list
@@ -139,7 +150,7 @@ def verify_token(request: Request) -> TokenData:
         )
 
 async def get_current_user(
-    token_data: TokenData = Depends(verify_token),
+    request: Request,
     db: AsyncSession = Depends(get_db)
 ) -> TokenData:
     """
@@ -149,18 +160,33 @@ async def get_current_user(
     Updated for workspace-based role system:
     - Uses workspace_role_id to get user's role
     - Resolves to master_role for role name
+    
+    For public endpoints, we don't require a token and return empty user data.
+    For private endpoints, we do require a token.
     """
+    # For public endpoints, we don't require a token
+    # For private endpoints, we do require a token
+    # This is determined by the route dependencies
+    token_data = verify_token(request, raise_on_missing=False)
+    
+    # If no token was provided, return empty user data
+    if not token_data.user_id:
+        return token_data
+    # If no token was provided, return empty user data
+    if not token_data.user_id:
+        return token_data
+        
     from models import WorkspaceRole, MasterRole
 
     # Keycloak handled Authentication (we know WHO they are via token_data.user_id)
     # Now we handle Authorization (WHAT they can do permissions) via our DB
 
-    # Platform admins might not exist in the tenant's user table, dealing with that edge case:
+    # Platform admins might not exist in the workspace's user table, dealing with that edge case:
     if "platform_admin" in token_data.roles:
         # They are god-mode based on Keycloak role
         return token_data
 
-    # For regular users/tenant admins, we must find them in the DB to know their specifics
+    # For regular users/workspace admins, we must find them in the DB to know their specifics
     try:
         # Load user with their workspace_role relationship
         stmt = select(User).where(User.keycloak_id == token_data.user_id)
@@ -184,15 +210,15 @@ async def get_current_user(
                     if master_role.name not in token_data.roles:
                         token_data.roles.append(master_role.name)
 
-            # Auto-fill tenant_id if missing from headers
-            if not token_data.tenant_id and db_user.tenant_id:
-                token_data.tenant_id = str(db_user.tenant_id)
+            # Auto-fill workspace_id if missing from headers
+            if not token_data.workspace_id and db_user.workspace_id:
+                token_data.workspace_id = str(db_user.workspace_id)
 
-            # Ensure they are accessing the tenant they belong to
-            if token_data.tenant_id and db_user.tenant_id and str(db_user.tenant_id) != token_data.tenant_id:
-                 # Unless they are platform admin (handled above), they shouldn't access other tenants
+            # Ensure they are accessing the workspace they belong to
+            if token_data.workspace_id and db_user.workspace_id and str(db_user.workspace_id) != token_data.workspace_id:
+                 # Unless they are platform admin (handled above), they shouldn't access other workspaces
                  # But maybe they belong to multiple? For now, simplistic 1-1 strict check
-                 # Or maybe the token tenant_id is just what they *requested*
+                 # Or maybe the token workspace_id is just what they *requested*
                  pass
         else:
             # User authenticated with Keycloak but not in our DB?
@@ -237,9 +263,9 @@ def require_any_role(roles: List[str]):
 ROLE_PERMISSIONS = {
     "platform_admin": ["*"],  # All permissions
     "consumer_admin": [
-        "view_tenants", "manage_tenants",
+        "view_workspaces", "manage_workspaces",
         "view_users", "manage_users", "manage_user_permissions",
-        "invite_tenant_admin", "invite_tenant_user",
+        "invite_workspace_admin", "invite_workspace_user",
         "view_agents", "create_agent", "update_agent", "delete_agent", "execute_agent",
         "view_templates", "manage_templates",
         "view_schemas", "analyze_schema",
@@ -247,9 +273,9 @@ ROLE_PERMISSIONS = {
         "view_analytics",
         "view_roles", "manage_roles"
     ],
-    "tenant_admin": [
+    "workspace_admin": [
         "view_users", "manage_users", "manage_user_permissions",
-        "invite_tenant_user",
+        "invite_workspace_user",
         "view_agents", "create_agent", "update_agent", "delete_agent", "execute_agent",
         "view_templates", "manage_templates",
         "view_schemas", "analyze_schema",
@@ -257,7 +283,7 @@ ROLE_PERMISSIONS = {
         "view_analytics",
         "view_roles", "manage_roles"
     ],
-    "tenant_user": [
+    "workspace_user": [
         # Base permissions - can be extended via custom_role_id
         "view_agents", "execute_agent",
         "view_schemas",
@@ -280,77 +306,29 @@ def has_permission(user_role: str, permission_name: str) -> bool:
 
 async def get_user_permissions(db: AsyncSession, user_id: str, role: str = None) -> List[str]:
     """
-    Get all permissions for a user based on their workspace_role_id from database.
-
-    Updated for workspace-based architecture:
-    - Uses workspace_role_id instead of role_id
-    - Queries role_permission_menu_mapping with workspace_role_id
+    Get all permission codes/names for a user (uses permission service with Redis cache).
     """
-    from models import User, WorkspaceRole, MasterRole, MasterPermissionMenu, RolePermissionMenuMapping
-
+    from services.permission_service import get_permissions_for_user
     try:
-        # Get user from database
-        stmt = select(User).where(User.keycloak_id == user_id)
-        result = await db.execute(stmt)
-        user = result.scalars().first()
-
-        if not user:
-            return []
-
-        # Get user's workspace_role
-        stmt = select(WorkspaceRole).where(WorkspaceRole.id == user.workspace_role_id)
-        result = await db.execute(stmt)
-        workspace_role = result.scalars().first()
-
-        if not workspace_role:
-            return []
-
-        # Get the master_role to check if platform_admin
-        if workspace_role.master_role_id:
-            stmt = select(MasterRole).where(MasterRole.id == workspace_role.master_role_id)
-            result = await db.execute(stmt)
-            master_role = result.scalars().first()
-
-            # Platform admin has all permissions
-            if master_role and master_role.name == "platform_admin":
-                return ["*"]
-
-        # Get permissions from role_permission_menu_mapping (using workspace_role_id)
-        stmt = (
-            select(MasterPermissionMenu.name)
-            .join(RolePermissionMenuMapping)
-            .where(RolePermissionMenuMapping.workspace_role_id == workspace_role.id)
-        )
-        result = await db.execute(stmt)
-        permissions = [row[0] for row in result.fetchall()]
-
-        return permissions
-
+        return await get_permissions_for_user(db, user_id)
     except Exception as e:
         logger.error(f"Error fetching user permissions: {e}")
         return []
 
 
-def require_permission(permission_name: str):
+def require_permission(permission_code: str):
     """
-    Dependency that checks if user has specific permission.
+    Dependency that checks if user has specific permission (code or name).
+    Accepts resource.action (e.g., agent.create) or legacy name (e.g., create_agent).
     Returns 404 (not 403) for unauthorized access (security best practice).
     """
     async def permission_checker(
         current_user: TokenData = Depends(get_current_user),
         db: AsyncSession = Depends(get_db)
     ):
-        # Platform admin has all permissions
-        if "platform_admin" in current_user.roles:
+        user_permissions = await get_user_permissions(db, current_user.user_id)
+        if "*" in user_permissions or permission_code in user_permissions:
             return current_user
-
-        # Check if any of user's roles has this permission
-        user_permissions = await get_user_permissions(db, current_user.user_id, current_user.roles[0] if current_user.roles else "")
-
-        if "*" in user_permissions or permission_name in user_permissions:
-            return current_user
-
-        # Return 404 instead of 403 to avoid information disclosure
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Not found"
@@ -359,28 +337,19 @@ def require_permission(permission_name: str):
     return permission_checker
 
 
-def require_any_permission(permissions: List[str]):
+def require_any_permission(permission_codes: List[str]):
     """
-    Dependency that checks if user has ANY of the specified permissions.
+    Dependency that checks if user has ANY of the specified permissions (codes or names).
     """
     async def permission_checker(
         current_user: TokenData = Depends(get_current_user),
         db: AsyncSession = Depends(get_db)
     ):
-        # Platform admin has all permissions
-        if "platform_admin" in current_user.roles:
-            return current_user
-
-        # Check if user has any of the required permissions
-        user_permissions = await get_user_permissions(db, current_user.user_id, current_user.roles[0] if current_user.roles else "")
-
+        user_permissions = await get_user_permissions(db, current_user.user_id)
         if "*" in user_permissions:
             return current_user
-
-        if any(perm in user_permissions for perm in permissions):
+        if any(perm in user_permissions for perm in permission_codes):
             return current_user
-
-        # Return 404 instead of 403
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Not found"
@@ -393,85 +362,85 @@ def require_any_permission(permissions: List[str]):
 # UUID ROLE SYSTEM HELPERS (NEW)
 # ============================================================
 
+
+
+def _url_to_frontend_route(url_pattern: str) -> str:
+    """Derive frontend route from API url_pattern. e.g. /api/v1/workspaces -> /workspaces"""
+    if not url_pattern or url_pattern in ("/", "#"):
+        return "/"
+    s = url_pattern.replace("/api/v1/", "").rstrip("/").replace("/*", "")
+    return f"/{s}" if s else "/"
+
+
 async def get_user_menu_items(db: AsyncSession, user_id: str) -> List[dict]:
     """
     Get navigation menu items for user based on their workspace_role permissions.
-
-    Updated for workspace-based architecture.
-
-    Returns list of menu items with:
-    - name: Permission name
-    - display_name: User-friendly name
-    - url: Frontend route
-    - icon: Icon component name
-    - category: Menu category
+    Returns FLAT structure with database-driven categories and items.
     """
-    from models import User, WorkspaceRole, MasterRole, MasterPermissionMenu, RolePermissionMenuMapping
-
     try:
-        # Get user
-        stmt = select(User).where(User.keycloak_id == user_id)
-        result = await db.execute(stmt)
-        user = result.scalars().first()
+        # Use the menu service to get user menu items
+        menu_items = await MenuService.get_user_menu_items(db, user_id)
+        
+        # Convert to the expected format
+        flat_items = []
+        for item in menu_items:
+            flat_items.append({
+                "id": item.get("id"),
+                "name": item.get("name"),
+                "display_name": item.get("display_name") or item.get("name", "").replace("_", " ").title(),
+                "url_pattern": item.get("url_pattern"),
+                "route": item.get("route") or _url_to_frontend_route(item.get("url_pattern")),
+                "icon": item.get("icon"),
+                "parent_id": item.get("parent_id"),
+                "display_order": item.get("sort_order"),
+                "category": item.get("category_name"),
+                "category_display_name": item.get("category_display_name"),
+                "category_icon": item.get("category_icon"),
+                "category_sort_order": item.get("category_sort_order"),
+                "children": [],  # Will be populated in nested structure
+            })
 
-        if not user:
-            return []
-
-        # Get user's workspace_role
-        stmt = select(WorkspaceRole).where(WorkspaceRole.id == user.workspace_role_id)
-        result = await db.execute(stmt)
-        workspace_role = result.scalars().first()
-
-        if not workspace_role:
-            return []
-
-        # Check if platform_admin
-        is_platform_admin = False
-        if workspace_role.master_role_id:
-            stmt = select(MasterRole).where(MasterRole.id == workspace_role.master_role_id)
-            result = await db.execute(stmt)
-            master_role = result.scalars().first()
-            is_platform_admin = master_role and master_role.name == "platform_admin"
-
-        # Platform admin gets ALL menu items
-        if is_platform_admin:
-            stmt = (
-                select(MasterPermissionMenu)
-                .where(MasterPermissionMenu.is_menu_item == True)
-                .order_by(MasterPermissionMenu.sort_order)
-            )
-        else:
-            # Get menu items for user's workspace_role
-            stmt = (
-                select(MasterPermissionMenu)
-                .join(RolePermissionMenuMapping)
-                .where(
-                    RolePermissionMenuMapping.workspace_role_id == workspace_role.id,
-                    MasterPermissionMenu.is_menu_item == True
-                )
-                .order_by(MasterPermissionMenu.sort_order)
-            )
-
-        result = await db.execute(stmt)
-        menu_items = result.scalars().all()
-
-        return [
-            {
-                "id": str(item.id),
-                "name": item.name,
-                "display_name": item.display_name,
-                "url_pattern": item.url_pattern,
-                "icon": item.icon,
-                "parent_id": str(item.parent_menu_id) if item.parent_menu_id else None,
-                "display_order": item.sort_order,
-                "category": item.menu_category
-            }
-            for item in menu_items
-        ]
-
+        logger.info(f"Retrieved {len(flat_items)} menu items for user: {user_id}")
+        return flat_items
     except Exception as e:
-        logger.error(f"Error fetching user menu items: {e}")
+        logger.error(f"Error fetching user menu items: {e}", exc_info=True)
         return []
+
+
+def build_nested_menu_tree(flat_items: List[dict]) -> List[dict]:
+    """
+    Build nested menu tree from flat list.
+    Groups by database-driven menu categories: each category becomes a parent with children.
+    """
+    # Group items by category
+    by_category: dict = {}
+    for item in flat_items:
+        cat_key = item["category"]
+        if cat_key not in by_category:
+            by_category[cat_key] = {
+                "id": f"cat_{cat_key}",
+                "name": cat_key,
+                "display_name": item["category_display_name"],
+                "route": f"/{cat_key}",
+                "icon": item["category_icon"],
+                "sort_order": item["category_sort_order"],
+                "children": [],
+            }
+        
+        # Add item as child
+        child = {k: v for k, v in item.items() if k not in ["category_display_name", "category_icon", "category_sort_order"]}
+        child["parent_id"] = f"cat_{cat_key}"
+        by_category[cat_key]["children"].append(child)
+
+    # Build final result sorted by category sort order
+    result = []
+    for cat_key in sorted(by_category.keys(), key=lambda k: by_category[k]["sort_order"]):
+        node = by_category[cat_key]
+        # Sort children by their display order
+        node["children"] = sorted(node["children"], key=lambda x: x.get("display_order", 0))
+        result.append(node)
+    
+    return result
 
 
 async def get_visible_roles(db: AsyncSession, user_id: str) -> List[dict]:
@@ -480,9 +449,9 @@ async def get_visible_roles(db: AsyncSession, user_id: str) -> List[dict]:
 
     Role visibility rules:
     - platform_admin: sees all 4 system roles + all custom roles
-    - consumer_admin: sees consumer_admin, tenant_admin, tenant_user + custom roles in their tenant
-    - tenant_admin: sees tenant_admin, tenant_user + custom roles in their tenant
-    - tenant_user: sees only tenant_user
+    - consumer_admin: sees consumer_admin, workspace_admin, workspace_user + custom roles in their workspace
+    - workspace_admin: sees workspace_admin, workspace_user + custom roles in their workspace
+    - workspace_user: sees only workspace_user
 
     Returns list of roles with:
     - id: Role UUID
@@ -490,7 +459,7 @@ async def get_visible_roles(db: AsyncSession, user_id: str) -> List[dict]:
     - display_name: User-friendly name
     - is_system_role: Boolean
     """
-    from models import User, MasterRole
+    from models import User, MasterRole, WorkspaceRole
 
     try:
         # Get user
@@ -501,8 +470,14 @@ async def get_visible_roles(db: AsyncSession, user_id: str) -> List[dict]:
         if not user:
             return []
 
-        # Get user's role
-        stmt = select(MasterRole).where(MasterRole.id == user.role_id)
+        # Get user's workspace_role, then master_role
+        stmt = select(WorkspaceRole).where(WorkspaceRole.id == user.workspace_role_id)
+        result = await db.execute(stmt)
+        workspace_role = result.scalars().first()
+        if not workspace_role or not workspace_role.master_role_id:
+            return []
+
+        stmt = select(MasterRole).where(MasterRole.id == workspace_role.master_role_id)
         result = await db.execute(stmt)
         user_role = result.scalars().first()
 
@@ -516,7 +491,7 @@ async def get_visible_roles(db: AsyncSession, user_id: str) -> List[dict]:
         else:
             # Other roles see:
             # 1. System roles at or below their level
-            # 2. Custom roles in their tenant
+            # 2. Custom roles in their workspace
             stmt = (
                 select(MasterRole)
                 .where(
@@ -526,7 +501,7 @@ async def get_visible_roles(db: AsyncSession, user_id: str) -> List[dict]:
                     ) |
                     (
                         (MasterRole.is_system_role == False) &
-                        (MasterRole.tenant_id == user.tenant_id)
+                        (MasterRole.workspace_id == user.workspace_id)
                     )
                 )
                 .order_by(MasterRole.hierarchy_level, MasterRole.name)

@@ -168,10 +168,10 @@ CREATE TYPE public.severity_level_enum AS ENUM (
 
 
 --
--- Name: tenant_status_enum; Type: TYPE; Schema: public; Owner: -
+-- Name: workspace_status_enum; Type: TYPE; Schema: public; Owner: -
 --
 
-CREATE TYPE public.tenant_status_enum AS ENUM (
+CREATE TYPE public.workspace_status_enum AS ENUM (
     'active',
     'suspended',
     'inactive'
@@ -179,13 +179,13 @@ CREATE TYPE public.tenant_status_enum AS ENUM (
 
 
 --
--- Name: tenantstatus; Type: TYPE; Schema: public; Owner: -
+-- Name: workspacestatus; Type: TYPE; Schema: public; Owner: -
 --
 
-CREATE TYPE public.tenantstatus AS ENUM (
-    'ACTIVE',
-    'SUSPENDED',
-    'INACTIVE'
+CREATE TYPE public.workspacestatus AS ENUM (
+    'active',
+    'suspended',
+    'inactive'
 );
 
 
@@ -195,10 +195,10 @@ CREATE TYPE public.tenantstatus AS ENUM (
 
 CREATE TYPE public.user_role_enum AS ENUM (
     'platform_admin',
-    'tenant_admin',
-    'tenant_user',
-    'tenant_analyst',
-    'tenant_viewer',
+    'workspace_admin',
+    'workspace_user',
+    'workspace_analyst',
+    'workspace_viewer',
     'custom',
     'consumer_admin'
 );
@@ -210,10 +210,10 @@ CREATE TYPE public.user_role_enum AS ENUM (
 
 CREATE TYPE public.userrole AS ENUM (
     'PLATFORM_ADMIN',
-    'TENANT_ADMIN',
-    'TENANT_USER',
-    'TENANT_ANALYST',
-    'TENANT_VIEWER'
+    'WORKSPACE_ADMIN',
+    'WORKSPACE_USER',
+    'WORKSPACE_ANALYST',
+    'WORKSPACE_VIEWER'
 );
 
 
@@ -223,11 +223,16 @@ CREATE TYPE public.userrole AS ENUM (
 
 CREATE FUNCTION public.update_updated_at_column() RETURNS trigger
     LANGUAGE plpgsql
-    AS $$
-BEGIN
-    NEW.updated_at = CURRENT_TIMESTAMP;
-    RETURN NEW;
-END;
+    AS $$
+
+BEGIN
+
+    NEW.updated_at = CURRENT_TIMESTAMP;
+
+    RETURN NEW;
+
+END;
+
 $$;
 
 
@@ -241,7 +246,7 @@ SET default_table_access_method = heap;
 
 CREATE TABLE public.agent_executions (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     agent_id uuid NOT NULL,
     user_id uuid NOT NULL,
     status public.execution_status_enum DEFAULT 'pending'::public.execution_status_enum NOT NULL,
@@ -264,7 +269,7 @@ CREATE TABLE public.agent_executions (
 
 CREATE TABLE public.agent_sessions (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     user_id uuid NOT NULL,
     agent_id uuid,
     context jsonb,
@@ -296,7 +301,7 @@ CREATE TABLE public.agent_versions (
 
 CREATE TABLE public.agents (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     engine_type character varying(50) NOT NULL,
     engine_version character varying(20) DEFAULT '1.0'::character varying NOT NULL,
     name character varying(255) NOT NULL,
@@ -320,7 +325,7 @@ CREATE TABLE public.agents (
 
 CREATE TABLE public.api_keys (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     user_id uuid NOT NULL,
     key_hash character varying(255) NOT NULL,
     prefix character varying(20) NOT NULL,
@@ -339,7 +344,7 @@ CREATE TABLE public.api_keys (
 
 CREATE TABLE public.audit_logs (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    tenant_id uuid,
+    workspace_id uuid,
     user_id uuid,
     action character varying(100) NOT NULL,
     resource_type character varying(50) NOT NULL,
@@ -422,7 +427,7 @@ CREATE TABLE public.execution_steps (
 
 CREATE TABLE public.external_integrations (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     provider character varying(100) NOT NULL,
     config_json jsonb NOT NULL,
     status character varying(50),
@@ -437,7 +442,7 @@ CREATE TABLE public.external_integrations (
 
 CREATE TABLE public.feature_flags (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     feature_key character varying(100) NOT NULL,
     is_enabled boolean,
     config jsonb DEFAULT '{}'::jsonb,
@@ -451,7 +456,7 @@ CREATE TABLE public.feature_flags (
 
 CREATE TABLE public.instruction_validations (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     instruction_text text NOT NULL,
     intent_type character varying(50),
     confidence_score double precision,
@@ -497,7 +502,7 @@ CREATE TABLE public.master_roles (
     keycloak_role_name character varying(100) NOT NULL,
     is_system_role boolean DEFAULT false,
     hierarchy_level integer NOT NULL,
-    tenant_id uuid,
+    workspace_id uuid,
     created_by_user_id uuid,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now()
@@ -527,7 +532,7 @@ CREATE TABLE public.permissions (
 
 CREATE TABLE public.policy_rules (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     scope character varying(50) NOT NULL,
     resource_id uuid,
     condition_json jsonb DEFAULT '{}'::jsonb,
@@ -542,7 +547,7 @@ CREATE TABLE public.policy_rules (
 
 CREATE TABLE public.prompt_logs (
     id uuid NOT NULL,
-    tenant_id uuid,
+    workspace_id uuid,
     agent_id uuid,
     builder_type character varying(50),
     prompt_input text NOT NULL,
@@ -561,7 +566,7 @@ CREATE TABLE public.prompt_logs (
 
 CREATE TABLE public.query_cache (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     query_hash character varying(64) NOT NULL,
     query_text text NOT NULL,
     result_snapshot jsonb,
@@ -600,7 +605,7 @@ CREATE TABLE public.role_permissions (
 
 CREATE TABLE public.roles (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name character varying(100) NOT NULL,
     description character varying(255),
     permissions jsonb DEFAULT '[]'::jsonb NOT NULL,
@@ -651,7 +656,7 @@ CREATE TABLE public.schema_attributes (
 
 CREATE TABLE public.schema_entities (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     snapshot_id uuid NOT NULL,
     entity_name character varying(255) NOT NULL,
     canonical_role character varying(100),
@@ -668,7 +673,7 @@ CREATE TABLE public.schema_entities (
 
 CREATE TABLE public.schema_overrides (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     entity_or_attribute_id uuid NOT NULL,
     override_type character varying(50) NOT NULL,
     override_definition_json jsonb NOT NULL,
@@ -704,7 +709,7 @@ CREATE TABLE public.schema_relationships (
 
 CREATE TABLE public.schema_snapshots (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     data_source_id uuid NOT NULL,
     raw_schema_json jsonb NOT NULL,
     compressed_schema_json jsonb,
@@ -751,12 +756,12 @@ CREATE TABLE public.templates (
 
 
 --
--- Name: tenant_data_sources; Type: TABLE; Schema: public; Owner: -
+-- Name: workspace_data_sources; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.tenant_data_sources (
+CREATE TABLE public.workspace_data_sources (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     type public.data_source_type_enum NOT NULL,
     name character varying(255) NOT NULL,
     connection_config_encrypted jsonb NOT NULL,
@@ -768,13 +773,13 @@ CREATE TABLE public.tenant_data_sources (
 
 
 --
--- Name: tenant_memberships; Type: TABLE; Schema: public; Owner: -
+-- Name: workspace_memberships; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.tenant_memberships (
+CREATE TABLE public.workspace_memberships (
     id uuid NOT NULL,
     user_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     role_id uuid,
     is_active boolean,
     created_at timestamp with time zone DEFAULT now()
@@ -782,12 +787,12 @@ CREATE TABLE public.tenant_memberships (
 
 
 --
--- Name: tenant_schema_versions; Type: TABLE; Schema: public; Owner: -
+-- Name: workspace_schema_versions; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.tenant_schema_versions (
+CREATE TABLE public.workspace_schema_versions (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     version integer NOT NULL,
     schema_metadata jsonb NOT NULL,
     uploaded_by uuid NOT NULL,
@@ -801,12 +806,12 @@ CREATE TABLE public.tenant_schema_versions (
 
 
 --
--- Name: tenant_template_clones; Type: TABLE; Schema: public; Owner: -
+-- Name: workspace_template_clones; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.tenant_template_clones (
+CREATE TABLE public.workspace_template_clones (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     template_id uuid NOT NULL,
     customized_definition_json jsonb,
     created_agent_id uuid,
@@ -816,14 +821,14 @@ CREATE TABLE public.tenant_template_clones (
 
 
 --
--- Name: tenants; Type: TABLE; Schema: public; Owner: -
+-- Name: workspaces; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.tenants (
+CREATE TABLE public.workspaces (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     name character varying(255) NOT NULL,
     slug character varying(100) NOT NULL,
-    status public.tenant_status_enum DEFAULT 'active'::public.tenant_status_enum NOT NULL,
+    status public.workspace_status_enum DEFAULT 'active'::public.workspace_status_enum NOT NULL,
     db_type public.db_type_enum,
     db_config jsonb,
     schema_metadata jsonb,
@@ -831,10 +836,10 @@ CREATE TABLE public.tenants (
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     plan_type character varying(50) DEFAULT 'standard'::character varying,
-    parent_tenant_id uuid,
+    parent_workspace_id uuid,
     settings jsonb DEFAULT '{}'::jsonb,
     mcp_config jsonb DEFAULT '{}'::jsonb,
-    consumer_id uuid
+    admin_id uuid
 );
 
 
@@ -844,7 +849,7 @@ CREATE TABLE public.tenants (
 
 CREATE TABLE public.usage_metrics (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     metric_type character varying(50) NOT NULL,
     value numeric NOT NULL,
     period_start timestamp with time zone NOT NULL,
@@ -859,7 +864,7 @@ CREATE TABLE public.usage_metrics (
 
 CREATE TABLE public.users (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    tenant_id uuid,
+    workspace_id uuid,
     keycloak_id uuid NOT NULL,
     email character varying(255) NOT NULL,
     role public.user_role_enum NOT NULL,
@@ -880,7 +885,7 @@ CREATE TABLE public.users (
 
 CREATE TABLE public.webhooks (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     event_type character varying(50) NOT NULL,
     url text NOT NULL,
     secret text NOT NULL,
@@ -896,7 +901,7 @@ CREATE TABLE public.webhooks (
 
 CREATE TABLE public.workspace_roles (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     master_role_id uuid,
     custom_role_name character varying(100),
     custom_role_description text,
@@ -1024,12 +1029,12 @@ ALTER TABLE ONLY public.master_permission_menu
 -- Name: master_permission_menu master_permission_menu_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.master_permission_menu
+ALTER TABic.master_permission_menu
     ADD CONSTRAINT master_permission_menu_pkey PRIMARY KEY (id);
 
 
 --
--- Name: master_roles master_roles_keycloak_role_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name:  master_roles_keycloak_role_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.master_roles
@@ -1189,59 +1194,59 @@ ALTER TABLE ONLY public.templates
 
 
 --
--- Name: tenant_data_sources tenant_data_sources_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_data_sources workspace_data_sources_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenant_data_sources
-    ADD CONSTRAINT tenant_data_sources_pkey PRIMARY KEY (id);
-
-
---
--- Name: tenant_memberships tenant_memberships_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_memberships
-    ADD CONSTRAINT tenant_memberships_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workspace_data_sources
+    ADD CONSTRAINT workspace_data_sources_pkey PRIMARY KEY (id);
 
 
 --
--- Name: tenant_schema_versions tenant_schema_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_memberships workspace_memberships_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenant_schema_versions
-    ADD CONSTRAINT tenant_schema_versions_pkey PRIMARY KEY (id);
-
-
---
--- Name: tenant_schema_versions tenant_schema_versions_tenant_id_version_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_schema_versions
-    ADD CONSTRAINT tenant_schema_versions_tenant_id_version_key UNIQUE (tenant_id, version);
+ALTER TABLE ONLY public.workspace_memberships
+    ADD CONSTRAINT workspace_memberships_pkey PRIMARY KEY (id);
 
 
 --
--- Name: tenant_template_clones tenant_template_clones_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_schema_versions workspace_schema_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenant_template_clones
-    ADD CONSTRAINT tenant_template_clones_pkey PRIMARY KEY (id);
-
-
---
--- Name: tenants tenants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenants
-    ADD CONSTRAINT tenants_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workspace_schema_versions
+    ADD CONSTRAINT workspace_schema_versions_pkey PRIMARY KEY (id);
 
 
 --
--- Name: tenants tenants_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_schema_versions workspace_schema_versions_workspace_id_version_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenants
-    ADD CONSTRAINT tenants_slug_key UNIQUE (slug);
+ALTER TABLE ONLY public.workspace_schema_versions
+    ADD CONSTRAINT workspace_schema_versions_workspace_id_version_key UNIQUE (workspace_id, version);
+
+
+--
+-- Name: workspace_template_clones workspace_template_clones_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_template_clones
+    ADD CONSTRAINT workspace_template_clones_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workspaces workspaces_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspaces
+    ADD CONSTRAINT workspaces_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workspaces workspaces_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspaces
+    ADD CONSTRAINT workspaces_slug_key UNIQUE (slug);
 
 
 --
@@ -1269,11 +1274,11 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_tenant_id_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: users users_workspace_id_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
-    ADD CONSTRAINT users_tenant_id_email_key UNIQUE (tenant_id, email);
+    ADD CONSTRAINT users_workspace_id_email_key UNIQUE (workspace_id, email);
 
 
 --
@@ -1293,11 +1298,11 @@ ALTER TABLE ONLY public.workspace_roles
 
 
 --
--- Name: workspace_roles workspace_roles_tenant_id_custom_role_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_roles workspace_roles_workspace_id_custom_role_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.workspace_roles
-    ADD CONSTRAINT workspace_roles_tenant_id_custom_role_name_key UNIQUE (tenant_id, custom_role_name);
+    ADD CONSTRAINT workspace_roles_workspace_id_custom_role_name_key UNIQUE (workspace_id, custom_role_name);
 
 
 --
@@ -1315,17 +1320,17 @@ CREATE INDEX idx_agent_executions_status ON public.agent_executions USING btree 
 
 
 --
--- Name: idx_agent_executions_tenant_id; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_agent_executions_workspace_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_agent_executions_tenant_id ON public.agent_executions USING btree (tenant_id);
+CREATE INDEX idx_agent_executions_workspace_id ON public.agent_executions USING btree (workspace_id);
 
 
 --
--- Name: idx_agent_sessions_tenant_id; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_agent_sessions_workspace_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_agent_sessions_tenant_id ON public.agent_sessions USING btree (tenant_id);
+CREATE INDEX idx_agent_sessions_workspace_id ON public.agent_sessions USING btree (workspace_id);
 
 
 --
@@ -1336,10 +1341,10 @@ CREATE INDEX idx_agents_status ON public.agents USING btree (status);
 
 
 --
--- Name: idx_agents_tenant_id; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_agents_workspace_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_agents_tenant_id ON public.agents USING btree (tenant_id);
+CREATE INDEX idx_agents_workspace_id ON public.agents USING btree (workspace_id);
 
 
 --
@@ -1350,10 +1355,10 @@ CREATE INDEX idx_audit_logs_created_at ON public.audit_logs USING btree (created
 
 
 --
--- Name: idx_audit_logs_tenant_id; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_audit_logs_workspace_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_audit_logs_tenant_id ON public.audit_logs USING btree (tenant_id);
+CREATE INDEX idx_audit_logs_workspace_id ON public.audit_logs USING btree (workspace_id);
 
 
 --
@@ -1371,10 +1376,10 @@ CREATE INDEX idx_master_roles_keycloak ON public.master_roles USING btree (keycl
 
 
 --
--- Name: idx_master_roles_tenant; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_master_roles_workspace; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_master_roles_tenant ON public.master_roles USING btree (tenant_id);
+CREATE INDEX idx_master_roles_workspace ON public.master_roles USING btree (workspace_id);
 
 
 --
@@ -1420,10 +1425,10 @@ CREATE INDEX idx_role_permission_mapping_role ON public.role_permission_menu_map
 
 
 --
--- Name: idx_tenants_consumer; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_workspaces_consumer; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_tenants_consumer ON public.tenants USING btree (consumer_id);
+CREATE INDEX idx_workspaces_consumer ON public.workspaces USING btree (consumer_id);
 
 
 --
@@ -1448,10 +1453,10 @@ CREATE INDEX idx_users_role ON public.users USING btree (role_id);
 
 
 --
--- Name: idx_users_tenant_id; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_users_workspace_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_users_tenant_id ON public.users USING btree (tenant_id);
+CREATE INDEX idx_users_workspace_id ON public.users USING btree (workspace_id);
 
 
 --
@@ -1472,14 +1477,14 @@ CREATE INDEX idx_workspace_roles_master ON public.workspace_roles USING btree (m
 -- Name: idx_workspace_roles_system_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_workspace_roles_system_unique ON public.workspace_roles USING btree (tenant_id, master_role_id) WHERE (is_system_role = true);
+CREATE UNIQUE INDEX idx_workspace_roles_system_unique ON public.workspace_roles USING btree (workspace_id, master_role_id) WHERE (is_system_role = true);
 
 
 --
--- Name: idx_workspace_roles_tenant; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_workspace_roles_workspace; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_workspace_roles_tenant ON public.workspace_roles USING btree (tenant_id);
+CREATE INDEX idx_workspace_roles_workspace ON public.workspace_roles USING btree (workspace_id);
 
 
 --
@@ -1504,24 +1509,24 @@ CREATE UNIQUE INDEX ix_builder_version_unique ON public.builder_versions USING b
 
 
 --
--- Name: ix_feature_flags_tenant_key; Type: INDEX; Schema: public; Owner: -
+-- Name: ix_feature_flags_workspace_key; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX ix_feature_flags_tenant_key ON public.feature_flags USING btree (tenant_id, feature_key);
-
-
---
--- Name: ix_instruction_validations_tenant; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_instruction_validations_tenant ON public.instruction_validations USING btree (tenant_id, created_at);
+CREATE UNIQUE INDEX ix_feature_flags_workspace_key ON public.feature_flags USING btree (workspace_id, feature_key);
 
 
 --
--- Name: ix_prompt_logs_tenant_created; Type: INDEX; Schema: public; Owner: -
+-- Name: ix_instruction_validations_workspace; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX ix_prompt_logs_tenant_created ON public.prompt_logs USING btree (tenant_id, created_at);
+CREATE INDEX ix_instruction_validations_workspace ON public.instruction_validations USING btree (workspace_id, created_at);
+
+
+--
+-- Name: ix_prompt_logs_workspace_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_prompt_logs_workspace_created ON public.prompt_logs USING btree (workspace_id, created_at);
 
 
 --
@@ -1532,10 +1537,10 @@ CREATE INDEX ix_query_cache_query_hash ON public.query_cache USING btree (query_
 
 
 --
--- Name: ix_query_cache_tenant_hash; Type: INDEX; Schema: public; Owner: -
+-- Name: ix_query_cache_workspace_hash; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX ix_query_cache_tenant_hash ON public.query_cache USING btree (tenant_id, query_hash);
+CREATE INDEX ix_query_cache_workspace_hash ON public.query_cache USING btree (workspace_id, query_hash);
 
 
 --
@@ -1546,31 +1551,31 @@ CREATE UNIQUE INDEX ix_role_permissions_role_perm ON public.role_permissions USI
 
 
 --
--- Name: ix_schema_entities_tenant_snapshot; Type: INDEX; Schema: public; Owner: -
+-- Name: ix_schema_entities_workspace_snapshot; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX ix_schema_entities_tenant_snapshot ON public.schema_entities USING btree (tenant_id, snapshot_id);
-
-
---
--- Name: ix_tenant_memberships_user_tenant; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX ix_tenant_memberships_user_tenant ON public.tenant_memberships USING btree (user_id, tenant_id);
+CREATE INDEX ix_schema_entities_workspace_snapshot ON public.schema_entities USING btree (workspace_id, snapshot_id);
 
 
 --
--- Name: ix_usage_metrics_tenant_period; Type: INDEX; Schema: public; Owner: -
+-- Name: ix_workspace_memberships_user_workspace; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX ix_usage_metrics_tenant_period ON public.usage_metrics USING btree (tenant_id, period_start);
+CREATE UNIQUE INDEX ix_workspace_memberships_user_workspace ON public.workspace_memberships USING btree (user_id, workspace_id);
 
 
 --
--- Name: ix_webhooks_tenant; Type: INDEX; Schema: public; Owner: -
+-- Name: ix_usage_metrics_workspace_period; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX ix_webhooks_tenant ON public.webhooks USING btree (tenant_id);
+CREATE INDEX ix_usage_metrics_workspace_period ON public.usage_metrics USING btree (workspace_id, period_start);
+
+
+--
+-- Name: ix_webhooks_workspace; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_webhooks_workspace ON public.webhooks USING btree (workspace_id);
 
 
 --
@@ -1588,10 +1593,10 @@ CREATE TRIGGER update_agents_updated_at BEFORE UPDATE ON public.agents FOR EACH 
 
 
 --
--- Name: tenants update_tenants_updated_at; Type: TRIGGER; Schema: public; Owner: -
+-- Name: workspaces update_workspaces_updated_at; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER update_tenants_updated_at BEFORE UPDATE ON public.tenants FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER update_workspaces_updated_at BEFORE UPDATE ON public.workspaces FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
 
 --
@@ -1610,11 +1615,11 @@ ALTER TABLE ONLY public.agent_executions
 
 
 --
--- Name: agent_executions agent_executions_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: agent_executions agent_executions_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.agent_executions
-    ADD CONSTRAINT agent_executions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT agent_executions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1634,11 +1639,11 @@ ALTER TABLE ONLY public.agent_sessions
 
 
 --
--- Name: agent_sessions agent_sessions_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: agent_sessions agent_sessions_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.agent_sessions
-    ADD CONSTRAINT agent_sessions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT agent_sessions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1682,19 +1687,19 @@ ALTER TABLE ONLY public.agents
 
 
 --
--- Name: agents agents_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: agents agents_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.agents
-    ADD CONSTRAINT agents_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT agents_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
--- Name: api_keys api_keys_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: api_keys api_keys_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.api_keys
-    ADD CONSTRAINT api_keys_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT api_keys_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1706,11 +1711,11 @@ ALTER TABLE ONLY public.api_keys
 
 
 --
--- Name: audit_logs audit_logs_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: audit_logs audit_logs_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.audit_logs
-    ADD CONSTRAINT audit_logs_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
+    ADD CONSTRAINT audit_logs_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE SET NULL;
 
 
 --
@@ -1746,19 +1751,19 @@ ALTER TABLE ONLY public.execution_steps
 
 
 --
--- Name: external_integrations external_integrations_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: external_integrations external_integrations_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.external_integrations
-    ADD CONSTRAINT external_integrations_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT external_integrations_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
--- Name: feature_flags feature_flags_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: feature_flags feature_flags_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.feature_flags
-    ADD CONSTRAINT feature_flags_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT feature_flags_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1794,11 +1799,11 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: instruction_validations instruction_validations_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: instruction_validations instruction_validations_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.instruction_validations
-    ADD CONSTRAINT instruction_validations_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT instruction_validations_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1810,19 +1815,19 @@ ALTER TABLE ONLY public.master_permission_menu
 
 
 --
--- Name: master_roles master_roles_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: master_roles master_roles_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.master_roles
-    ADD CONSTRAINT master_roles_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT master_roles_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
--- Name: policy_rules policy_rules_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: policy_rules policy_rules_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.policy_rules
-    ADD CONSTRAINT policy_rules_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT policy_rules_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1834,19 +1839,19 @@ ALTER TABLE ONLY public.prompt_logs
 
 
 --
--- Name: prompt_logs prompt_logs_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: prompt_logs prompt_logs_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.prompt_logs
-    ADD CONSTRAINT prompt_logs_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
+    ADD CONSTRAINT prompt_logs_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE SET NULL;
 
 
 --
--- Name: query_cache query_cache_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: query_cache query_cache_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.query_cache
-    ADD CONSTRAINT query_cache_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT query_cache_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1874,11 +1879,11 @@ ALTER TABLE ONLY public.role_permissions
 
 
 --
--- Name: roles roles_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: roles roles_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.roles
-    ADD CONSTRAINT roles_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT roles_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1914,11 +1919,11 @@ ALTER TABLE ONLY public.schema_entities
 
 
 --
--- Name: schema_entities schema_entities_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: schema_entities schema_entities_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.schema_entities
-    ADD CONSTRAINT schema_entities_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT schema_entities_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1930,11 +1935,11 @@ ALTER TABLE ONLY public.schema_overrides
 
 
 --
--- Name: schema_overrides schema_overrides_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: schema_overrides schema_overrides_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.schema_overrides
-    ADD CONSTRAINT schema_overrides_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT schema_overrides_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1966,15 +1971,15 @@ ALTER TABLE ONLY public.schema_relationships
 --
 
 ALTER TABLE ONLY public.schema_snapshots
-    ADD CONSTRAINT schema_snapshots_data_source_id_fkey FOREIGN KEY (data_source_id) REFERENCES public.tenant_data_sources(id) ON DELETE CASCADE;
+    ADD CONSTRAINT schema_snapshots_data_source_id_fkey FOREIGN KEY (data_source_id) REFERENCES public.workspace_data_sources(id) ON DELETE CASCADE;
 
 
 --
--- Name: schema_snapshots schema_snapshots_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: schema_snapshots schema_snapshots_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.schema_snapshots
-    ADD CONSTRAINT schema_snapshots_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT schema_snapshots_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -1986,107 +1991,107 @@ ALTER TABLE ONLY public.template_versions
 
 
 --
--- Name: tenant_data_sources tenant_data_sources_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_data_sources workspace_data_sources_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenant_data_sources
-    ADD CONSTRAINT tenant_data_sources_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-
-
---
--- Name: tenant_memberships tenant_memberships_role_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_memberships
-    ADD CONSTRAINT tenant_memberships_role_id_fkey FOREIGN KEY (role_id) REFERENCES public.roles(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.workspace_data_sources
+    ADD CONSTRAINT workspace_data_sources_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
--- Name: tenant_memberships tenant_memberships_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_memberships workspace_memberships_role_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenant_memberships
-    ADD CONSTRAINT tenant_memberships_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-
-
---
--- Name: tenant_memberships tenant_memberships_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_memberships
-    ADD CONSTRAINT tenant_memberships_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.workspace_memberships
+    ADD CONSTRAINT workspace_memberships_role_id_fkey FOREIGN KEY (role_id) REFERENCES public.roles(id) ON DELETE SET NULL;
 
 
 --
--- Name: tenant_schema_versions tenant_schema_versions_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_memberships workspace_memberships_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenant_schema_versions
-    ADD CONSTRAINT tenant_schema_versions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
-
-
---
--- Name: tenant_schema_versions tenant_schema_versions_uploaded_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_schema_versions
-    ADD CONSTRAINT tenant_schema_versions_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.workspace_memberships
+    ADD CONSTRAINT workspace_memberships_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
--- Name: tenant_template_clones tenant_template_clones_created_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_memberships workspace_memberships_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenant_template_clones
-    ADD CONSTRAINT tenant_template_clones_created_agent_id_fkey FOREIGN KEY (created_agent_id) REFERENCES public.agents(id) ON DELETE SET NULL;
-
-
---
--- Name: tenant_template_clones tenant_template_clones_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_template_clones
-    ADD CONSTRAINT tenant_template_clones_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+ALTER TABLE ONLY public.workspace_memberships
+    ADD CONSTRAINT workspace_memberships_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
--- Name: tenant_template_clones tenant_template_clones_template_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_schema_versions workspace_schema_versions_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenant_template_clones
-    ADD CONSTRAINT tenant_template_clones_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.templates(id) ON DELETE CASCADE;
-
-
---
--- Name: tenant_template_clones tenant_template_clones_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_template_clones
-    ADD CONSTRAINT tenant_template_clones_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.workspace_schema_versions
+    ADD CONSTRAINT workspace_schema_versions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
--- Name: tenants tenants_consumer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_schema_versions workspace_schema_versions_uploaded_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.tenants
-    ADD CONSTRAINT tenants_consumer_id_fkey FOREIGN KEY (consumer_id) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: tenants tenants_parent_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenants
-    ADD CONSTRAINT tenants_parent_tenant_id_fkey FOREIGN KEY (parent_tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.workspace_schema_versions
+    ADD CONSTRAINT workspace_schema_versions_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.users(id);
 
 
 --
--- Name: usage_metrics usage_metrics_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_template_clones workspace_template_clones_created_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_template_clones
+    ADD CONSTRAINT workspace_template_clones_created_agent_id_fkey FOREIGN KEY (created_agent_id) REFERENCES public.agents(id) ON DELETE SET NULL;
+
+
+--
+-- Name: workspace_template_clones workspace_template_clones_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_template_clones
+    ADD CONSTRAINT workspace_template_clones_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+
+
+--
+-- Name: workspace_template_clones workspace_template_clones_template_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_template_clones
+    ADD CONSTRAINT workspace_template_clones_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.templates(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workspace_template_clones workspace_template_clones_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_template_clones
+    ADD CONSTRAINT workspace_template_clones_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workspaces workspaces_consumer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspaces
+    ADD CONSTRAINT workspaces_consumer_id_fkey FOREIGN KEY (consumer_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: workspaces workspaces_parent_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspaces
+    ADD CONSTRAINT workspaces_parent_workspace_id_fkey FOREIGN KEY (parent_workspace_id) REFERENCES public.workspaces(id) ON DELETE SET NULL;
+
+
+--
+-- Name: usage_metrics usage_metrics_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.usage_metrics
-    ADD CONSTRAINT usage_metrics_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT usage_metrics_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -2106,19 +2111,19 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: users users_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
-    ADD CONSTRAINT users_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT users_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
--- Name: webhooks webhooks_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: webhooks webhooks_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.webhooks
-    ADD CONSTRAINT webhooks_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT webhooks_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -2138,11 +2143,11 @@ ALTER TABLE ONLY public.workspace_roles
 
 
 --
--- Name: workspace_roles workspace_roles_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workspace_roles workspace_roles_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.workspace_roles
-    ADD CONSTRAINT workspace_roles_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+    ADD CONSTRAINT workspace_roles_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -2170,52 +2175,52 @@ ALTER TABLE public.agents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: agent_executions tenant_isolation_policy; Type: POLICY; Schema: public; Owner: -
+-- Name: agent_executions workspace_isolation_policy; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation_policy ON public.agent_executions USING ((tenant_id = (current_setting('app.current_tenant'::text, true))::uuid));
-
-
---
--- Name: agent_sessions tenant_isolation_policy; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation_policy ON public.agent_sessions USING ((tenant_id = (current_setting('app.current_tenant'::text, true))::uuid));
+CREATE POLICY workspace_isolation_policy ON public.agent_executions USING ((workspace_id = (current_setting('app.current_workspace'::text, true))::uuid));
 
 
 --
--- Name: agents tenant_isolation_policy; Type: POLICY; Schema: public; Owner: -
+-- Name: agent_sessions workspace_isolation_policy; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation_policy ON public.agents USING ((tenant_id = (current_setting('app.current_tenant'::text, true))::uuid));
-
-
---
--- Name: audit_logs tenant_isolation_policy; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation_policy ON public.audit_logs USING ((tenant_id = (current_setting('app.current_tenant'::text, true))::uuid));
+CREATE POLICY workspace_isolation_policy ON public.agent_sessions USING ((workspace_id = (current_setting('app.current_workspace'::text, true))::uuid));
 
 
 --
--- Name: tenant_schema_versions tenant_isolation_policy; Type: POLICY; Schema: public; Owner: -
+-- Name: agents workspace_isolation_policy; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY tenant_isolation_policy ON public.tenant_schema_versions USING ((tenant_id = (current_setting('app.current_tenant'::text, true))::uuid));
-
-
---
--- Name: users tenant_isolation_policy; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation_policy ON public.users USING ((tenant_id = (current_setting('app.current_tenant'::text, true))::uuid));
+CREATE POLICY workspace_isolation_policy ON public.agents USING ((workspace_id = (current_setting('app.current_workspace'::text, true))::uuid));
 
 
 --
--- Name: tenant_schema_versions; Type: ROW SECURITY; Schema: public; Owner: -
+-- Name: audit_logs workspace_isolation_policy; Type: POLICY; Schema: public; Owner: -
 --
 
-ALTER TABLE public.tenant_schema_versions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY workspace_isolation_policy ON public.audit_logs USING ((workspace_id = (current_setting('app.current_workspace'::text, true))::uuid));
+
+
+--
+-- Name: workspace_schema_versions workspace_isolation_policy; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation_policy ON public.workspace_schema_versions USING ((workspace_id = (current_setting('app.current_workspace'::text, true))::uuid));
+
+
+--
+-- Name: users workspace_isolation_policy; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation_policy ON public.users USING ((workspace_id = (current_setting('app.current_workspace'::text, true))::uuid));
+
+
+--
+-- Name: workspace_schema_versions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.workspace_schema_versions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: users; Type: ROW SECURITY; Schema: public; Owner: -

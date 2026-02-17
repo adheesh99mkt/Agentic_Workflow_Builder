@@ -64,30 +64,30 @@ async def migrate():
             count = await conn.fetchval(f"SELECT COUNT(*) FROM {table}")
             print(f"  - {table}: {count} rows")
 
-        # Update tenant_memberships.role_id FK constraint if needed
-        print("\nUpdating tenant_memberships foreign key...")
+        # Update workspace_memberships.role_id FK constraint if needed
+        print("\nUpdating workspace_memberships foreign key...")
         try:
             # Check if constraint exists
             constraint_exists = await conn.fetchval("""
                 SELECT EXISTS (
                     SELECT 1 FROM information_schema.table_constraints
-                    WHERE constraint_name = 'tenant_memberships_role_id_fkey'
-                    AND table_name = 'tenant_memberships'
+                    WHERE constraint_name = 'workspace_memberships_role_id_fkey'
+                    AND table_name = 'workspace_memberships'
                 )
             """)
 
             if constraint_exists:
                 await conn.execute("""
-                    ALTER TABLE tenant_memberships
-                    DROP CONSTRAINT IF EXISTS tenant_memberships_role_id_fkey
+                    ALTER TABLE workspace_memberships
+                    DROP CONSTRAINT IF EXISTS workspace_memberships_role_id_fkey
                 """)
-                print("[OK] Dropped tenant_memberships FK to roles table")
+                print("[OK] Dropped workspace_memberships FK to roles table")
 
                 # Rename role_id to workspace_role_id if column exists
                 column_exists = await conn.fetchval("""
                     SELECT EXISTS (
                         SELECT 1 FROM information_schema.columns
-                        WHERE table_name = 'tenant_memberships'
+                        WHERE table_name = 'workspace_memberships'
                         AND column_name = 'role_id'
                     )
                 """)
@@ -97,30 +97,30 @@ async def migrate():
                     ws_col_exists = await conn.fetchval("""
                         SELECT EXISTS (
                             SELECT 1 FROM information_schema.columns
-                            WHERE table_name = 'tenant_memberships'
+                            WHERE table_name = 'workspace_memberships'
                             AND column_name = 'workspace_role_id'
                         )
                     """)
 
                     if not ws_col_exists:
                         await conn.execute("""
-                            ALTER TABLE tenant_memberships
+                            ALTER TABLE workspace_memberships
                             RENAME COLUMN role_id TO workspace_role_id
                         """)
-                        print("[OK] Renamed role_id to workspace_role_id in tenant_memberships")
+                        print("[OK] Renamed role_id to workspace_role_id in workspace_memberships")
 
                         # Add FK to workspace_roles
                         await conn.execute("""
-                            ALTER TABLE tenant_memberships
-                            ADD CONSTRAINT tenant_memberships_workspace_role_id_fkey
+                            ALTER TABLE workspace_memberships
+                            ADD CONSTRAINT workspace_memberships_workspace_role_id_fkey
                             FOREIGN KEY (workspace_role_id)
                             REFERENCES workspace_roles(id)
                             ON DELETE SET NULL
                         """)
                         print("[OK] Added FK to workspace_roles table")
         except Exception as e:
-            print(f"[WARNING] Could not update tenant_memberships: {e}")
-            print("This is OK if tenant_memberships doesn't exist or is already updated")
+            print(f"[WARNING] Could not update workspace_memberships: {e}")
+            print("This is OK if workspace_memberships doesn't exist or is already updated")
 
         # Drop tables in correct order (respecting foreign keys)
         print("\nDropping legacy tables...")
@@ -144,7 +144,7 @@ async def migrate():
         print("[SUCCESS] Legacy tables cleanup complete!")
         print("=" * 60)
         print("\nCurrent Architecture:")
-        print("  ✅ workspace_roles (tenant-specific role instances)")
+        print("  ✅ workspace_roles (workspace-specific role instances)")
         print("  ✅ master_permission_menu (system permissions)")
         print("  ✅ role_permission_menu_mapping (role-permission links)")
         print("\nRemoved:")

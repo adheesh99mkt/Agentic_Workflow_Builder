@@ -1,4 +1,3 @@
-import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { useUIStore } from '../../lib/store';
@@ -6,7 +5,7 @@ import { useUIStore } from '../../lib/store';
 export function TopNav() {
     const location = useLocation();
     const navigate = useNavigate();
-    const { activeTab, setActiveTab } = useUIStore();
+    const { setActiveTab } = useUIStore();
 
     const tabs = [
         { id: 'my-agents', label: 'My Agents', path: '/agents' },
@@ -21,8 +20,8 @@ export function TopNav() {
     };
 
     return (
-        <div className="h-14 border-b border-border bg-background flex items-center px-6">
-            <div className="flex gap-6 h-full">
+        <div className="custom-scroll h-14 border-b border-border bg-background flex items-center overflow-x-auto overflow-y-hidden pl-16 pr-3 sm:px-4 md:px-6">
+            <div className="flex min-w-max gap-4 sm:gap-6 h-full">
                 {tabs.map((tab) => {
                     const isActive = location.pathname === tab.path || (tab.path !== '/agents' && location.pathname.startsWith(tab.path));
 
@@ -31,7 +30,7 @@ export function TopNav() {
                             key={tab.id}
                             onClick={() => handleTabClick(tab)}
                             className={cn(
-                                "h-full relative px-1 flex items-center text-sm font-medium transition-colors border-b-2",
+                                "h-full min-h-11 relative px-2 sm:px-1 flex items-center whitespace-nowrap text-sm font-medium transition-colors border-b-2 touch-manipulation",
                                 isActive
                                     ? "text-foreground border-primary"
                                     : "text-muted-foreground border-transparent hover:text-foreground hover:border-muted-foreground/20"

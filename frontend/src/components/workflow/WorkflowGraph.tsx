@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import ReactFlow, {
     Controls,
     Background,
@@ -42,8 +42,6 @@ const parseWorkflow = (wf: any) => {
 
     // Create Nodes
     // Simple vertical layout logic
-    const NODE_WIDTH = 250;
-    const NODE_HEIGHT = 100;
     const GAP_Y = 150;
 
     nodes = steps.map((step, index) => ({
@@ -110,7 +108,7 @@ export function WorkflowGraph({ workflow, interactive = false }: WorkflowGraphPr
     const [edges, , onEdgesChange] = useEdgesState(initialEdges);
 
     return (
-        <div className="w-full h-[500px] bg-secondary/20 rounded-lg border border-border overflow-hidden">
+        <div className="w-full h-[360px] sm:h-[500px] bg-secondary/20 rounded-lg border border-border overflow-hidden">
             <ReactFlow
                 nodes={nodes}
                 edges={edges}

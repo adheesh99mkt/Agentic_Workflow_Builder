@@ -12,15 +12,15 @@ export function Dashboard() {
     ];
 
     return (
-        <div className="p-8 max-w-7xl mx-auto space-y-10">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8 sm:space-y-10">
             <header>
-                <h1 className="text-4xl font-extrabold tracking-tight">System Overview</h1>
+                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">System Overview</h1>
                 <p className="text-muted-foreground mt-2">Monitor your AI labor force and execution metrics.</p>
             </header>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {stats.map((stat, i) => (
-                    <div key={i} className="p-6 bg-card rounded-2xl border border-border flex items-center gap-4 transition-all hover:scale-[1.02]">
+                    <div key={i} className="p-5 sm:p-6 bg-card rounded-2xl border border-border flex items-center gap-4 transition-all hover:scale-[1.02]">
                         <div className={`p-3 rounded-xl ${stat.bg} ${stat.color}`}>
                             <stat.icon className="w-6 h-6" />
                         </div>
@@ -34,11 +34,11 @@ export function Dashboard() {
 
             <div className="mt-8">
                 <div className="space-y-6">
-                    <h2 className="text-2xl font-bold flex items-center gap-2">
+                    <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
                         <Activity className="w-6 h-6 text-primary" />
                         Execution Velocity
                     </h2>
-                    <div className="bg-card rounded-2xl border border-border p-8 h-80 flex flex-col items-center justify-center text-muted-foreground border-dashed border-2">
+                    <div className="bg-card rounded-2xl border-border p-5 sm:p-8 h-72 sm:h-80 flex flex-col items-center justify-center text-muted-foreground border-dashed border-2">
                         <div className="p-4 bg-secondary rounded-full mb-4">
                             <Activity className="w-8 h-8 opacity-20" />
                         </div>

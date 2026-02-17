@@ -1,13 +1,18 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
-import { Plus, Trash2, AlertCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Trash2, AlertCircle } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAgents, useDeleteAgent } from '../hooks/useAgents';
 
 export function Agents() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { data: agents, isLoading, error } = useAgents();
     const deleteAgent = useDeleteAgent();
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    
+    // Determine which tab is active based on the current route
+    const isCreateTab = location.pathname === '/studio/agents/create';
 
     if (isLoading) {
         return (
@@ -23,7 +28,7 @@ export function Agents() {
                 <AlertCircle className="w-8 h-8 mx-auto text-red-500 mb-2" />
                 <h3 className="text-lg font-semibold text-red-700 dark:text-red-400">Failed to load agents</h3>
                 <p className="text-sm text-red-600 dark:text-red-300">
-                    {(error as any)?.response?.status === 401 ? 'Please sign in again.' : 'Check your connection to the backend.'}
+                    {(error as any)?.response?.status === 401 ? 'Please sign in again.' : 'Check your connection to the '}
                 </p>
             </div>
         );
@@ -39,24 +44,41 @@ export function Agents() {
     };
 
     return (
-        <div className="p-8">
-            <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-bold">My Agents</h1>
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+            {/* Tab Navigation */}
+            <div className="flex border-b border-border mb-8">
                 <button
-                    onClick={() => navigate('/agents/create')}
-                    className="bg-primary text-primary-foreground px-4 py-2 rounded-md flex items-center gap-2 hover:opacity-90 transition-opacity"
+                    onClick={() => navigate('/studio/agents')}
+                    className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${!isCreateTab 
+                        ? 'border-primary text-primary' 
+                        : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                 >
-                    <Plus className="w-4 h-4" />
+                    My Agents
+                </button>
+                <button
+                    onClick={() => navigate('/studio/agents/create')}
+                    className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${isCreateTab 
+                        ? 'border-primary text-primary' 
+                        : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                >
                     Create Agent
                 </button>
             </div>
+
+            {/* Tab Content */}
+            {!isCreateTab ? (
+                // My Agents Tab Content
+                <div>
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl font-bold">My Agents</h2>
+                    </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {agents?.map((agent) => (
                     <div
                         key={agent.id}
                         onClick={() => navigate(`/agents/${agent.id}`)}
-                        className="bg-card border border-border rounded-lg p-6 hover:shadow-md transition-shadow cursor-pointer relative group"
+                        className="bg-card border border-border rounded-lg p-5 sm:p-6 hover:shadow-md transition-shadow cursor-pointer relative group"
                     >
                         <div className="flex justify-between items-start mb-4">
                             <h3 className="font-semibold text-lg truncate pr-8">{agent.name}</h3>
@@ -79,7 +101,7 @@ export function Agents() {
 
                         <button
                             onClick={(e) => handleDelete(e, agent.id)}
-                            className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-3 right-3 h-11 w-11 inline-flex items-center justify-center text-muted-foreground hover:text-red-500 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
                             disabled={deletingId === agent.id}
                         >
                             <Trash2 className="w-4 h-4" />
@@ -93,6 +115,16 @@ export function Agents() {
                     </div>
                 )}
             </div>
+        </div>
+    ) : (
+        // Create Agent Tab Content (placeholder)
+        <div>
+            <h2 className="text-2xl font-bold mb-6">Create New Agent</h2>
+            <div className="bg-card border border-border rounded-lg p-8 text-center">
+                <p className="text-muted-foreground">Create agent form will be here</p>
+            </div>
+        </div>
+    )}
         </div>
     );
 }

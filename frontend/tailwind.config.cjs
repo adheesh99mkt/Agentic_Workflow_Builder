@@ -40,6 +40,35 @@ module.exports = {
                     DEFAULT: "hsl(var(--card))",
                     foreground: "hsl(var(--card-foreground))",
                 },
+                info: {
+                    DEFAULT: "hsl(var(--info))",
+                    foreground: "hsl(var(--info-foreground))",
+                }
+               ,
+                warning: {
+                    DEFAULT: "hsl(var(--warning))",
+                    foreground: "hsl(var(--warning-foreground))",
+                },
+                success: {
+                    DEFAULT: "hsl(var(--success))",
+                    foreground: "hsl(var(--success-foreground))",
+                },
+                violate: {
+                    DEFAULT: "hsl(var(--violate))",
+                    foreground: "hsl(var(--violate-foreground))",
+                },
+                earth: {
+                    DEFAULT: "hsl(var(--earth))",
+                    foreground: "hsl(var(--earth-foreground))",
+                },
+                vintage: {
+                    DEFAULT: "hsl(var(--vintage))",
+                    foreground: "hsl(var(--vintage-foreground))",
+                },
+                ocean: {
+                    DEFAULT: "hsl(var(--ocean))",
+                    foreground: "hsl(var(--ocean-foreground))",
+                },
             },
         },
     },

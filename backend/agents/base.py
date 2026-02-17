@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 class AgentContext(BaseModel):
     """Context passed to agent engines"""
-    tenant_id: str
+    workspace_id: str
     user_id: str
     user_input: str
     schema_metadata: Dict[str, Any]

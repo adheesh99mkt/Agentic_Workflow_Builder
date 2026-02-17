@@ -14,7 +14,7 @@ Key Principle: Complete Decoupling
 
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional
-from blueprints.models import Blueprint, BusinessContext
+from backend.blueprints.models import Blueprint, BusinessContext
 from pydantic import BaseModel
 import logging
 
@@ -26,7 +26,7 @@ class BuilderContext(BaseModel):
     Context passed to blueprint builders
     Similar to AgentContext but for blueprint creation
     """
-    tenant_id: str
+    workspace_id: str
     user_id: str
     user_input: str
     schema_metadata: Dict[str, Any]

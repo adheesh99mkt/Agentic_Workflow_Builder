@@ -31,7 +31,7 @@ async def run_migration():
         tables = await conn.fetch("""
             SELECT tablename FROM pg_tables 
             WHERE schemaname = 'public' 
-            AND tablename IN ('agent_sessions', 'tenant_schema_versions')
+            AND tablename IN ('agent_sessions', 'workspace_schema_versions')
             ORDER BY tablename
         """)
         

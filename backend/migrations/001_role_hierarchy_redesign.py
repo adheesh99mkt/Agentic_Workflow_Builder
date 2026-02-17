@@ -4,9 +4,9 @@ Author: System
 Date: 2026-02-10
 
 Changes:
-1. Add new role enum values (consumer_admin, keep tenant_admin, tenant_user)
+1. Add new role enum values (consumer_admin, keep workspace_admin, workspace_user)
 2. Add route, method, is_menu_item columns to permissions table
-3. Add hierarchy columns to users and tenants tables
+3. Add hierarchy columns to users and workspaces tables
 4. Migrate existing role data safely
 """
 
@@ -63,11 +63,11 @@ async def migrate():
         except Exception as e:
             print(f"  [SKIP] consumer_admin: {str(e)[:100]}")
 
-        # Note: tenant_admin and tenant_user might already exist
+        # Note: workspace_admin and workspace_user might already exist
         # We're redefining their meanings:
-        # OLD tenant_admin → NEW consumer_admin
-        # OLD tenant_user → NEW tenant_admin
-        # NEW tenant_user (bottom level)
+        # OLD workspace_admin → NEW consumer_admin
+        # OLD workspace_user → NEW workspace_admin
+        # NEW workspace_user (bottom level)
 
         # ===== STEP 3: Enhance Permissions Table =====
         print("\n[STEP 3/6] Enhancing permissions table...")
@@ -113,14 +113,14 @@ async def migrate():
         except Exception as e:
             print(f"  [SKIP] created_by_user_id: {e}")
 
-        # Tenants table - track which consumer owns this tenant
+        # Workspaces table - track which consumer owns this workspace
         try:
             await conn.execute("""
-                ALTER TABLE tenants
+                ALTER TABLE workspaces
                 ADD COLUMN IF NOT EXISTS consumer_id UUID
                 REFERENCES users(id) ON DELETE SET NULL;
             """)
-            print("  [OK] Added tenants.consumer_id")
+            print("  [OK] Added workspaces.consumer_id")
         except Exception as e:
             print(f"  [SKIP] consumer_id: {e}")
 
@@ -129,9 +129,9 @@ async def migrate():
         print("  Strategy:")
         print("    - Keep existing roles as-is for now")
         print("    - Manual migration required:")
-        print("      1. Identify which tenant_admins should be consumer_admins")
+        print("      1. Identify which workspace_admins should be consumer_admins")
         print("      2. Update their roles: UPDATE users SET role = 'consumer_admin' WHERE ...")
-        print("      3. Restructure tenant relationships")
+        print("      3. Restructure workspace relationships")
         print("  [ACTION REQUIRED] Review users and manually migrate roles")
 
         # ===== STEP 6: Create Indexes =====
@@ -148,10 +148,10 @@ async def migrate():
 
         try:
             await conn.execute("""
-                CREATE INDEX IF NOT EXISTS idx_tenants_consumer
-                ON tenants(consumer_id);
+                CREATE INDEX IF NOT EXISTS idx_workspaces_consumer
+                ON workspaces(consumer_id);
             """)
-            print("  [OK] Created index on tenants.consumer_id")
+            print("  [OK] Created index on workspaces.consumer_id")
         except Exception as e:
             print(f"  [SKIP] index: {e}")
 
@@ -171,7 +171,7 @@ async def migrate():
         print("  ✓ Added 'consumer_admin' role to enum")
         print("  ✓ Added route, method, is_menu_item to permissions")
         print("  ✓ Added created_by_user_id to users")
-        print("  ✓ Added consumer_id to tenants")
+        print("  ✓ Added consumer_id to workspaces")
         print("  ✓ Created performance indexes")
         print("\nNext Steps:")
         print("  1. Update SQLAlchemy models to match schema")

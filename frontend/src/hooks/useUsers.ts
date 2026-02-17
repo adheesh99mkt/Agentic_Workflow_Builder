@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { userService } from '../services/userService';
+import { userService } from '../services/administration/userService';
 import { useAuthStore } from '../lib/auth';
 
 export const useUsers = (roleFilter?: string) => {

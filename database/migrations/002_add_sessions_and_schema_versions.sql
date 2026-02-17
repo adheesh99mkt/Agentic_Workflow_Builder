@@ -1,11 +1,11 @@
--- Migration: Add agent_sessions and tenant_schema_versions tables
+-- Migration: Add agent_sessions and workspace_schema_versions tables
 -- Purpose: Support conversational agent refinement and schema versioning
 
 -- 1. Agent Sessions Table
 -- Stores conversational context for agent customization
 CREATE TABLE IF NOT EXISTS agent_sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     agent_id UUID REFERENCES agents(id) ON DELETE CASCADE,
     
@@ -28,12 +28,12 @@ CREATE TABLE IF NOT EXISTS agent_sessions (
     completed_at TIMESTAMP WITH TIME ZONE,
     
     -- Indexes
-    CONSTRAINT agent_sessions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id),
+    CONSTRAINT agent_sessions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES workspaces(id),
     CONSTRAINT agent_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 -- Indexes for agent_sessions
-CREATE INDEX idx_agent_sessions_tenant_id ON agent_sessions(tenant_id);
+CREATE INDEX idx_agent_sessions_workspace_id ON agent_sessions(workspace_id);
 CREATE INDEX idx_agent_sessions_user_id ON agent_sessions(user_id);
 CREATE INDEX idx_agent_sessions_agent_id ON agent_sessions(agent_id);
 CREATE INDEX idx_agent_sessions_status ON agent_sessions(status);
@@ -42,15 +42,15 @@ CREATE INDEX idx_agent_sessions_created_at ON agent_sessions(created_at DESC);
 -- RLS for agent_sessions
 ALTER TABLE agent_sessions ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY agent_sessions_tenant_isolation ON agent_sessions
-    USING (tenant_id = current_setting('app.current_tenant')::uuid);
+CREATE POLICY agent_sessions_workspace_isolation ON agent_sessions
+    USING (workspace_id = current_setting('app.current_workspace')::uuid);
 
 
--- 2. Tenant Schema Versions Table
+-- 2. Workspace Schema Versions Table
 -- Tracks schema changes over time for auditing and rollback
-CREATE TABLE IF NOT EXISTS tenant_schema_versions (
+CREATE TABLE IF NOT EXISTS workspace_schema_versions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
     
     -- Version info
     version INTEGER NOT NULL,
@@ -79,22 +79,22 @@ CREATE TABLE IF NOT EXISTS tenant_schema_versions (
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     
     -- Constraints
-    CONSTRAINT tenant_schema_versions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES tenants(id),
-    CONSTRAINT tenant_schema_versions_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES users(id),
-    CONSTRAINT tenant_schema_versions_unique_version UNIQUE (tenant_id, version)
+    CONSTRAINT workspace_schema_versions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES workspaces(id),
+    CONSTRAINT workspace_schema_versions_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES users(id),
+    CONSTRAINT workspace_schema_versions_unique_version UNIQUE (workspace_id, version)
 );
 
--- Indexes for tenant_schema_versions
-CREATE INDEX idx_tenant_schema_versions_tenant_id ON tenant_schema_versions(tenant_id);
-CREATE INDEX idx_tenant_schema_versions_version ON tenant_schema_versions(tenant_id, version DESC);
-CREATE INDEX idx_tenant_schema_versions_active ON tenant_schema_versions(tenant_id, is_active) WHERE is_active = TRUE;
-CREATE INDEX idx_tenant_schema_versions_created_at ON tenant_schema_versions(created_at DESC);
+-- Indexes for workspace_schema_versions
+CREATE INDEX idx_workspace_schema_versions_workspace_id ON workspace_schema_versions(workspace_id);
+CREATE INDEX idx_workspace_schema_versions_version ON workspace_schema_versions(workspace_id, version DESC);
+CREATE INDEX idx_workspace_schema_versions_active ON workspace_schema_versions(workspace_id, is_active) WHERE is_active = TRUE;
+CREATE INDEX idx_workspace_schema_versions_created_at ON workspace_schema_versions(created_at DESC);
 
--- RLS for tenant_schema_versions
-ALTER TABLE tenant_schema_versions ENABLE ROW LEVEL SECURITY;
+-- RLS for workspace_schema_versions
+ALTER TABLE workspace_schema_versions ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY tenant_schema_versions_tenant_isolation ON tenant_schema_versions
-    USING (tenant_id = current_setting('app.current_tenant')::uuid);
+CREATE POLICY workspace_schema_versions_workspace_isolation ON workspace_schema_versions
+    USING (workspace_id = current_setting('app.current_workspace')::uuid);
 
 
 -- 3. Update trigger for agent_sessions.updated_at
@@ -112,15 +112,15 @@ CREATE TRIGGER agent_sessions_updated_at_trigger
     EXECUTE FUNCTION update_agent_sessions_updated_at();
 
 
--- 4. Function to get latest schema version for a tenant
-CREATE OR REPLACE FUNCTION get_latest_schema_version(p_tenant_id UUID)
-RETURNS tenant_schema_versions AS $$
+-- 4. Function to get latest schema version for a workspace
+CREATE OR REPLACE FUNCTION get_latest_schema_version(p_workspace_id UUID)
+RETURNS workspace_schema_versions AS $$
 DECLARE
-    v_schema tenant_schema_versions;
+    v_schema workspace_schema_versions;
 BEGIN
     SELECT * INTO v_schema
-    FROM tenant_schema_versions
-    WHERE tenant_id = p_tenant_id
+    FROM workspace_schema_versions
+    WHERE workspace_id = p_workspace_id
       AND is_active = TRUE
     ORDER BY version DESC
     LIMIT 1;
@@ -131,14 +131,14 @@ $$ LANGUAGE plpgsql;
 
 
 -- 5. Function to increment schema version
-CREATE OR REPLACE FUNCTION get_next_schema_version(p_tenant_id UUID)
+CREATE OR REPLACE FUNCTION get_next_schema_version(p_workspace_id UUID)
 RETURNS INTEGER AS $$
 DECLARE
     v_max_version INTEGER;
 BEGIN
     SELECT COALESCE(MAX(version), 0) INTO v_max_version
-    FROM tenant_schema_versions
-    WHERE tenant_id = p_tenant_id;
+    FROM workspace_schema_versions
+    WHERE workspace_id = p_workspace_id;
     
     RETURN v_max_version + 1;
 END;
@@ -150,17 +150,17 @@ COMMENT ON TABLE agent_sessions IS 'Stores conversational context for agent crea
 COMMENT ON COLUMN agent_sessions.context IS 'JSONB containing conversation history, workflow state, and clarifications';
 COMMENT ON COLUMN agent_sessions.session_type IS 'Type of session: creation (new agent), refinement (editing), execution (running)';
 
-COMMENT ON TABLE tenant_schema_versions IS 'Tracks schema uploads and changes over time for each tenant';
-COMMENT ON COLUMN tenant_schema_versions.schema_metadata IS 'Normalized JSON structure of database schema';
-COMMENT ON COLUMN tenant_schema_versions.version IS 'Incrementing version number for this tenant';
-COMMENT ON COLUMN tenant_schema_versions.is_active IS 'Only one version should be active at a time';
+COMMENT ON TABLE workspace_schema_versions IS 'Tracks schema uploads and changes over time for each workspace';
+COMMENT ON COLUMN workspace_schema_versions.schema_metadata IS 'Normalized JSON structure of database schema';
+COMMENT ON COLUMN workspace_schema_versions.version IS 'Incrementing version number for this workspace';
+COMMENT ON COLUMN workspace_schema_versions.is_active IS 'Only one version should be active at a time';
 
 
 -- 7. Grant permissions (adjust based on your user roles)
 GRANT SELECT, INSERT, UPDATE, DELETE ON agent_sessions TO platform_admin;
-GRANT SELECT, INSERT, UPDATE ON agent_sessions TO tenant_admin;
-GRANT SELECT, INSERT, UPDATE ON agent_sessions TO tenant_user;
+GRANT SELECT, INSERT, UPDATE ON agent_sessions TO workspace_admin;
+GRANT SELECT, INSERT, UPDATE ON agent_sessions TO workspace_user;
 
-GRANT SELECT, INSERT, UPDATE ON tenant_schema_versions TO platform_admin;
-GRANT SELECT, INSERT, UPDATE ON tenant_schema_versions TO tenant_admin;
-GRANT SELECT ON tenant_schema_versions TO tenant_user;
+GRANT SELECT, INSERT, UPDATE ON workspace_schema_versions TO platform_admin;
+GRANT SELECT, INSERT, UPDATE ON workspace_schema_versions TO workspace_admin;
+GRANT SELECT ON workspace_schema_versions TO workspace_user;

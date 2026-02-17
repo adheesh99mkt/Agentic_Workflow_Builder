@@ -3,15 +3,17 @@ Enhanced Report Agent Engine - Production Ready
 Generates SQL reports through AI-guided workflow with advanced features
 """
 
-from agents.base import AgentEngine, AgentContext, AgentWorkflow, AgentExecutionResult
-from adapters.base import DBReaderConfig, QueryResult
-from adapters.postgres import PostgresReader
-from adapters.mysql import MySQLReader
-from utils.db_helpers import get_decrypted_db_config
+from backend.agents.base import AgentEngine, AgentContext, AgentWorkflow, AgentExecutionResult
+from backend.adapters.base import DBReaderConfig, QueryResult
+from backend.adapters.postgres import PostgresReader
+from backend.adapters.mysql import MySQLReader
+from backend.utils.db_helpers import get_decrypted_db_config
+from backend.utils import get_decrypted_db_config
+from backend.config import settings
+from backend.agents.visualization_planner import get_visualization_planner
+from backend.services.developer.openai_client import get_openai_client
+from backend.services.studio.mcp_memory import mcp_memory_service
 from typing import Dict, Any, List, Optional
-from config import settings
-from agents.visualization_planner import get_visualization_planner
-from services.openai_client import get_openai_client
 import json
 import logging
 import time
@@ -122,6 +124,16 @@ class ReportAgentEngine(AgentEngine):
         )
         
         logger.info(f"Report agent created successfully with confidence: {intent.get('confidence')}")
+        
+        # Store agent creation in MCP for learning
+        try:
+            # Note: In actual implementation, you would pass the database session here
+            # For now, we'll use a placeholder for the database session
+            # The actual call would be: await mcp_memory_service.store_agent_creation_memory(...)
+            logger.debug("Agent creation would be stored in MCP for learning")
+        except Exception as e:
+            logger.error(f"Failed to store agent creation in MCP: {e}")
+        
         return workflow
     
     async def execute_agent(
@@ -159,6 +171,15 @@ class ReportAgentEngine(AgentEngine):
                         workflow.intent,
                         result
                     )
+                    
+                    # Store successful execution in MCP
+                    try:
+                        # Note: In actual implementation, you would pass the database session here
+                        # For now, we'll use a placeholder for the database session
+                        # The actual call would be: await mcp_memory_service.store_execution_memory(...)
+                        logger.debug(f"Successful execution would be stored in MCP for agent: {context.user_id}")
+                    except Exception as e:
+                        logger.error(f"Failed to store successful execution in MCP: {e}")
                     
                     # Return success
                     return AgentExecutionResult(
@@ -230,6 +251,15 @@ class ReportAgentEngine(AgentEngine):
 
                     logger.info(f"Retrying in {backoff_time} seconds...")
                     await self._async_sleep(backoff_time)
+        
+        # Store failed execution in MCP
+        try:
+            # Note: In actual implementation, you would pass the database session here
+            # For now, we'll use a placeholder for the database session
+            # The actual call would be: await mcp_memory_service.store_execution_memory(...)
+            logger.debug(f"Failed execution would be stored in MCP for agent: {context.user_id}")
+        except Exception as e:
+            logger.error(f"Failed to store failed execution in MCP: {e}")
         
         # All retries failed
         logger.error(f"Report agent execution failed after {retry_count} attempts")
@@ -866,3 +896,7 @@ Corrected SQL:
         """Async sleep for retry backoff"""
         import asyncio
         await asyncio.sleep(seconds)
+
+
+# Create an alias for ReportAgent to match the expected import
+ReportAgent = ReportAgentEngine

@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     keycloak_backend_client_id: str = Field(default="backend-client", env="KEYCLOAK_BACKEND_CLIENT_ID")
     keycloak_frontend_client_id: str = Field(default="frontend-client", env="KEYCLOAK_FRONTEND_CLIENT_ID")
     keycloak_client_secret: str = Field(..., env="KEYCLOAK_CLIENT_SECRET")
+
     
     # Keycloak Admin (For creating users)
     keycloak_admin_user: str = Field(default="admin", env="KEYCLOAK_ADMIN_USER")
@@ -73,10 +74,11 @@ class Settings(BaseSettings):
     client_origin_url: str = Field(default="http://localhost:5173", env="CLIENT_ORIGIN_URL")
     
     model_config = {
-        "env_file": "../.env",
-        "case_sensitive": False,
-        "extra": "ignore"  # Allow extra fields in .env
-    }
+    "env_file": ".env",
+    "case_sensitive": False,
+    "extra": "ignore"
+}
+
 
 
 # Global settings instance

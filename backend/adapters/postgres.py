@@ -6,14 +6,14 @@ Secure read-only query execution for PostgreSQL databases with caching support
 import asyncpg
 import time
 from typing import List, Dict, Any, Optional
-from adapters.base import (
+from backend.adapters.base import (
     DBReaderAdapter,
     DBReaderConfig,
     QueryResult,
     SecurityError,
     QueryError
 )
-from services.result_cache import result_cache_service
+from backend.services.shared.result_cache import result_cache_service
 import logging
 
 logger = logging.getLogger(__name__)
@@ -64,14 +64,14 @@ class PostgresReader(DBReaderAdapter):
         self,
         sql: str,
         limit: Optional[int] = None,
-        tenant_id: Optional[str] = None,
+        workspace_id: Optional[str] = None,
         db_config: Optional[Dict[str, Any]] = None
     ) -> QueryResult:
         """
         Execute SELECT query with security checks and caching
 
         Steps:
-        1. Check result cache (if tenant_id and db_config provided)
+        1. Check result cache (if workspace_id and db_config provided)
         2. Validate query safety (static checks)
         3. Run EXPLAIN to validate syntax
         4. Apply row limit
@@ -80,13 +80,13 @@ class PostgresReader(DBReaderAdapter):
         7. Return results
         """
         # Check cache first if caching is enabled
-        if tenant_id and db_config:
+        if workspace_id and db_config:
             try:
                 cached_result = await result_cache_service.get_cached_result(
-                    tenant_id, sql, db_config
+                    workspace_id, sql, db_config
                 )
                 if cached_result:
-                    logger.info(f"Returning cached result for query (tenant={tenant_id})")
+                    logger.info(f"Returning cached result for query (workspace={workspace_id})")
                     data = cached_result.get('data', [])
                     columns = list(data[0].keys()) if data else []
                     return QueryResult(
@@ -138,10 +138,10 @@ class PostgresReader(DBReaderAdapter):
                 )
 
                 # Store result in cache for future use
-                if tenant_id and db_config:
+                if workspace_id and db_config:
                     try:
                         await result_cache_service.store_result(
-                            tenant_id, sql, db_config, row_dicts
+                            workspace_id, sql, db_config, row_dicts
                         )
                     except Exception as e:
                         logger.warning(f"Failed to cache query result: {e}")

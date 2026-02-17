@@ -1,9 +1,9 @@
 """
-Helper utilities for database operations
+Helper utilities for database operations in the backend
 """
 
 from typing import Dict, Any
-from services.encryption import decrypt_credentials
+from backend.services.developer.encryption import decrypt_credentials
 import logging
 
 logger = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ def get_decrypted_db_config(db_config: Dict[str, Any]) -> Dict[str, Any]:
     Handles both encrypted and legacy unencrypted configs
     
     Args:
-        db_config: Database config from tenant record
+        db_config: Database config from workspace record
     
     Returns:
         Decrypted configuration dictionary

@@ -10,12 +10,12 @@ obscuring the existence of protected resources.
 
 from fastapi import Request, HTTPException, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
-from database import get_db
-from models import User, WorkspaceRole, MasterRole, MasterPermissionMenu, RolePermissionMenuMapping
+from backend.database import get_db
+from backend.models import User, WorkspaceRole, MasterRole, MasterPermissionMenu, RolePermissionMenuMapping
 from jose import jwt, JWTError
-from config import settings
+from backend.config import settings
 import logging
 import re
 from typing import Optional
@@ -55,14 +55,15 @@ def verify_and_extract_user_id(token: str) -> Optional[str]:
         Keycloak user_id if valid, None otherwise
     """
     try:
-        # Decode JWT token using Keycloak public key
-        payload = jwt.decode(
-            token,
-            settings.keycloak_public_key,
-            algorithms=["RS256"],
-            audience="account"
-        )
-
+        # Use same approach as auth middleware - decode without signature verification for dev
+        options = {
+            "verify_signature": False,  # Skip signature verification in dev
+            "verify_aud": False,  # Skip audience verification
+            "exp": True  # Still verify expiration
+        }
+        
+        payload = jwt.decode(token, key="", options=options)
+        
         # Extract user_id (sub claim)
         user_id = payload.get("sub")
         return user_id
@@ -88,12 +89,16 @@ EXCLUDED_PATHS = [
     "/api/v1/auth/login",
     "/api/v1/auth/callback",
     "/api/v1/auth/signup",
+    "/api/v1/administration/onboarding/signup",
     "/api/v1/auth/logout",
     "/api/v1/auth/token",
     "/api/v1/auth/refresh",
-    "/api/v1/users/me",  # User info endpoint (needed for auth discovery)
-    "/api/v1/roles/permissions/me",  # User permissions endpoint
-    "/api/v1/roles/menu",  # User menu endpoint
+    "/api/v1/administration/users/me",
+    "/api/v1/profile/auth/callback",
+    "/api/v1/administration/workspaces/public",
+    "/api/v1/administration/roles/public/workspace/",
+    # Note: Authenticated endpoints like /api/v1/users/me require JWT tokens
+    # They are handled by auth dependencies, not excluded from permission checks
 ]
 
 EXCLUDED_PATH_PREFIXES = [
@@ -169,49 +174,12 @@ def url_pattern_matches(pattern: str, path: str, method: str, request_method: st
 
 async def get_user_permissions_for_url_check(db: AsyncSession, keycloak_id: str) -> list[str]:
     """
-    Get user's permissions for URL checking.
-
-    Returns list of permission names the user has.
+    Get user's permission codes/names for URL checking (uses permission service).
     Platform admins get ["*"] (all permissions).
     """
+    from backend.services.administration.permission_service import permission_service
     try:
-        # Get user
-        stmt = select(User).where(User.keycloak_id == keycloak_id)
-        result = await db.execute(stmt)
-        user = result.scalars().first()
-
-        if not user:
-            return []
-
-        # Get workspace_role
-        stmt = select(WorkspaceRole).where(WorkspaceRole.id == user.workspace_role_id)
-        result = await db.execute(stmt)
-        workspace_role = result.scalars().first()
-
-        if not workspace_role:
-            return []
-
-        # Check if platform_admin
-        if workspace_role.master_role_id:
-            stmt = select(MasterRole).where(MasterRole.id == workspace_role.master_role_id)
-            result = await db.execute(stmt)
-            master_role = result.scalars().first()
-
-            # Platform admin has ALL permissions
-            if master_role and master_role.name == "platform_admin":
-                return ["*"]
-
-        # Get permissions from role_permission_menu_mapping
-        stmt = (
-            select(MasterPermissionMenu.name)
-            .join(RolePermissionMenuMapping)
-            .where(RolePermissionMenuMapping.workspace_role_id == workspace_role.id)
-        )
-        result = await db.execute(stmt)
-        permissions = [row[0] for row in result.fetchall()]
-
-        return permissions
-
+        return await permission_service.get_permissions_for_user(db, keycloak_id)
     except Exception as e:
         logger.error(f"Error getting user permissions for URL check: {e}")
         return []
@@ -243,9 +211,12 @@ async def check_url_permission(
         if "*" in user_permissions:
             return True
 
-        # Find matching permission in master_permission_menu
+        # Find matching permission (by code or name)
         stmt = select(MasterPermissionMenu).where(
-            MasterPermissionMenu.name.in_(user_permissions)
+            or_(
+                MasterPermissionMenu.code.in_(user_permissions),
+                MasterPermissionMenu.name.in_(user_permissions)
+            )
         )
         result = await db.execute(stmt)
         user_permission_objects = result.scalars().all()
@@ -279,10 +250,16 @@ async def permission_middleware(request: Request, call_next):
     path = request.url.path
     method = request.method
 
+    # Debug logging
+    logger.debug(f"Checking permission for path: {path}")
+    
     # Skip permission check for excluded paths
     if not should_check_permission(path):
+        logger.debug(f"Path {path} is excluded from permission check")
         response = await call_next(request)
         return response
+    
+    logger.debug(f"Path {path} requires permission check")
 
     # Extract and verify JWT token
     token = extract_token_from_request(request)

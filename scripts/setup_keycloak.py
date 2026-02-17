@@ -136,10 +136,9 @@ def setup_keycloak():
     client_id = keycloak_admin.get_client_id(BACKEND_CLIENT_ID)
     
     client_roles = [
-        "tenant_admin",
-        "tenant_user",
-        "tenant_analyst",
-        "tenant_viewer"
+        "consumer_admin",
+        "workspace_admin",
+        "workspace_user"
     ]
     
     for role_name in client_roles:
@@ -148,7 +147,7 @@ def setup_keycloak():
                 client_role_id=client_id,
                 payload={
                     "name": role_name,
-                    "description": f"Tenant {role_name.split('_')[1]} role"
+                    "description": f"{role_name.replace('_', ' ').title()} role for backend access"
                 },
                 skip_exists=True
             )
@@ -156,19 +155,19 @@ def setup_keycloak():
         except KeycloakError as e:
             print(f"⚠️  Role '{role_name}' might already exist: {e}")
     
-    # 6. Create Protocol Mapper for tenant_id
-    print(f"\n🗺️  Creating protocol mapper for tenant_id")
+    # 6. Create Protocol Mapper for workspace_id
+    print(f"\n🗺️  Creating protocol mapper for workspace_id")
     try:
         keycloak_admin.add_mapper_to_client(
             client_id=client_id,
             payload={
-                "name": "tenant-id-mapper",
+                "name": "workspace-id-mapper",
                 "protocol": "openid-connect",
                 "protocolMapper": "oidc-usermodel-attribute-mapper",
                 "consentRequired": False,
                 "config": {
-                    "user.attribute": "tenant_id",
-                    "claim.name": "tenant_id",
+                    "user.attribute": "workspace_id",
+                    "claim.name": "workspace_id",
                     "jsonType.label": "String",
                     "id.token.claim": "true",
                     "access.token.claim": "true",
@@ -182,8 +181,8 @@ def setup_keycloak():
     
     print(f"\n✅ Keycloak setup complete!")
     print(f"\n📝 Next steps:")
-    print(f"1. Create tenant groups: tenant_<slug>")
-    print(f"2. Set group attributes: tenant_id, tenant_status")
+    print(f"1. Create workspace groups: workspace_<slug>")
+    print(f"2. Set group attributes: workspace_id, workspace_status")
     print(f"3. Create users and assign to groups")
     print(f"4. Assign roles to users")
 

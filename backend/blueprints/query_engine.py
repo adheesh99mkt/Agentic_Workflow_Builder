@@ -8,7 +8,7 @@ The engine knows HOW to write SQL, but the blueprint knows WHAT to analyze.
 """
 
 from typing import Dict, Any, List, Optional
-from blueprints.models import (
+from backend.blueprints.models import (
     MappedBlueprint,
     ReportBlueprint,
     AnalysisBlueprint,

@@ -16,17 +16,17 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-from database import get_db, set_tenant_context
-from models import AgentExecution, Agent, Tenant, ExecutionStatus
-from agents.base import agent_registry
-from services.job_queue import job_queue
-from services.usage_tracker import usage_tracker
-from services.webhook_dispatcher import webhook_dispatcher
+from backend.database import get_db, set_workspace_context
+from backend.models import AgentExecution, Agent, Workspace, ExecutionStatus
+from backend.agents.base import agent_registry
+from backend.services.job_queue import job_queue
+from backend.services.usage_tracker import usage_tracker
+from backend.services.webhook_dispatcher import webhook_dispatcher
 
 logger = logging.getLogger(__name__)
 
 
-class ExecutionWorker:
+class ExecutionWorkerService:
     """
     Worker for executing agents asynchronously.
     """
@@ -35,7 +35,7 @@ class ExecutionWorker:
         self,
         execution_id: str,
         agent_id: str,
-        tenant_id: str,
+        workspace_id: str,
         user_id: str,
         input_data: Dict[str, Any]
     ) -> Dict[str, Any]:
@@ -45,7 +45,7 @@ class ExecutionWorker:
         Args:
             execution_id: Execution record ID
             agent_id: Agent ID
-            tenant_id: Tenant ID
+            workspace_id: Workspace ID
             user_id: User ID
             input_data: Input parameters
 
@@ -54,8 +54,8 @@ class ExecutionWorker:
         """
         async with get_db() as db:
             try:
-                # Set tenant context for RLS
-                await set_tenant_context(db, tenant_id)
+                # Set workspace context for RLS
+                await set_workspace_context(db, workspace_id)
 
                 # Update execution status to running
                 await self._update_execution_status(
@@ -65,7 +65,7 @@ class ExecutionWorker:
                 # Dispatch webhook: execution.started
                 await webhook_dispatcher.dispatch_event(
                     db,
-                    tenant_id,
+                    workspace_id,
                     "execution.started",
                     {
                         "execution_id": execution_id,
@@ -86,14 +86,14 @@ class ExecutionWorker:
                 if not agent.workflow_definition:
                     raise Exception(f"Agent {agent_id} has no workflow definition")
 
-                # Get tenant
-                tenant_result = await db.execute(
-                    select(Tenant).where(Tenant.id == uuid_module.UUID(tenant_id))
+                # Get workspace
+                workspace_result = await db.execute(
+                    select(Workspace).where(Workspace.id == uuid_module.UUID(workspace_id))
                 )
-                tenant = tenant_result.scalar_one_or_none()
+                workspace = workspace_result.scalar_one_or_none()
 
-                if not tenant:
-                    raise Exception(f"Tenant {tenant_id} not found")
+                if not workspace:
+                    raise Exception(f"Workspace {workspace_id} not found")
 
                 # Execute agent workflow
                 start_time = datetime.utcnow()
@@ -105,8 +105,8 @@ class ExecutionWorker:
                 result = await engine.execute_workflow(
                     workflow=agent.workflow_definition,
                     input_data=input_data,
-                    db_config=tenant.db_config,
-                    tenant_id=tenant_id
+                    db_config=workspace.db_config,
+                    workspace_id=workspace_id
                 )
 
                 end_time = datetime.utcnow()
@@ -132,19 +132,19 @@ class ExecutionWorker:
                     # Record usage metrics
                     await usage_tracker.record_usage(
                         db,
-                        tenant_id,
+                        workspace_id,
                         "llm_tokens",
                         result["tokens_used"]
                     )
 
                 # Record execution metric
                 await usage_tracker.record_usage(
-                    db, tenant_id, "executions", 1
+                    db, workspace_id, "executions", 1
                 )
 
                 # Record query time metric
                 await usage_tracker.record_usage(
-                    db, tenant_id, "query_time_ms", duration_ms
+                    db, workspace_id, "query_time_ms", duration_ms
                 )
 
                 await db.commit()
@@ -158,7 +158,7 @@ class ExecutionWorker:
                 # Dispatch webhook: execution.completed
                 await webhook_dispatcher.dispatch_event(
                     db,
-                    tenant_id,
+                    workspace_id,
                     "execution.completed",
                     {
                         "execution_id": execution_id,
@@ -186,7 +186,7 @@ class ExecutionWorker:
                     # Dispatch webhook: execution.failed
                     await webhook_dispatcher.dispatch_event(
                         db,
-                        tenant_id,
+                        workspace_id,
                         "execution.failed",
                         {
                             "execution_id": execution_id,
@@ -251,7 +251,7 @@ class ExecutionWorker:
         self,
         execution_id: str,
         agent_id: str,
-        tenant_id: str,
+        workspace_id: str,
         user_id: str,
         input_data: Dict[str, Any]
     ) -> str:
@@ -261,7 +261,7 @@ class ExecutionWorker:
         Args:
             execution_id: Execution record ID
             agent_id: Agent ID
-            tenant_id: Tenant ID
+            workspace_id: Workspace ID
             user_id: User ID
             input_data: Input parameters
 
@@ -273,7 +273,7 @@ class ExecutionWorker:
             task_kwargs={
                 "execution_id": execution_id,
                 "agent_id": agent_id,
-                "tenant_id": tenant_id,
+                "workspace_id": workspace_id,
                 "user_id": user_id,
                 "input_data": input_data
             },
@@ -314,4 +314,4 @@ class ExecutionWorker:
 
 
 # Global instance
-execution_worker = ExecutionWorker()
+execution_worker_service = ExecutionWorkerService()

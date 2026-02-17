@@ -28,7 +28,7 @@ export function Callback() {
 
             try {
                 // Send code to backend for token exchange (Relative path for Proxy)
-                const response = await fetch('/api/v1/auth/callback', {
+                const response = await fetch('/api/v1/profile/auth/callback', {
                     method: 'POST',
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
@@ -69,7 +69,7 @@ export function Callback() {
     }, [location, navigate, init]);
 
     return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="min-h-screen h-[100dvh] bg-slate-50 flex items-center justify-center px-4">
             <div className="text-center space-y-4">
                 <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto" />
                 <h2 className="text-xl font-semibold text-slate-800">Authenticating...</h2>

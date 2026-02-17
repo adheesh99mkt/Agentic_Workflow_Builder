@@ -8,6 +8,7 @@ from typing import Dict, List, Any, Optional, Union, Tuple
 import logging
 import math
 from datetime import datetime
+from backend.services.studio.mcp_memory import mcp_memory_service
 
 logger = logging.getLogger(__name__)
 
@@ -461,7 +462,26 @@ class VisualizationPlannerAgent:
                 seen.add(s['type'])
                 unique.append(s)
         return unique
-
+    
+    async def store_visualization_pattern(
+        self,
+        agent_id: str,
+        workspace_id: str,
+        agent_type: str,
+        data_structure: Dict[str, Any],
+        recommended_chart: str,
+        success_metric: float = 1.0,
+        metadata: Dict[str, Any] = None
+    ):
+        """
+        Store visualization pattern for learning from successful recommendations.
+        
+        Note: This method is called from the API layer since it needs database access.
+        """
+        # This is a placeholder - the actual storage happens in the API layer
+        # where we have access to the database session
+        logger.debug(f"Visualization pattern would be stored in MCP for agent {agent_id}")
+        
 # Singleton
 _planner = None
 

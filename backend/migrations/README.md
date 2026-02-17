@@ -32,7 +32,7 @@ alembic upgrade head
 
 ### 001_add_mcp_and_b2b_features.sql
 **Changes:**
-- Adds `mcp_config` column to `tenants` table
+- Adds `mcp_config` column to `workspaces` table
 - Adds `mcp_memory_id` column to `agents` table
 - Adds `usage_count` and `last_used_at` columns to `schema_relationships` table
 - Creates `webhooks` table for event-driven integrations
@@ -51,7 +51,7 @@ DROP TABLE IF EXISTS webhooks;
 ALTER TABLE schema_relationships DROP COLUMN IF EXISTS last_used_at;
 ALTER TABLE schema_relationships DROP COLUMN IF EXISTS usage_count;
 ALTER TABLE agents DROP COLUMN IF EXISTS mcp_memory_id;
-ALTER TABLE tenants DROP COLUMN IF EXISTS mcp_config;
+ALTER TABLE workspaces DROP COLUMN IF EXISTS mcp_config;
 ```
 
 ## Best Practices
@@ -68,7 +68,7 @@ After running a migration, verify the changes:
 
 ```sql
 -- Check new columns exist
-\d+ tenants
+\d+ workspaces
 \d+ agents
 \d+ schema_relationships
 
@@ -78,7 +78,7 @@ After running a migration, verify the changes:
 \dt feature_flags
 
 -- Check indexes
-\di ix_webhooks_tenant
-\di ix_usage_metrics_tenant_period
-\di ix_feature_flags_tenant_key
+\di ix_webhooks_workspace
+\di ix_usage_metrics_workspace_period
+\di ix_feature_flags_workspace_key
 ```

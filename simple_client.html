@@ -50,8 +50,8 @@
                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500 transition-colors">
                 </div>
                 <div>
-                    <label class="block text-xs uppercase text-slate-500 font-bold mb-1">Tenant ID</label>
-                    <input type="text" id="tenant-id" value="tenant-123"
+                    <label class="block text-xs uppercase text-slate-500 font-bold mb-1">Workspace ID</label>
+                    <input type="text" id="workspace-id" value="workspace-123"
                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500 transition-colors">
                 </div>
             </div>
@@ -154,11 +154,11 @@
     <script>
         const API_URL = 'http://localhost:8000/api/v1';
         let token = 'user-123';
-        let tenant = 'tenant-123';
+        let workspace = 'workspace-123';
 
         function saveAuth() {
             token = document.getElementById('auth-token').value;
-            tenant = document.getElementById('tenant-id').value;
+            workspace = document.getElementById('workspace-id').value;
             const status = document.getElementById('auth-status');
             status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Connected';
             status.className = "text-sm font-medium text-emerald-500 flex items-center gap-2";
@@ -171,7 +171,7 @@
         async function api(endpoint, method = 'GET', body = null) {
             const headers = {
                 'Authorization': `Bearer ${token}`,
-                'X-Tenant-ID': tenant,
+                'X-Workspace-ID': workspace,
                 'Content-Type': 'application/json'
             };
 

@@ -66,8 +66,8 @@ async def migrate():
         print("  - System roles: master_role_id + custom_role_name = NULL")
         print("  - Custom roles: master_role_id (base) + custom_role_name (name)")
         print("\nCustom Role Creation Rules:")
-        print("  - Tenant Admin: Can choose base = tenant_admin OR tenant_user")
-        print("  - Consumer Admin: Can choose base = consumer_admin, tenant_admin, OR tenant_user")
+        print("  - Workspace Admin: Can choose base = workspace_admin OR workspace_user")
+        print("  - Consumer Admin: Can choose base = consumer_admin, workspace_admin, OR workspace_user")
         print("  - Platform Admin: Can choose base = any of 4 roles")
         print("=" * 80)
 

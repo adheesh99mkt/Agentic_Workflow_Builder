@@ -14,9 +14,9 @@ from typing import Callable, Optional
 from fastapi import Request, HTTPException, status
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from database import get_db
-from services.policy_engine import policy_engine, PolicyResult
-from models import User, Tenant
+from backend.database import get_db
+from backend.services.shared.policy_engine import policy_engine_service, PolicyResult
+from backend.models import User, Workspace
 
 logger = logging.getLogger(__name__)
 
@@ -63,11 +63,11 @@ class PolicyEnforcerMiddleware(BaseHTTPMiddleware):
         if request.method == "GET":
             return await call_next(request)
 
-        # Get tenant from request context (if available)
-        tenant_id = await self._get_tenant_id(request)
+        # Get workspace from request context (if available)
+        workspace_id = await self._get_workspace_id(request)
 
-        if not tenant_id:
-            # No tenant context, skip policy enforcement
+        if not workspace_id:
+            # No workspace context, skip policy enforcement
             return await call_next(request)
 
         # Determine resource from path
@@ -84,12 +84,12 @@ class PolicyEnforcerMiddleware(BaseHTTPMiddleware):
         async for db in get_db():
             try:
                 policy_result = await policy_engine.check(
-                    db, tenant_id, resource, context
+                    db, workspace_id, resource, context
                 )
 
                 if not policy_result.allowed:
                     logger.warning(
-                        f"Policy violation: tenant={tenant_id}, "
+                        f"Policy violation: workspace={workspace_id}, "
                         f"resource={resource}, reason={policy_result.reason}"
                     )
 
@@ -139,32 +139,32 @@ class PolicyEnforcerMiddleware(BaseHTTPMiddleware):
                 return resource
         return None
 
-    async def _get_tenant_id(self, request: Request) -> Optional[str]:
+    async def _get_workspace_id(self, request: Request) -> Optional[str]:
         """
-        Extract tenant ID from request context.
+        Extract workspace ID from request context.
 
         Args:
             request: FastAPI request
 
         Returns:
-            Tenant ID or None
+            Workspace ID or None
         """
         try:
-            # Tenant ID should be set by tenant middleware
+            # Workspace ID should be set by workspace middleware
             # Check request state
-            if hasattr(request.state, "tenant_id"):
-                return str(request.state.tenant_id)
+            if hasattr(request.state, "workspace_id"):
+                return str(request.state.workspace_id)
 
             # Fallback: extract from user context
             if hasattr(request.state, "user"):
                 user = request.state.user
-                if hasattr(user, "tenant_id"):
-                    return str(user.tenant_id)
+                if hasattr(user, "workspace_id"):
+                    return str(user.workspace_id)
 
             return None
 
         except Exception as e:
-            logger.debug(f"Failed to extract tenant ID: {e}")
+            logger.debug(f"Failed to extract workspace ID: {e}")
             return None
 
     async def _build_context(self, request: Request) -> dict:

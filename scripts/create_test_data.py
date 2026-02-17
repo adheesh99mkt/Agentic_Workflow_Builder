@@ -1,6 +1,6 @@
 """
 Create Test Data for AI Platform
-Creates a test tenant database with sample data (5+ rows per table)
+Creates a test workspace database with sample data (5+ rows per table)
 """
 
 import psycopg2
@@ -14,15 +14,15 @@ DB_PORT = 5432
 DB_ADMIN_USER = "platform_admin"
 DB_ADMIN_PASSWORD = "changeme123"
 
-# Test tenant database settings
-TENANT_DB_NAME = "demo_tenant_db"
-TENANT_DB_USER = "demo_user"
-TENANT_DB_PASSWORD = "demo_password"
+# Test workspace database settings
+WORKSPACE_DB_NAME = "demo_workspace_db"
+WORKSPACE_DB_USER = "demo_user"
+WORKSPACE_DB_PASSWORD = "demo_password"
 
 
-def create_tenant_database():
-    """Create a new database for the test tenant"""
-    print("🗄️  Creating tenant database...")
+def create_workspace_database():
+    """Create a new database for the test workspace"""
+    print("🗄️  Creating workspace database...")
     
     # Connect to PostgreSQL as admin
     conn = psycopg2.connect(
@@ -36,17 +36,17 @@ def create_tenant_database():
     cursor = conn.cursor()
     
     # Drop database if exists
-    cursor.execute(f"DROP DATABASE IF EXISTS {TENANT_DB_NAME}")
+    cursor.execute(f"DROP DATABASE IF EXISTS {WORKSPACE_DB_NAME}")
     
     # Create database
-    cursor.execute(f"CREATE DATABASE {TENANT_DB_NAME}")
-    print(f"✅ Database '{TENANT_DB_NAME}' created")
+    cursor.execute(f"CREATE DATABASE {WORKSPACE_DB_NAME}")
+    print(f"✅ Database '{WORKSPACE_DB_NAME}' created")
     
     # Create user
-    cursor.execute(f"DROP USER IF EXISTS {TENANT_DB_USER}")
-    cursor.execute(f"CREATE USER {TENANT_DB_USER} WITH PASSWORD '{TENANT_DB_PASSWORD}'")
-    cursor.execute(f"GRANT CONNECT ON DATABASE {TENANT_DB_NAME} TO {TENANT_DB_USER}")
-    print(f"✅ User '{TENANT_DB_USER}' created")
+    cursor.execute(f"DROP USER IF EXISTS {WORKSPACE_DB_USER}")
+    cursor.execute(f"CREATE USER {WORKSPACE_DB_USER} WITH PASSWORD '{WORKSPACE_DB_PASSWORD}'")
+    cursor.execute(f"GRANT CONNECT ON DATABASE {WORKSPACE_DB_NAME} TO {WORKSPACE_DB_USER}")
+    print(f"✅ User '{WORKSPACE_DB_USER}' created")
     
     cursor.close()
     conn.close()
@@ -56,13 +56,13 @@ def create_schema_and_data():
     """Create tables and insert sample data"""
     print("\n📊 Creating schema and inserting data...")
     
-    # Connect to tenant database
+    # Connect to workspace database
     conn = psycopg2.connect(
         host=DB_HOST,
         port=DB_PORT,
         user=DB_ADMIN_USER,
         password=DB_ADMIN_PASSWORD,
-        database=TENANT_DB_NAME
+        database=WORKSPACE_DB_NAME
     )
     cursor = conn.cursor()
     
@@ -189,8 +189,8 @@ def create_schema_and_data():
     
     # Grant permissions to demo user
     print("\n🔐 Granting permissions to demo user...")
-    cursor.execute(f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {TENANT_DB_USER}")
-    cursor.execute(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {TENANT_DB_USER}")
+    cursor.execute(f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {WORKSPACE_DB_USER}")
+    cursor.execute(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {WORKSPACE_DB_USER}")
     
     # Commit changes
     conn.commit()
@@ -209,9 +209,9 @@ def display_summary():
     conn = psycopg2.connect(
         host=DB_HOST,
         port=DB_PORT,
-        user=TENANT_DB_USER,
-        password=TENANT_DB_PASSWORD,
-        database=TENANT_DB_NAME
+        user=WORKSPACE_DB_USER,
+        password=WORKSPACE_DB_PASSWORD,
+        database=WORKSPACE_DB_NAME
     )
     cursor = conn.cursor()
     
@@ -257,15 +257,15 @@ def display_summary():
     print(f"\n📝 Connection Details:")
     print(f"   Host: {DB_HOST}")
     print(f"   Port: {DB_PORT}")
-    print(f"   Database: {TENANT_DB_NAME}")
-    print(f"   Username: {TENANT_DB_USER}")
-    print(f"   Password: {TENANT_DB_PASSWORD}")
+    print(f"   Database: {WORKSPACE_DB_NAME}")
+    print(f"   Username: {WORKSPACE_DB_USER}")
+    print(f"   Password: {WORKSPACE_DB_PASSWORD}")
 
 
 if __name__ == "__main__":
     try:
         print("🚀 Starting test data creation...\n")
-        create_tenant_database()
+        create_workspace_database()
         create_schema_and_data()
         display_summary()
         print("\n🎉 Done! Next: Run setup_keycloak.py, then test_api.py")

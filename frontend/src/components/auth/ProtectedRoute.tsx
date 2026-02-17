@@ -1,7 +1,20 @@
 import { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../lib/auth';
+import { useUserMenu } from '../../hooks/useAuth';
 import Unauthorized from '../../pages/Unauthorized';
+
+interface MenuItem {
+    id: string;
+    name: string;
+    display_name: string;
+    route: string;
+    icon?: string;
+    parent_id?: string;
+    display_order: number;
+    children?: MenuItem[];
+    category?: string;
+}
 
 interface ProtectedRouteProps {
     children: ReactNode;
@@ -9,10 +22,11 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
     const { user, isAuthenticated, isLoading } = useAuthStore();
+    const { data: menuItems = [], isLoading: menuLoading } = useUserMenu();
     const location = useLocation();
 
     // Show loading state while checking authentication
-    if (isLoading) {
+    if (isLoading || menuLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center">
                 <div className="text-center">
@@ -30,29 +44,44 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
     // Check if user has permission to access this route
     const currentPath = location.pathname;
-    const menuItems = user.menuItems || [];
 
     // Helper function to check if path matches any menu item
     const hasPermission = () => {
         // Always allow root/dashboard access
-        if (currentPath === '/' || currentPath === '/dashboard') {
+        if (currentPath === '/' || currentPath === '/dashboard' || currentPath === '/home/dashboard') {
             return true;
         }
 
-        // Check if current path matches any menu item's url_pattern
-        return menuItems.some(item => {
-            const pattern = item.url_pattern.replace('/*', ''); // Remove wildcard
+        // Check if current path matches any menu item's route
+        // Flatten menu items to check against both direct items and nested items
+        const allMenuItems: MenuItem[] = [];
+        
+        menuItems.forEach((category: MenuItem) => {
+            if (category.children) {
+                allMenuItems.push(...category.children);
+            }
+        });
 
+        return allMenuItems.some((item: MenuItem) => {
+            // Use the route attribute for permission checking - this is the primary navigation path
+            const route = item.route;
+            if (!route) return false;
+            
             // Exact match
-            if (currentPath === pattern) {
+            if (currentPath === route) {
                 return true;
             }
-
-            // Prefix match (e.g., /agents/* matches /agents/123)
-            if (currentPath.startsWith(pattern + '/')) {
+            
+            // Prefix match for dynamic routes (e.g., /agents/* matches /agents/create)
+            if (currentPath.startsWith(route + '/') && route !== '/') {
                 return true;
             }
-
+            
+            // Special case for root path matching dashboard
+            if (route === '/' && (currentPath === '/' || currentPath === '/dashboard' || currentPath === '/home/dashboard')) {
+                return true;
+            }
+            
             return false;
         });
     };

@@ -4,6 +4,9 @@ import { cn } from '../lib/utils';
 import ReactMarkdown from 'react-markdown';
 import { useCreateAgent } from '../hooks/useAgents';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Input } from '../components/ui/input';
+import { Select } from '../components/ui/select';
+import { Button } from '../components/ui/button';
 
 import { useCloneTemplate } from '../hooks/useTemplates';
 import { useSession, useSendMessage, useConfirmAgent } from '../hooks/useSessions';
@@ -56,7 +59,6 @@ export function CreateAgent() {
             await sendMessage.mutateAsync({ sessionId, message: currentMessage });
         } else {
             // Legacy / Manual Create
-            const currentInput = input;
             setInput('');
             // Optional: simulate or just store locally until "Create"
         }
@@ -108,10 +110,10 @@ export function CreateAgent() {
     }
 
     return (
-        <div className="flex h-full bg-background overflow-hidden">
+        <div className="flex h-full flex-col lg:flex-row bg-background overflow-hidden">
             {/* Left Column: Chat & Logic */}
-            <div className="flex-1 flex flex-col h-full border-r border-border min-w-[500px]">
-                <div className="h-16 border-b border-border flex items-center justify-between px-6 bg-card/50 backdrop-blur-md">
+            <div className="flex-1 min-w-0 flex flex-col h-full border-b lg:border-b-0 lg:border-r border-border">
+                <div className="h-auto min-h-16 border-b border-border flex items-center justify-between gap-2 flex-wrap px-3 sm:px-4 lg:px-6 py-2 bg-card/50 backdrop-blur-md">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-primary/10 rounded-lg">
                             <Bot className="w-5 h-5 text-primary" />
@@ -124,11 +126,11 @@ export function CreateAgent() {
                         </div>
                     </div>
                     {sessionId && (
-                        <button
+                        <Button
                             onClick={handleConfirm}
                             disabled={confirmAgent.isPending || isConfirmed}
                             className={cn(
-                                "text-xs font-bold py-2 px-4 rounded-xl transition-all flex items-center gap-2",
+                                "text-xs font-bold h-11 px-4 rounded-xl transition-all inline-flex items-center gap-2 whitespace-nowrap",
                                 isConfirmed
                                     ? "bg-green-500 text-white"
                                     : "bg-primary text-primary-foreground hover:opacity-90"
@@ -137,31 +139,32 @@ export function CreateAgent() {
                             {confirmAgent.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> :
                                 isConfirmed ? <CheckCircle2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                             {isConfirmed ? "Agent Activated!" : "Finalize & Activate"}
-                        </button>
+                        </Button>
                     )}
                 </div>
 
                 {/* Messages Area */}
-                <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6">
+                <div ref={scrollRef} className="custom-scroll flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 space-y-6">
                     {!sessionId ? (
-                        <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 mb-4">
+                        <div className="bg-primary/5 border border-primary/10 rounded-2xl p-4 sm:p-6 mb-4">
                             <Sparkles className="w-8 h-8 text-primary mb-4" />
                             <h3 className="text-lg font-bold mb-2">Create from scratch</h3>
                             <p className="text-sm text-muted-foreground mb-6">Describe what you want this AI to do. For better results, start with a template from the gallery.</p>
-                            <input
-                                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm mb-4 outline-none focus:ring-2 focus:ring-primary/20"
+                            <Input
+                                className="mb-4"
                                 placeholder="Agent Name (e.g. Q4 Sales Auditor)"
                                 value={agentName}
-                                onChange={e => setAgentName(e.target.value)}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAgentName(e.target.value)}
                             />
-                            <select
+                            <Select
                                 value={engineType}
-                                onChange={(e) => setEngineType(e.target.value)}
-                                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm mb-4 outline-none focus:ring-2 focus:ring-primary/20"
-                            >
-                                <option value="analysis">Analysis Engine (Insights & Anomaly Detection)</option>
-                                <option value="report">Report Engine (SQL & Data Tables)</option>
-                            </select>
+                                onChange={(value: string) => setEngineType(value)}
+                                options={[
+                                    { value: 'analysis', label: 'Analysis Engine (Insights & Anomaly Detection)' },
+                                    { value: 'report', label: 'Report Engine (SQL & Data Tables)' }
+                                ]}
+                                className="mb-4"
+                            />
                         </div>
                     ) : (
                         <>
@@ -174,7 +177,7 @@ export function CreateAgent() {
                                         {msg.role === 'assistant' ? <Bot className="w-5 h-5" /> : <User className="w-5 h-5" />}
                                     </div>
                                     <div className={cn(
-                                        "max-w-[85%] rounded-2xl p-4 text-sm leading-relaxed",
+                                        "min-w-0 max-w-[90%] sm:max-w-[85%] rounded-2xl p-4 text-sm leading-relaxed",
                                         msg.role === 'assistant'
                                             ? "bg-card border border-border shadow-sm text-foreground"
                                             : "bg-primary text-primary-foreground font-medium"
@@ -198,38 +201,38 @@ export function CreateAgent() {
                 </div>
 
                 {/* Input Area */}
-                <div className="p-6 border-t border-border bg-card/30 backdrop-blur-sm">
+                <div className="p-3 sm:p-4 lg:p-6 border-t border-border bg-card/30 backdrop-blur-sm">
                     <div className="relative group">
-                        <input
-                            className="w-full bg-background border border-border pl-4 pr-14 py-4 rounded-2xl text-sm shadow-sm transition-all focus:ring-2 focus:ring-primary/20 outline-none group-hover:border-primary/30"
+                        <Input
+                            className="pl-4 pr-14 py-4"
                             placeholder={sessionId ? "Suggest changes (e.g. 'Add a column for profit margin')..." : "Enter requirements to begin..."}
                             value={input}
-                            onChange={e => setInput(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && (sessionId ? handleSend() : handleManualCreate())}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setInput(e.target.value)}
+                            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && (sessionId ? handleSend() : handleManualCreate())}
                         />
-                        <button
+                        <Button
                             onClick={sessionId ? handleSend : handleManualCreate}
                             disabled={sendMessage.isPending || (sessionId ? !input : !agentName)}
                             className="absolute right-2 top-2 bottom-2 aspect-square bg-primary text-primary-foreground rounded-xl flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all active:scale-95"
                         >
                             <Send className="w-5 h-5" />
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>
 
             {/* Right Column: Preview / Visualization */}
-            <div className="w-[450px] bg-secondary/5 flex flex-col h-full border-l border-border relative overflow-hidden">
-                <div className="p-6 border-b border-border bg-background/50 backdrop-blur-sm">
+            <div className="w-full lg:w-[450px] bg-secondary/5 flex flex-col h-[45vh] min-h-[280px] lg:h-full border-t lg:border-t-0 lg:border-l border-border relative overflow-hidden">
+                <div className="p-4 sm:p-6 border-b border-border bg-background/50 backdrop-blur-sm">
                     <h3 className="font-bold flex items-center gap-2">
                         <Layers className="w-4 h-4 text-primary" />
                         Live Blueprint
                     </h3>
                 </div>
 
-                <div className="flex-1 overflow-auto p-6 space-y-6">
+                <div className="custom-scroll flex-1 overflow-auto p-4 sm:p-6 space-y-6">
                     {/* Logic for preview when workflow updates */}
-                    <div className="bg-card border border-border rounded-2xl p-6 shadow-sm overflow-hidden">
+                    <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 shadow-sm overflow-hidden">
                         <div className="flex items-center gap-2 mb-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">
                             <ChevronRight className="w-3 h-3" /> Step-by-Step Execution
                         </div>
@@ -256,7 +259,7 @@ export function CreateAgent() {
                         </div>
                     </div>
 
-                    <div className="bg-card border border-border rounded-2xl p-6 shadow-sm text-center">
+                    <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 shadow-sm text-center">
                         <h4 className="text-sm font-bold mb-2">Schema Affinity</h4>
                         <div className="h-2 w-full bg-secondary rounded-full overflow-hidden mb-2">
                             <div className="h-full bg-primary w-2/3 transition-all duration-1000" />
@@ -265,7 +268,7 @@ export function CreateAgent() {
                     </div>
                 </div>
 
-                <div className="p-8 text-center text-muted-foreground/40 mt-auto">
+                <div className="p-4 sm:p-8 text-center text-muted-foreground/40 mt-auto">
                     <Bot className="w-24 h-24 mx-auto mb-4 opacity-10" />
                     <p className="text-xs uppercase tracking-[0.2em] font-black">AI Labor Platform</p>
                 </div>

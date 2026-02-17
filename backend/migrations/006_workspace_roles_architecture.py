@@ -31,8 +31,8 @@ from config import settings
 SYSTEM_ROLE_IDS = {
     'platform_admin': '00000000-0000-0000-0000-000000000001',
     'consumer_admin': '00000000-0000-0000-0000-000000000002',
-    'tenant_admin': '00000000-0000-0000-0000-000000000003',
-    'tenant_user': '00000000-0000-0000-0000-000000000004'
+    'workspace_admin': '00000000-0000-0000-0000-000000000003',
+    'workspace_user': '00000000-0000-0000-0000-000000000004'
 }
 
 
@@ -64,9 +64,9 @@ async def migrate():
         """)
         print(f"  [OK] Deleted custom roles from master_roles")
 
-        # Update system roles to remove tenant_id (they're truly global now)
+        # Update system roles to remove workspace_id (they're truly global now)
         await conn.execute("""
-            UPDATE master_roles SET tenant_id = NULL WHERE is_system_role = TRUE;
+            UPDATE master_roles SET workspace_id = NULL WHERE is_system_role = TRUE;
         """)
         print(f"  [OK] master_roles now contains only 4 system roles")
 
@@ -76,7 +76,7 @@ async def migrate():
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS workspace_roles (
                 id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
                 master_role_id UUID REFERENCES master_roles(id) ON DELETE RESTRICT,
 
                 -- For custom roles (when master_role_id is NULL)
@@ -95,17 +95,17 @@ async def migrate():
                     (master_role_id IS NULL AND custom_role_name IS NOT NULL)
                 ),
 
-                -- Unique constraint: one workspace_role per tenant per master_role
-                UNIQUE(tenant_id, master_role_id),
+                -- Unique constraint: one workspace_role per workspace per master_role
+                UNIQUE(workspace_id, master_role_id),
 
-                -- Unique constraint: one custom role name per tenant
-                UNIQUE(tenant_id, custom_role_name)
+                -- Unique constraint: one custom role name per workspace
+                UNIQUE(workspace_id, custom_role_name)
             );
         """)
         print("  [OK] Created workspace_roles table")
 
         # Create indexes
-        await conn.execute("CREATE INDEX IF NOT EXISTS idx_workspace_roles_tenant ON workspace_roles(tenant_id);")
+        await conn.execute("CREATE INDEX IF NOT EXISTS idx_workspace_roles_workspace ON workspace_roles(workspace_id);")
         await conn.execute("CREATE INDEX IF NOT EXISTS idx_workspace_roles_master ON workspace_roles(master_role_id);")
         print("  [OK] Created indexes on workspace_roles")
 
@@ -140,30 +140,30 @@ async def migrate():
         # Add new foreign key constraint referencing workspace_roles (will be added after workspace_roles are populated)
         # Note: FK constraint added in STEP 5.5
 
-        # ===== STEP 4: Populate workspace_roles for existing tenants =====
-        print("\n[STEP 4/8] Populating workspace_roles for existing tenants...")
+        # ===== STEP 4: Populate workspace_roles for existing workspaces =====
+        print("\n[STEP 4/8] Populating workspace_roles for existing workspaces...")
 
-        # Get all tenants
-        tenants = await conn.fetch("SELECT id FROM tenants;")
-        print(f"  Found {len(tenants)} tenants")
+        # Get all workspaces
+        workspaces = await conn.fetch("SELECT id FROM workspaces;")
+        print(f"  Found {len(workspaces)} workspaces")
 
-        workspace_role_map = {}  # Maps (tenant_id, master_role_id) -> workspace_role_id
+        workspace_role_map = {}  # Maps (workspace_id, master_role_id) -> workspace_role_id
 
-        for tenant in tenants:
-            tenant_id = tenant['id']
+        for workspace in workspaces:
+            workspace_id = workspace['id']
 
             # Create workspace_role for each system role
             for role_name, master_role_id in SYSTEM_ROLE_IDS.items():
                 workspace_role_id = await conn.fetchval("""
-                    INSERT INTO workspace_roles (tenant_id, master_role_id, is_system_role)
+                    INSERT INTO workspace_roles (workspace_id, master_role_id, is_system_role)
                     VALUES ($1, $2, TRUE)
-                    ON CONFLICT (tenant_id, master_role_id) DO UPDATE SET updated_at = NOW()
+                    ON CONFLICT (workspace_id, master_role_id) DO UPDATE SET updated_at = NOW()
                     RETURNING id;
-                """, tenant_id, master_role_id)
+                """, workspace_id, master_role_id)
 
-                workspace_role_map[(str(tenant_id), master_role_id)] = workspace_role_id
+                workspace_role_map[(str(workspace_id), master_role_id)] = workspace_role_id
 
-        print(f"  [OK] Created {len(workspace_role_map)} workspace_roles (4 per tenant)")
+        print(f"  [OK] Created {len(workspace_role_map)} workspace_roles (4 per workspace)")
 
         # ===== STEP 5: Create workspace-role-permission mappings =====
         print("\n[STEP 5/8] Creating workspace role permission mappings...")
@@ -172,7 +172,7 @@ async def migrate():
         # (the column was renamed but data still references master_roles)
 
         # For each workspace_role, copy permissions from its master_role
-        for (tenant_id, master_role_id), workspace_role_id in workspace_role_map.items():
+        for (workspace_id, master_role_id), workspace_role_id in workspace_role_map.items():
             # Get permissions for this master role from existing mappings
             perms = await conn.fetch("""
                 SELECT permission_id FROM role_permission_menu_mapping
@@ -219,19 +219,19 @@ async def migrate():
         print("\n[STEP 7/8] Migrating users to workspace_role_id...")
 
         # For each user, find their workspace_role
-        users = await conn.fetch("SELECT id, tenant_id, role_id FROM users WHERE role_id IS NOT NULL;")
+        users = await conn.fetch("SELECT id, workspace_id, role_id FROM users WHERE role_id IS NOT NULL;")
         print(f"  Found {len(users)} users to migrate")
 
         for user in users:
             user_id = user['id']
-            tenant_id = user['tenant_id']
+            workspace_id = user['workspace_id']
             master_role_id = user['role_id']
 
-            # Find workspace_role for this tenant+master_role
+            # Find workspace_role for this workspace+master_role
             workspace_role_id = await conn.fetchval("""
                 SELECT id FROM workspace_roles
-                WHERE tenant_id = $1 AND master_role_id = $2;
-            """, tenant_id, master_role_id)
+                WHERE workspace_id = $1 AND master_role_id = $2;
+            """, workspace_id, master_role_id)
 
             if workspace_role_id:
                 await conn.execute("""
@@ -274,7 +274,7 @@ async def migrate():
         print("\nBenefits:")
         print("  - Custom roles are workspace-specific (isolated)")
         print("  - System roles defined once, referenced by workspaces")
-        print("  - Each tenant can customize permissions per role")
+        print("  - Each workspace can customize permissions per role")
         print("\nNext Steps:")
         print("  1. Update SQLAlchemy models to use WorkspaceRole")
         print("  2. Update middleware to query workspace_roles")

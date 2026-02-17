@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Building2, CheckCircle2 } from 'lucide-react';
@@ -41,7 +42,7 @@ export function Onboarding() {
                         <input
                             type="text"
                             required
-                            className="w-full pl-9 pr-4 py-2 bg-secondary/50 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full pl-9 pr-4 h-11 bg-secondary/50 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                             placeholder="Acme Corp"
                             value={workspaceName}
                             onChange={(e) => setWorkspaceName(e.target.value)}
@@ -73,7 +74,7 @@ export function Onboarding() {
                 <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full bg-primary text-primary-foreground py-2 rounded-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                    className="w-full bg-primary text-primary-foreground h-11 rounded-md hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2"
                 >
                     {isLoading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

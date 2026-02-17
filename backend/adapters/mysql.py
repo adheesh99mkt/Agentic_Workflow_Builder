@@ -6,7 +6,7 @@ Secure read-only query execution for MySQL databases
 import aiomysql
 import time
 from typing import List, Dict, Any, Optional
-from adapters.base import (
+from backend.adapters.base import (
     DBReaderAdapter,
     DBReaderConfig,
     QueryResult,

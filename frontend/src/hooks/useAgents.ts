@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { agentService, CreateAgentRequest } from '../services/agentService';
+import { agentService, CreateAgentRequest } from '../services/studio/agentService';
 
 export const useAgents = () => {
     return useQuery({

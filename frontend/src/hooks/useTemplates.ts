@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { templateService } from '../services/templateService';
+import { templateService } from '../services/studio/templateService';
 
 export const useTemplates = (category?: string) => {
     return useQuery({

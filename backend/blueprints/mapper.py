@@ -11,7 +11,7 @@ Example:
 """
 
 from typing import Dict, Any, List, Optional, Tuple
-from blueprints.models import (
+from backend.blueprints.models import (
     Blueprint,
     MappedBlueprint,
     SchemaMapping,
@@ -78,14 +78,14 @@ class SchemaMapper:
     async def map_blueprint_to_schema(
         self,
         blueprint: Blueprint,
-        tenant_schema: Dict[str, Any]
+        workspace_schema: Dict[str, Any]
     ) -> MappedBlueprint:
         """
         Main mapping function
         
         Args:
             blueprint: The business intelligence blueprint
-            tenant_schema: The actual database schema
+            workspace_schema: The actual database schema
             
         Returns:
             MappedBlueprint with schema mappings
@@ -97,7 +97,7 @@ class SchemaMapper:
         
         # Map metrics
         for metric in blueprint.intelligence_structure.metrics:
-            mapping = await self._map_metric(metric, tenant_schema)
+            mapping = await self._map_metric(metric, workspace_schema)
             if mapping:
                 mappings.append(mapping)
             else:
@@ -105,7 +105,7 @@ class SchemaMapper:
         
         # Map dimensions
         for dimension in blueprint.intelligence_structure.dimensions:
-            mapping = await self._map_dimension(dimension, tenant_schema)
+            mapping = await self._map_dimension(dimension, workspace_schema)
             if mapping:
                 mappings.append(mapping)
             else:
@@ -129,7 +129,7 @@ class SchemaMapper:
     async def _map_metric(
         self,
         metric: Metric,
-        tenant_schema: Dict[str, Any]
+        workspace_schema: Dict[str, Any]
     ) -> Optional[SchemaMapping]:
         """
         Map a business metric to actual schema
@@ -146,7 +146,7 @@ class SchemaMapper:
         best_confidence = 0.0
         
         for strategy in strategies:
-            match = strategy(metric.name, tenant_schema, metric.type.value)
+            match = strategy(metric.name, workspace_schema, metric.type.value)
             if match and match[2] > best_confidence:
                 best_match = match
                 best_confidence = match[2]
@@ -166,7 +166,7 @@ class SchemaMapper:
     async def _map_dimension(
         self,
         dimension: Dimension,
-        tenant_schema: Dict[str, Any]
+        workspace_schema: Dict[str, Any]
     ) -> Optional[SchemaMapping]:
         """
         Map a business dimension to actual schema
@@ -183,7 +183,7 @@ class SchemaMapper:
         best_confidence = 0.0
         
         for strategy in strategies:
-            match = strategy(dimension.name, tenant_schema, dimension.type.value)
+            match = strategy(dimension.name, workspace_schema, dimension.type.value)
             if match and match[2] > best_confidence:
                 best_match = match
                 best_confidence = match[2]

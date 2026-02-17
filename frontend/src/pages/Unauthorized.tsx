@@ -1,13 +1,13 @@
 import { useNavigate } from 'react-router-dom';
-import { ShieldX, Home, ArrowLeft } from 'lucide-react';
+import { ShieldX, Home, ChevronsLeft  } from 'lucide-react';
 import { Button } from '../components/ui/button';
 
 export default function Unauthorized() {
     const navigate = useNavigate();
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-background">
-            <div className="max-w-md w-full px-6 py-8 text-center">
+        <div className="min-h-screen flex items-center justify-center bg-background p-4">
+            <div className="max-w-md w-full px-4 sm:px-6 py-8 text-center">
                 {/* Icon */}
                 <div className="flex justify-center mb-6">
                     <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center">
@@ -35,14 +35,14 @@ export default function Unauthorized() {
                         variant="outline"
                         className="w-full"
                     >
-                        <ArrowLeft className="w-4 h-4 mr-2" />
+                        <ChevronsLeft  className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
                         Go Back
                     </Button>
                     <Button
                         onClick={() => navigate('/')}
                         className="w-full"
                     >
-                        <Home className="w-4 h-4 mr-2" />
+                        <Home className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
                         Go to Dashboard
                     </Button>
                 </div>

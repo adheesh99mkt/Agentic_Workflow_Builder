@@ -1,6 +1,6 @@
 """
 Main FastAPI Application
-AI Platform - Multi-Tenant Agentic Workflow Builder
+AI Platform - Multi-Workspace Agentic Workflow Builder
 """
 
 from fastapi import FastAPI, Request, status
@@ -9,13 +9,27 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import logging
 import sys
+import os
 
-from config import settings
-from database import init_db, close_db
-from agents.base import agent_registry
-from agents.report_agent import ReportAgentEngine
-from agents.analysis_agent import AnalysisAgentEngine
-from agents.domain_expert_agent import DomainExpertEngine
+# Add parent directory to Python path for backend module resolution
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from backend.api.administration import workspaces
+from backend.config import settings
+from backend.database import init_db, close_db, run_migration_009, run_migration_010
+from backend.scripts.seed import seed_db
+from backend.agents.base import agent_registry
+from backend.agents.report_agent import ReportAgentEngine
+from backend.agents.analysis_agent import AnalysisAgentEngine
+from backend.agents.domain_expert_agent import DomainExpertEngine
+
+from backend.api.studio import agents, executions, templates
+from backend.api.developer import schema, validation, schema_intelligence, webhooks
+from backend.api.home import sessions, monitoring, usage
+from backend.api.profile import auth
+from backend.api.settings import settings as api_settings
+from backend.api.studio import builders
+from backend.api.administration import platform_admin, consumers
 
 # Configure logging
 logging.basicConfig(
@@ -40,7 +54,10 @@ async def lifespan(app: FastAPI):
     
     # Initialize database
     await init_db()
-    
+    await run_migration_009()
+    await run_migration_010()
+    await seed_db()
+
     # Register agent engines (all 3 builders at same hierarchy)
     agent_registry.register("report", ReportAgentEngine)
     agent_registry.register("analysis", AnalysisAgentEngine)
@@ -60,7 +77,7 @@ async def lifespan(app: FastAPI):
 # Create FastAPI app
 app = FastAPI(
     title="B2B AI Agent Workflow Platform",
-    description="Enterprise Multi-Tenant B2B AI Agent Workflow Platform with Schema Intelligence, Builder Architecture, and MCP Memory",
+    description="Enterprise Multi-Workspace B2B AI Agent Workflow Platform with Schema Intelligence, Builder Architecture, and MCP Memory",
     version="2.0.0",
     lifespan=lifespan,
     docs_url="/docs",
@@ -76,9 +93,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# URL-based permission checking middleware (returns 404 for unauthorized)
-from middleware.permissions import permission_middleware
+# Import middleware components
+from backend.middleware.permissions import permission_middleware
+from backend.middleware.workspaces import workspace_middleware
+
+# Register middleware in proper order
+# 1. Permission middleware first
 app.middleware("http")(permission_middleware)
+# 2. Workspace isolation middleware second
+app.middleware("http")(workspace_middleware)
 
 
 # Health check endpoint
@@ -121,43 +144,41 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 # Import routers
-from api import tenants, users, agents, schema, executions, templates, sessions, onboarding, roles, auth, invitations
-from api import builders, validation, schema_intelligence, webhooks, platform_admin, usage, monitoring
+from backend.api import api_router
+from backend.api.administration import workspaces_router, users_router, platform_admin_router, consumers_router, roles_router, invitations_router
+from backend.api.studio import agents_router, executions_router, templates_router, builders_router
+from backend.api.developer import schema_intelligence_router, validation_router, schema_router, webhooks_router
+from backend.api.home import sessions_router, monitoring_router, usage_router
+from backend.api.profile import auth_router
+from backend.api.settings import settings_router
 
-# Register routers - Core
-app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
-app.include_router(tenants.router, prefix="/api/v1/tenants", tags=["Tenants"])
-app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
-app.include_router(roles.router, prefix="/api/v1/roles", tags=["Roles"])
-app.include_router(invitations.router, prefix="/api/v1/invitations", tags=["Invitations"])
-app.include_router(onboarding.router, prefix="/api/v1/onboarding", tags=["Onboarding"])
+# Setup menu system automatically
+from backend.scripts.setup_menu_system import setup_menu_system_sync
+logger.info("Setting up menu system...")
+menu_setup_success = setup_menu_system_sync()
+if menu_setup_success:
+    logger.info("✅ Menu system setup completed successfully")
+else:
+    logger.warning("⚠️  Menu system setup failed - some features may not work properly")
 
-# Register routers - Schema Intelligence
-app.include_router(schema.router, prefix="/api/v1/schema", tags=["Schema"])
-app.include_router(schema_intelligence.router, prefix="/api/v1/schema-intelligence", tags=["Schema Intelligence"])
+# Setup menu-based dynamic routing
+from backend.utils.menu_based_router import setup_menu_based_routing, add_future_routes_for_item
 
-# Register routers - Builder Orchestration
-app.include_router(builders.router, prefix="/api/v1/builders", tags=["Builders"])
-app.include_router(validation.router, prefix="/api/v1/validation", tags=["Validation"])
+@app.on_event("startup")    
+async def setup_dynamic_routing():
+    """Setup dynamic routing based on menu URL patterns"""
+    try:
+        # Register menu-based routes
+        registered_routes = setup_menu_based_routing(app)
+    except Exception as e:
+        pass
 
-# Register routers - Agent Lifecycle
-app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])
-app.include_router(sessions.router, prefix="/api/v1/sessions", tags=["Sessions"])
-app.include_router(executions.router, prefix="/api/v1/executions", tags=["Executions"])
-app.include_router(templates.router, prefix="/api/v1/templates", tags=["Templates"])
-
-# Register routers - B2B Integration
-app.include_router(webhooks.router, prefix="/api/v1/webhooks", tags=["Webhooks"])
-app.include_router(platform_admin.router, prefix="/api/v1/platform", tags=["Platform Admin"])
-app.include_router(usage.router, prefix="/api/v1/usage", tags=["Usage"])
-
-# Register routers - Monitoring & Observability
-app.include_router(monitoring.router, prefix="/api/v1/monitoring", tags=["Monitoring"])
+app.include_router(api_router)
+print(app.routes)
 
 
 if __name__ == "__main__":
     import uvicorn
-    
     uvicorn.run(
         "main:app",
         host=settings.backend_host,

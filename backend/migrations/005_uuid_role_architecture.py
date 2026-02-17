@@ -28,8 +28,8 @@ from config import settings
 SYSTEM_ROLE_IDS = {
     'platform_admin': '00000000-0000-0000-0000-000000000001',
     'consumer_admin': '00000000-0000-0000-0000-000000000002',
-    'tenant_admin': '00000000-0000-0000-0000-000000000003',
-    'tenant_user': '00000000-0000-0000-0000-000000000004'
+    'workspace_admin': '00000000-0000-0000-0000-000000000003',
+    'workspace_user': '00000000-0000-0000-0000-000000000004'
 }
 
 
@@ -65,7 +65,7 @@ async def migrate():
                 keycloak_role_name VARCHAR(100) UNIQUE NOT NULL,
                 is_system_role BOOLEAN DEFAULT FALSE,
                 hierarchy_level INTEGER NOT NULL,
-                tenant_id UUID REFERENCES tenants(id) ON DELETE CASCADE,
+                workspace_id UUID REFERENCES workspaces(id) ON DELETE CASCADE,
                 created_by_user_id UUID,
                 created_at TIMESTAMPTZ DEFAULT NOW(),
                 updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -74,7 +74,7 @@ async def migrate():
         print("  [OK] Created master_roles table")
 
         # Create indexes
-        await conn.execute("CREATE INDEX IF NOT EXISTS idx_master_roles_tenant ON master_roles(tenant_id);")
+        await conn.execute("CREATE INDEX IF NOT EXISTS idx_master_roles_workspace ON master_roles(workspace_id);")
         await conn.execute("CREATE INDEX IF NOT EXISTS idx_master_roles_hierarchy ON master_roles(hierarchy_level);")
         await conn.execute("CREATE INDEX IF NOT EXISTS idx_master_roles_keycloak ON master_roles(keycloak_role_name);")
         print("  [OK] Created indexes on master_roles")
@@ -133,16 +133,16 @@ async def migrate():
             (SYSTEM_ROLE_IDS['platform_admin'], 'platform_admin', 'Platform Admin',
              'Agent Builder platform owners - full system access', 'platform_admin', True, 1),
             (SYSTEM_ROLE_IDS['consumer_admin'], 'consumer_admin', 'Consumer Admin',
-             'App integrators - manage their tenants and users', 'consumer_admin', True, 2),
-            (SYSTEM_ROLE_IDS['tenant_admin'], 'tenant_admin', 'Tenant Admin',
-             'Business owners - manage their employees and agents', 'tenant_admin', True, 3),
-            (SYSTEM_ROLE_IDS['tenant_user'], 'tenant_user', 'Tenant User',
-             'Employees - execute agents and view data', 'tenant_user', True, 4)
+             'App integrators - manage their workspaces and users', 'consumer_admin', True, 2),
+            (SYSTEM_ROLE_IDS['workspace_admin'], 'workspace_admin', 'Workspace Admin',
+             'Business owners - manage their employees and agents', 'workspace_admin', True, 3),
+            (SYSTEM_ROLE_IDS['workspace_user'], 'workspace_user', 'Workspace User',
+             'Employees - execute agents and view data', 'workspace_user', True, 4)
         ]
 
         for role_id, name, display_name, description, keycloak_name, is_system, hierarchy in roles_data:
             await conn.execute("""
-                INSERT INTO master_roles (id, name, display_name, description, keycloak_role_name, is_system_role, hierarchy_level, tenant_id)
+                INSERT INTO master_roles (id, name, display_name, description, keycloak_role_name, is_system_role, hierarchy_level, workspace_id)
                 VALUES ($1, $2, $3, $4, $5, $6, $7, NULL)
                 ON CONFLICT (id) DO NOTHING;
             """, role_id, name, display_name, description, keycloak_name, is_system, hierarchy)
@@ -157,9 +157,9 @@ async def migrate():
             ('view_consumers', 'View Consumers', 'View list of all consumers', 'management', '/api/v1/consumers', 'GET', True, 'UsersIcon', 1),
             ('manage_consumers', 'Manage Consumers', 'Create, update, delete consumers', 'management', '/api/v1/consumers/*', 'ALL', False, None, 2),
 
-            # Tenants
-            ('view_tenants', 'View Tenants', 'View list of tenants', 'management', '/api/v1/tenants', 'GET', True, 'BuildingIcon', 3),
-            ('manage_tenants', 'Manage Tenants', 'Create, update, delete tenants', 'management', '/api/v1/tenants/*', 'ALL', False, None, 4),
+            # Workspaces
+            ('view_workspaces', 'View Workspaces', 'View list of workspaces', 'management', '/api/v1/workspaces', 'GET', True, 'BuildingIcon', 3),
+            ('manage_workspaces', 'Manage Workspaces', 'Create, update, delete workspaces', 'management', '/api/v1/workspaces/*', 'ALL', False, None, 4),
 
             # Users
             ('view_users', 'View Users', 'View users', 'management', '/api/v1/users', 'GET', True, 'UserIcon', 5),
@@ -168,8 +168,8 @@ async def migrate():
 
             # Invitations
             ('invite_consumer', 'Invite Consumer', 'Invite new consumer admin', 'management', '/api/v1/invitations/consumer', 'POST', False, None, 8),
-            ('invite_tenant_admin', 'Invite Tenant Admin', 'Invite new tenant admin', 'management', '/api/v1/invitations/tenant', 'POST', False, None, 9),
-            ('invite_tenant_user', 'Invite Tenant User', 'Invite new tenant user', 'management', '/api/v1/invitations/user', 'POST', False, None, 10),
+            ('invite_workspace_admin', 'Invite Workspace Admin', 'Invite new workspace admin', 'management', '/api/v1/invitations/workspace', 'POST', False, None, 9),
+            ('invite_workspace_user', 'Invite Workspace User', 'Invite new workspace user', 'management', '/api/v1/invitations/user', 'POST', False, None, 10),
 
             # Agents
             ('view_agents', 'View Agents', 'View AI agents', 'agents', '/api/v1/agents', 'GET', True, 'BotIcon', 11),
@@ -238,10 +238,10 @@ async def migrate():
             """, SYSTEM_ROLE_IDS['consumer_admin'], permission_ids[perm_name])
         print(f"  [OK] Mapped 20 permissions to consumer_admin")
 
-        # Tenant Admin - 17 permissions
-        tenant_admin_perms = [
+        # Workspace Admin - 17 permissions
+        workspace_admin_perms = [
             'view_users', 'manage_users', 'manage_user_permissions',
-            'invite_tenant_user',
+            'invite_workspace_user',
             'view_agents', 'create_agent', 'update_agent', 'delete_agent', 'execute_agent',
             'view_templates', 'manage_templates',
             'view_schemas', 'analyze_schema',
@@ -249,23 +249,23 @@ async def migrate():
             'view_analytics',
             'view_roles', 'manage_roles'
         ]
-        for perm_name in tenant_admin_perms:
+        for perm_name in workspace_admin_perms:
             await conn.execute("""
                 INSERT INTO role_permission_menu_mapping (role_id, permission_id)
                 VALUES ($1, $2)
                 ON CONFLICT (role_id, permission_id) DO NOTHING;
-            """, SYSTEM_ROLE_IDS['tenant_admin'], permission_ids[perm_name])
-        print(f"  [OK] Mapped 17 permissions to tenant_admin")
+            """, SYSTEM_ROLE_IDS['workspace_admin'], permission_ids[perm_name])
+        print(f"  [OK] Mapped 17 permissions to workspace_admin")
 
-        # Tenant User - 4 permissions
-        tenant_user_perms = ['view_agents', 'execute_agent', 'view_schemas', 'view_executions']
-        for perm_name in tenant_user_perms:
+        # Workspace User - 4 permissions
+        workspace_user_perms = ['view_agents', 'execute_agent', 'view_schemas', 'view_executions']
+        for perm_name in workspace_user_perms:
             await conn.execute("""
                 INSERT INTO role_permission_menu_mapping (role_id, permission_id)
                 VALUES ($1, $2)
                 ON CONFLICT (role_id, permission_id) DO NOTHING;
-            """, SYSTEM_ROLE_IDS['tenant_user'], permission_ids[perm_name])
-        print(f"  [OK] Mapped 4 permissions to tenant_user")
+            """, SYSTEM_ROLE_IDS['workspace_user'], permission_ids[perm_name])
+        print(f"  [OK] Mapped 4 permissions to workspace_user")
 
         # ===== STEP 7: Add role_id Column to Users =====
         print("\n[STEP 7/9] Adding role_id column to users table...")
@@ -286,8 +286,8 @@ async def migrate():
         role_mapping = {
             'platform_admin': SYSTEM_ROLE_IDS['platform_admin'],
             'consumer_admin': SYSTEM_ROLE_IDS['consumer_admin'],
-            'tenant_admin': SYSTEM_ROLE_IDS['tenant_admin'],
-            'tenant_user': SYSTEM_ROLE_IDS['tenant_user'],
+            'workspace_admin': SYSTEM_ROLE_IDS['workspace_admin'],
+            'workspace_user': SYSTEM_ROLE_IDS['workspace_user'],
         }
 
         for role_name, role_uuid in role_mapping.items():
@@ -347,8 +347,8 @@ async def migrate():
         print("\nRole-Permission Mappings:")
         print("  - platform_admin: 24 permissions")
         print("  - consumer_admin: 20 permissions")
-        print("  - tenant_admin: 17 permissions")
-        print("  - tenant_user: 4 permissions")
+        print("  - workspace_admin: 17 permissions")
+        print("  - workspace_user: 4 permissions")
         print("\nNext Steps:")
         print("  1. Update SQLAlchemy models to use UUID role_id")
         print("  2. Update middleware to query master_roles tables")

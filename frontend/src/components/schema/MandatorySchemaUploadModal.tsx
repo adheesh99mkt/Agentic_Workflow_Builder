@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from 'react';
 import { useSchema, useScanSchema, useUpdateSchemaManual } from '../../hooks/useSchema';
-import { Database, AlertTriangle, Loader2, ArrowRight, Server, ShieldCheck, Check, Key, CheckCircle, X, Search } from 'lucide-react';
+import { Database, AlertTriangle, Loader2, ChevronsRight, Server, ShieldCheck, Check, Key, CheckCircle, X, Search } from 'lucide-react';
 import { useAuthStore } from '../../lib/auth';
 import { cn } from '../../lib/utils';
 
@@ -63,10 +64,10 @@ export function MandatorySchemaUploadModal() {
         return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
                 <div className="bg-card w-full max-w-4xl border border-border rounded-3xl shadow-2xl overflow-hidden relative flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-300">
-                    <div className="p-6 border-b flex justify-between items-center bg-muted/20">
+                    <div className="p-4 sm:p-6 border-b flex justify-between items-center bg-muted/20">
                         <button
                             onClick={() => { setScannedMetadata(null); setScanError(null); setTableSearch(''); }}
-                            className="p-2 hover:bg-muted rounded-full"
+                            className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-full"
                         >
                             <X className="w-5 h-5" />
                         </button>
@@ -78,7 +79,7 @@ export function MandatorySchemaUploadModal() {
                             <input
                                 type="text"
                                 placeholder="Search tables..."
-                                className="w-full pl-10 pr-4 py-2 bg-background border border-border rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                                className="w-full pl-10 pr-4 h-11 bg-background border border-border rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-none"
                                 value={tableSearch}
                                 onChange={(e) => setTableSearch(e.target.value)}
                                 autoFocus
@@ -86,9 +87,9 @@ export function MandatorySchemaUploadModal() {
                         </div>
                     </div>
 
-                    <div className="p-6 overflow-y-auto flex-1">
+                    <div className="custom-scroll p-4 sm:p-6 overflow-y-auto flex-1">
                         {scanError && (
-                            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-600 dark:text-red-400">
+                            <div className="mb-6 p-4 bg-error/10 border border-error/20 rounded-2xl flex items-center gap-3 text-error-foreground">
                                 <AlertTriangle className="w-5 h-5 shrink-0" />
                                 <p className="text-sm font-medium">{scanError}</p>
                             </div>
@@ -120,7 +121,7 @@ export function MandatorySchemaUploadModal() {
                                                 <div className="text-[10px] text-muted-foreground flex gap-2">
                                                     <span>{Object.keys(data.columns || {}).length} columns</span>
                                                     {Object.values(data.columns || {}).some(c => c.primary_key) && (
-                                                        <span className="text-amber-600 flex items-center gap-0.5"><Key className="w-2.5 h-2.5" /> PK</span>
+                                                        <span className="text-warning-foreground flex items-center gap-0.5"><Key className="w-2.5 h-2.5" /> PK</span>
                                                     )}
                                                 </div>
                                             </div>
@@ -130,20 +131,20 @@ export function MandatorySchemaUploadModal() {
                         </div>
                     </div>
 
-                    <div className="p-6 border-t bg-muted/20 flex justify-end gap-3 items-center">
-                        <div className="text-sm font-bold flex-1">
+                    <div className="p-4 sm:p-6 border-t bg-muted/20 flex flex-col sm:flex-row sm:justify-end gap-3 sm:items-center">
+                        <div className="text-sm font-bold flex-1 order-1 sm:order-none">
                             {selectedTables.size} / {Object.keys(scannedMetadata.tables).length} tables selected
                         </div>
                         <button
                             onClick={() => { setScannedMetadata(null); setScanError(null); setTableSearch(''); }}
-                            className="px-4 py-2 text-sm font-medium hover:text-foreground transition-colors"
+                            className="h-11 px-4 text-sm font-medium hover:text-foreground transition-colors"
                         >
                             Back to Scan
                         </button>
                         <button
                             onClick={handleConfirm}
                             disabled={selectedTables.size === 0 || updateManual.isPending}
-                            className="bg-primary text-primary-foreground px-8 py-3 rounded-xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all flex items-center gap-2 disabled:opacity-50"
+                            className="bg-primary text-primary-foreground px-8 h-11 rounded-xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                             {updateManual.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                             Confirm & Save
@@ -176,11 +177,11 @@ export function MandatorySchemaUploadModal() {
 
                     {/* Status/Error */}
                     {scanError && (
-                        <div className="mb-8 p-5 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-start gap-4 animate-in slide-in-from-top-4 duration-300">
-                            <AlertTriangle className="w-6 h-6 text-red-500 shrink-0 mt-0.5" />
+                        <div className="mb-8 p-5 bg-error/10 border border-error/20 rounded-2xl flex items-start gap-4 animate-in slide-in-from-top-4 duration-300">
+                            <AlertTriangle className="w-6 h-6 text-error shrink-0 mt-0.5" />
                             <div className="space-y-1">
-                                <p className="text-sm font-bold text-red-600 dark:text-red-400">Introspection Failed</p>
-                                <p className="text-xs text-red-600/90 dark:text-red-400/90 leading-relaxed">
+                                <p className="text-sm font-bold text-error-foreground">Introspection Failed</p>
+                                <p className="text-xs text-error-foreground/90 leading-relaxed">
                                     {scanError}
                                 </p>
                             </div>
@@ -200,7 +201,7 @@ export function MandatorySchemaUploadModal() {
                         </div>
                         <div className="flex items-center gap-4 p-4 bg-muted/40 rounded-2xl border border-border/50">
                             <div className="p-2 bg-background rounded-xl shadow-sm">
-                                <ShieldCheck className="w-5 h-5 text-green-500" />
+                                <ShieldCheck className="w-5 h-5 text-success" />
                             </div>
                             <div>
                                 <p className="text-sm font-bold">Relationship Mapping</p>
@@ -223,7 +224,7 @@ export function MandatorySchemaUploadModal() {
                             ) : (
                                 <>
                                     Connect & Scan Schema
-                                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                    <ChevronsRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                                 </>
                             )}
                         </button>
@@ -231,7 +232,7 @@ export function MandatorySchemaUploadModal() {
                         <div className="pt-4 text-center">
                             <button
                                 onClick={() => useAuthStore.getState().logout()}
-                                className="text-sm text-muted-foreground hover:text-red-500 transition-colors font-medium border-b border-transparent hover:border-red-500/50 pb-0.5"
+                                className="text-sm text-muted-foreground hover:text-error transition-colors font-medium border-b border-transparent hover:border-error/50 pb-0.5"
                             >
                                 Logout / Switch Account
                             </button>

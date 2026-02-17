@@ -1,11 +1,15 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from 'react';
-import { useCurrentTenant, useUpdateTenant } from '../hooks/useCurrentTenant';
+import { useCurrentWorkspace, useUpdateWorkspace } from '../hooks/useCurrentWorkspace';
 import { Server, Database, Save, Key, ShieldCheck, HardDrive, Info, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { cn } from '../lib/utils';
+import { H2, Label } from '../components/ui/typography';
 
 export function DatabaseDetails() {
-    const { data: tenant, isLoading: isTenantLoading } = useCurrentTenant();
-    const updateTenant = useUpdateTenant();
+    const { data: workspace, isLoading: isWorkspaceLoading } = useCurrentWorkspace();
+    const updateWorkspace = useUpdateWorkspace();
 
     const [form, setForm] = useState({
         host: '',
@@ -20,26 +24,26 @@ export function DatabaseDetails() {
     const [isSaving, setIsSaving] = useState(false);
     const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error', message: string } | null>(null);
 
-    // Populate form when tenant data loads
+    // Populate form when workspace data loads
     useEffect(() => {
-        if (tenant) {
+        if (workspace) {
             // We don't get the password back from the API for security
             setForm(prev => ({
                 ...prev,
-                host: tenant.db_config?.host || '',
-                port: tenant.db_config?.port?.toString() || '5432',
-                database: tenant.db_config?.database || '',
-                username: tenant.db_config?.username || '',
-                ssl_enabled: tenant.db_config?.ssl_enabled || false
+                host: workspace.db_config?.host || '',
+                port: workspace.db_config?.port?.toString() || '5432',
+                database: workspace.db_config?.database || '',
+                username: workspace.db_config?.username || '',
+                ssl_enabled: workspace.db_config?.ssl_enabled || false
             }));
         }
-    }, [tenant]);
+    }, [workspace]);
 
     const handleSave = async () => {
         setIsSaving(true);
         setSaveStatus(null);
         try {
-            await updateTenant.mutateAsync({
+            await updateWorkspace.mutateAsync({
                 db_config: {
                     ...form,
                     port: parseInt(form.port)
@@ -54,10 +58,10 @@ export function DatabaseDetails() {
     };
 
     return (
-        <div className="p-8 max-w-5xl mx-auto space-y-8 pb-16">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-8 pb-16">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
                 <div>
-                    <h1 className="text-4xl font-extrabold tracking-tight flex items-center gap-3">
+                    <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight flex items-center gap-3">
                         <div className="p-2 bg-primary/10 rounded-2xl">
                             <Server className="w-8 h-8 text-primary" />
                         </div>
@@ -68,7 +72,7 @@ export function DatabaseDetails() {
                 <div className="flex gap-3 w-full md:w-auto">
                     <Button
                         onClick={handleSave}
-                        disabled={isSaving || isTenantLoading}
+                        disabled={isSaving || isWorkspaceLoading}
                         className="flex-1 md:flex-none h-12 px-6 rounded-2xl shadow-lg shadow-primary/20 flex items-center gap-2 font-bold"
                     >
                         {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -77,7 +81,7 @@ export function DatabaseDetails() {
                 </div>
             </header>
 
-            {isTenantLoading ? (
+            {isWorkspaceLoading ? (
                 <div className="space-y-6">
                     <div className="h-32 bg-muted animate-pulse rounded-3xl" />
                     <div className="h-[500px] bg-muted animate-pulse rounded-3xl" />
@@ -101,7 +105,7 @@ export function DatabaseDetails() {
                             </div>
                             <div>
                                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Engine Type</p>
-                                <p className="text-xl font-bold capitalize">{tenant?.db_type || 'PostgreSQL'}</p>
+                                <p className="text-xl font-bold capitalize">{workspace?.db_type || 'PostgreSQL'}</p>
                             </div>
                         </div>
                         <div className="bg-card border border-border p-6 rounded-3xl shadow-sm flex items-center gap-4 group hover:border-primary/30 transition-colors">
@@ -109,8 +113,8 @@ export function DatabaseDetails() {
                                 <HardDrive className="w-6 h-6" />
                             </div>
                             <div>
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Tenant Identifier</p>
-                                <p className="text-xl font-bold truncate">{tenant?.slug || 'icap-master'}</p>
+                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Workspace Identifier</p>
+                                <p className="text-xl font-bold truncate">{workspace?.slug || 'icap-master'}</p>
                             </div>
                         </div>
                     </div>
@@ -128,81 +132,77 @@ export function DatabaseDetails() {
 
                     {/* Main Configuration Card */}
                     <div className="bg-card border border-border rounded-[2rem] shadow-xl shadow-zinc-200/50 dark:shadow-none overflow-hidden pb-8">
-                        <div className="px-8 py-6 border-b border-border bg-muted/20 flex justify-between items-center">
+                        <div className="px-4 sm:px-8 py-4 sm:py-6 border-b border-border bg-muted/20 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                             <div className="flex items-center gap-2">
                                 <Key className="w-5 h-5 text-primary" />
-                                <h2 className="font-bold text-lg">Primary Connection Parameters</h2>
+                                <H2>Primary Connection Parameters</H2>
                             </div>
                             <span className="text-[10px] font-bold bg-primary/10 text-primary px-3 py-1 rounded-full uppercase tracking-tighter">
                                 Secure Vault Entry
                             </span>
                         </div>
 
-                        <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
+                        <div className="p-4 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
                             <div className="space-y-3">
-                                <label className="text-sm font-bold ml-1">Database Host / Endpoint</label>
+                                <Label>Database Host / Endpoint</Label>
                                 <div className="relative group">
-                                    <input
+                                    <Input
                                         type="text"
                                         value={form.host}
                                         onChange={e => setForm({ ...form, host: e.target.value })}
-                                        className="w-full h-14 bg-secondary/30 border border-border rounded-2xl px-5 text-sm focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-mono"
                                         placeholder="e.g. icap-dev.rds.amazonaws.com"
+                                        className="h-14 font-mono"
+                                        iconLeft={<Server className="w-5 h-5" />}
+                                        iconRight={null}
                                     />
-                                    <Server className="absolute right-5 top-4 w-5 h-5 text-muted-foreground/30 group-focus-within:text-primary/50 transition-colors" />
                                 </div>
                             </div>
 
                             <div className="space-y-3">
-                                <label className="text-sm font-bold ml-1">Service Port</label>
-                                <input
+                                <Label>Service Port</Label>
+                                <Input
                                     type="text"
                                     value={form.port}
                                     onChange={e => setForm({ ...form, port: e.target.value })}
-                                    className="w-full h-14 bg-secondary/30 border border-border rounded-2xl px-5 text-sm focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-mono"
                                     placeholder="5432"
+                                    className="h-14 font-mono"
                                 />
                             </div>
 
                             <div className="space-y-3">
                                 <label className="text-sm font-bold ml-1">Target Database Name</label>
-                                <input
+                                <Input
                                     type="text"
                                     value={form.database}
                                     onChange={e => setForm({ ...form, database: e.target.value })}
-                                    className="w-full h-14 bg-secondary/30 border border-border rounded-2xl px-5 text-sm focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-mono"
                                     placeholder="icap_production"
+                                    className="h-14 font-mono"
                                 />
                             </div>
 
                             <div className="space-y-3">
                                 <label className="text-sm font-bold ml-1">Master Username</label>
-                                <input
+                                <Input
                                     type="text"
                                     value={form.username}
                                     onChange={e => setForm({ ...form, username: e.target.value })}
-                                    className="w-full h-14 bg-secondary/30 border border-border rounded-2xl px-5 text-sm focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-mono"
                                     placeholder="postgres"
+                                    className="h-14 font-mono"
                                 />
                             </div>
 
                             <div className="space-y-3 md:col-span-2">
                                 <label className="text-sm font-bold ml-1">Authentication Secret (Password)</label>
                                 <div className="relative">
-                                    <input
+                                    <Input
                                         type={showPassword ? "text" : "password"}
                                         value={form.password}
                                         onChange={e => setForm({ ...form, password: e.target.value })}
-                                        className="w-full h-14 bg-secondary/30 border border-border rounded-2xl px-5 pr-14 text-sm focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-mono"
                                         placeholder="••••••••••••••••"
+                                        className="h-14 font-mono"
+                                        iconRight={showPassword ? <EyeOff onClick={() => setShowPassword(!showPassword)} className="w-5 h-5" /> : <Eye onClick={() => setShowPassword(!showPassword)} className="w-5 h-5" />}
                                     />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute right-5 top-4 text-muted-foreground hover:text-primary transition-colors"
-                                    >
-                                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                                    </button>
+
                                 </div>
                                 <p className="text-[10px] text-muted-foreground ml-1 italic opacity-70">
                                     Passwords are never shown after saving and are encrypted using AES-256.
@@ -211,7 +211,7 @@ export function DatabaseDetails() {
                         </div>
 
                         {/* Security Footer */}
-                        <div className="mx-8 mb-8 mt-4 p-6 bg-amber-500/5 border border-amber-500/10 rounded-[1.5rem] flex items-start gap-4">
+                        <div className="mx-4 sm:mx-8 mb-8 mt-4 p-4 sm:p-6 bg-amber-500/5 border border-amber-500/10 rounded-[1.5rem] flex items-start gap-4">
                             <Info className="w-6 h-6 text-amber-600 mt-1 shrink-0" />
                             <div className="space-y-1">
                                 <p className="text-sm font-extrabold text-amber-700">Infrastructure Privacy Guard</p>
@@ -227,5 +227,3 @@ export function DatabaseDetails() {
         </div>
     );
 }
-
-const cn = (...classes: any[]) => classes.filter(Boolean).join(' ');

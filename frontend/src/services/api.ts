@@ -2,7 +2,7 @@ import axios from 'axios';
 import { useAuthStore } from '../lib/auth';
 
 const api = axios.create({
-    baseURL: '/api/v1', // Proxied by Vite to backend
+    baseURL: '/api/v1',
     withCredentials: true,
     headers: {
         'Content-Type': 'application/json',
@@ -17,13 +17,13 @@ api.interceptors.request.use(async (config) => {
         config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // 2. Tenant Context: Pull directly from store to ensure isolation.
+    // 2. Workspace Context: Pull directly from store to ensure isolation.
     // Module-level variables are dangerous as they survive across some reloads.
     const user = useAuthStore.getState().user;
-    const tenantId = user?.workspaceId;
+    const workspaceId = user?.workspaceId;
 
-    if (tenantId && !config.url?.includes('/users/me') && !config.url?.includes('/onboarding')) {
-        config.headers['X-Tenant-ID'] = tenantId;
+    if (workspaceId && !config.url?.includes('/administration/users/me') && !config.url?.includes('/onboarding')) {
+        config.headers['X-Workspace-ID'] = workspaceId;
     }
 
     return config;
@@ -37,7 +37,7 @@ api.interceptors.response.use(
         // If we get a 401 and haven't already tried to refresh
         if (error.response?.status === 401 && !originalRequest._retry) {
             // Avoid infinite loop if /me or /refresh specifically fails
-            if (originalRequest.url?.includes('/users/me') || originalRequest.url?.includes('/auth/refresh')) {
+            if (originalRequest.url?.includes('/administration/users/me') || originalRequest.url?.includes('/profile/auth/refresh')) {
                 useAuthStore.getState().logout();
                 return Promise.reject(error);
             }
@@ -46,7 +46,7 @@ api.interceptors.response.use(
 
             try {
                 // Attempt to refresh the token
-                await fetch('/api/v1/auth/refresh', {
+                await fetch('/api/v1/profile/auth/refresh', {
                     method: 'POST',
                     credentials: 'include'
                 });

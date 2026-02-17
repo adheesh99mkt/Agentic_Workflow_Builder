@@ -1,8 +1,12 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useMemo } from 'react';
 import { useSchema, useUpdateSchemaManual, useScanSchema } from '../hooks/useSchema';
-import { CheckCircle, AlertTriangle, Database, RefreshCcw, Search, Table as TableIcon, Key, Info, Terminal, FileCode, X, Check, Loader2, Settings2 } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Database, RefreshCcw, Search, Table as TableIcon, Key, Info, Terminal, X, Check, Loader2, Settings2 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { SchemaMetadata, TableMetadata } from '../types/schema';
+import { Button } from '../components/ui/button';
+import { Textarea } from '../components/ui/textarea';
+import { H1, H4, P, Small } from '../components/ui/typography';
 
 export function Schema() {
     const { data: schemaData, isLoading, error } = useSchema();
@@ -94,19 +98,19 @@ export function Schema() {
     }, [schemaData]);
 
     return (
-        <div className="p-8 max-w-7xl mx-auto">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             {/* Header section with Actions */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
                 <div className="space-y-1">
-                    <h1 className="text-4xl font-bold tracking-tight">Data Schema</h1>
-                    <p className="text-muted-foreground text-lg">Automated database mapping for AI context optimization.</p>
+                    <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Data Schema</h1>
+                    <p className="text-muted-foreground text-base sm:text-lg">Automated database mapping for AI context optimization.</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex w-full md:w-auto flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     <button
                         onClick={handleEditExisting}
                         disabled={tables.length === 0}
-                        className="bg-secondary text-secondary-foreground px-6 py-3 rounded-2xl font-bold hover:bg-muted transition-all flex items-center gap-2 disabled:opacity-50"
+                        className="bg-secondary text-secondary-foreground px-6 h-11 rounded-2xl font-bold hover:bg-muted transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                         <Settings2 className="w-5 h-5" />
                         Manage Tables
@@ -114,7 +118,7 @@ export function Schema() {
                     <button
                         onClick={handleIntrospect}
                         disabled={scanSchema.isPending}
-                        className="bg-primary text-primary-foreground px-6 py-3 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all flex items-center gap-2 disabled:opacity-50"
+                        className="bg-primary text-primary-foreground px-6 h-11 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                         {scanSchema.isPending ? (
                             <RefreshCcw className="w-5 h-5 animate-spin" />
@@ -130,49 +134,54 @@ export function Schema() {
             {isJsonModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
                     <div className="bg-card border border-border w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                        <div className="p-6 border-b flex justify-between items-center">
+                        <div className="p-4 sm:p-6 border-b flex justify-between items-center gap-3">
                             <div>
-                                <h1 className="text-xl font-bold">Manual Schema Import</h1>
-                                <p className="text-sm text-muted-foreground">Paste your database metadata JSON below.</p>
+                                <H1>Manual Schema Import</H1>
+                                <P className="text-muted-foreground">Paste your database metadata JSON below.</P>
                             </div>
-                            <button onClick={() => setIsJsonModalOpen(false)} className="p-2 hover:bg-muted rounded-full">
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => setIsJsonModalOpen(false)}
+                                className="h-11 w-11"
+                            >
                                 <X className="w-5 h-5" />
-                            </button>
+                            </Button>
                         </div>
 
-                        <div className="p-6 overflow-y-auto space-y-4">
+                        <div className="custom-scroll p-4 sm:p-6 overflow-y-auto space-y-4">
                             <div className="bg-blue-500/5 border border-blue-500/10 p-4 rounded-xl space-y-2">
-                                <h4 className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase flex items-center gap-2">
+                                <H4 className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase flex items-center gap-2">
                                     <Terminal className="w-3.5 h-3.5" /> pgAdmin Script
-                                </h4>
-                                <p className="text-xs text-blue-600/70 dark:text-blue-400/70">
+                                </H4>
+                                <Small className="text-blue-600/70 dark:text-blue-400/70">
                                     If you can't connect, run the SQL script I gave you in pgAdmin to generate this JSON.
-                                </p>
+                                </Small>
                             </div>
 
-                            <textarea
-                                className="w-full h-80 p-4 bg-muted/50 border border-border rounded-xl font-mono text-xs focus:ring-2 focus:ring-primary focus:outline-none resize-none"
+                            <Textarea
+                                className="w-full h-80 font-mono text-xs"
                                 placeholder='{ "tables": { ... } }'
                                 value={jsonInput}
                                 onChange={(e) => setJsonInput(e.target.value)}
                             />
                         </div>
 
-                        <div className="p-6 border-t bg-muted/20 flex justify-end gap-3">
-                            <button
+                        <div className="p-4 sm:p-6 border-t bg-muted/20 flex flex-col sm:flex-row sm:justify-end gap-3">
+                            <Button
+                                variant="outline"
                                 onClick={() => setIsJsonModalOpen(false)}
-                                className="px-4 py-2 text-sm font-medium hover:text-foreground transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 onClick={handleManualSubmit}
                                 disabled={!jsonInput.trim() || updateManual.isPending}
-                                className="bg-primary text-primary-foreground px-6 py-2 rounded-xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all flex items-center gap-2 disabled:opacity-50"
+                                className="gap-2"
                             >
                                 {updateManual.isPending ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                                 Save Metadata
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>
@@ -182,7 +191,7 @@ export function Schema() {
             {scannedMetadata && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
                     <div className="bg-card border border-border w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                        <div className="p-6 border-b flex justify-between items-center bg-muted/20">
+                        <div className="p-4 sm:p-6 border-b flex justify-between items-center gap-3 bg-muted/20">
                             <div>
                                 <h1 className="text-xl font-bold">
                                     {isEditingExisting ? 'Manage Tables' : 'Tables Discovered'}
@@ -193,7 +202,7 @@ export function Schema() {
                                         : "Select the tables you want the AI to be able to query."}
                                 </p>
                             </div>
-                            <button onClick={() => { setScannedMetadata(null); setTableSearch(''); }} className="p-2 hover:bg-muted rounded-full">
+                            <button onClick={() => { setScannedMetadata(null); setTableSearch(''); }} className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-full">
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
@@ -204,7 +213,7 @@ export function Schema() {
                                 <input
                                     type="text"
                                     placeholder="Search tables..."
-                                    className="w-full pl-10 pr-4 py-2 bg-background border border-border rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                                    className="w-full pl-10 pr-4 h-11 bg-background border border-border rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-none"
                                     value={tableSearch}
                                     onChange={(e) => setTableSearch(e.target.value)}
                                     autoFocus
@@ -212,7 +221,7 @@ export function Schema() {
                             </div>
                         </div>
 
-                        <div className="p-6 overflow-y-auto flex-1">
+                        <div className="custom-scroll p-4 sm:p-6 overflow-y-auto flex-1">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {Object.entries(scannedMetadata.tables)
                                     .filter(([name]) => name.toLowerCase().includes(tableSearch.toLowerCase()))
@@ -248,24 +257,25 @@ export function Schema() {
                             </div>
                         </div>
 
-                        <div className="p-6 border-t bg-muted/20 flex justify-end gap-3 items-center">
-                            <div className="text-sm font-bold flex-1">
+                        <div className="p-4 sm:p-6 border-t bg-muted/20 flex flex-col sm:flex-row sm:justify-end gap-3 sm:items-center">
+                            <div className="text-sm font-bold flex-1 order-1 sm:order-none">
                                 {selectedTables.size} tables selected for mapping
                             </div>
-                            <button
+                            <Button
+                                variant="outline"
                                 onClick={() => setScannedMetadata(null)}
-                                className="px-4 py-2 text-sm font-medium hover:text-foreground transition-colors"
+                                className="h-11 px-4 text-sm font-medium hover:text-foreground transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 onClick={handleConfirmScan}
                                 disabled={selectedTables.size === 0 || updateManual.isPending}
-                                className="bg-primary text-primary-foreground px-8 py-2 rounded-xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all flex items-center gap-2 disabled:opacity-50"
+                                className="px-8 h-11 rounded-xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                                 {updateManual.isPending ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                                 Confirm & Save Metadata
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>
@@ -314,13 +324,13 @@ export function Schema() {
                 {/* Tables Grid */}
                 <div className="xl:col-span-3">
                     <div className="bg-card border border-border rounded-3xl shadow-sm min-h-[600px] overflow-hidden">
-                        <div className="p-6 border-b bg-muted/30 flex justify-between items-center">
+                        <div className="p-4 sm:p-6 border-b bg-muted/30 flex flex-wrap justify-between items-center gap-2">
                             <h3 className="font-bold flex items-center gap-2">
                                 <Database className="w-5 h-5 text-primary" />
                                 Detected Tables
                             </h3>
                             {schemaData && (
-                                <span className="text-[10px] font-bold bg-green-500/10 text-green-600 px-3 py-1 rounded-full flex items-center gap-1.5 uppercase tracking-tighter">
+                                <span className="text-[10px] font-bold bg-green-500/10 text-green-600 px-3 py-1 rounded-full inline-flex items-center gap-1.5 uppercase tracking-tighter">
                                     <CheckCircle className="w-3 h-3" /> Live Sync
                                 </span>
                             )}

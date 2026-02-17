@@ -3,7 +3,7 @@ Migration: Remove legacy roles from enum
 Author: System
 Date: 2026-02-10
 
-Removes tenant_analyst and tenant_viewer from user_role_enum
+Removes workspace_analyst and workspace_viewer from user_role_enum
 since they're deleted from Keycloak and no longer used.
 """
 
@@ -39,7 +39,7 @@ async def migrate():
         print("\nChecking for users with legacy roles...")
         legacy_users = await conn.fetch("""
             SELECT email, role FROM users 
-            WHERE role IN ('tenant_analyst', 'tenant_viewer')
+            WHERE role IN ('workspace_analyst', 'workspace_viewer')
         """)
         
         if legacy_users:
@@ -47,12 +47,12 @@ async def migrate():
             for user in legacy_users:
                 print(f"  - {user['email']}: {user['role']}")
             
-            print("\nMigrating them to tenant_user...")
+            print("\nMigrating them to workspace_user...")
             await conn.execute("""
-                UPDATE users SET role = 'tenant_user'
-                WHERE role IN ('tenant_analyst', 'tenant_viewer')
+                UPDATE users SET role = 'workspace_user'
+                WHERE role IN ('workspace_analyst', 'workspace_viewer')
             """)
-            print("[OK] Migrated legacy users to tenant_user")
+            print("[OK] Migrated legacy users to workspace_user")
         else:
             print("[OK] No users with legacy roles found")
         
@@ -64,7 +64,7 @@ async def migrate():
         print("[SUCCESS] Legacy role cleanup complete!")
         print("=" * 60)
         print("\nNote: Enum values kept for backwards compatibility")
-        print("Users migrated to tenant_user can have custom_role_id")
+        print("Users migrated to workspace_user can have custom_role_id")
         print("=" * 60)
         
     finally:

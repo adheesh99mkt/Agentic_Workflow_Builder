@@ -1,7 +1,7 @@
 """
 Complete API Testing Script
 Tests the entire AI Platform workflow:
-1. Create tenant
+1. Create workspace
 2. Upload schema
 3. Create agent
 4. Execute agent
@@ -18,15 +18,15 @@ BASE_URL = "http://localhost:8000"
 KEYCLOAK_URL = "http://localhost:8080"
 REALM = "ai-platform"
 
-# Test tenant configuration
-TENANT_CONFIG = {
+# Test workspace configuration
+WORKSPACE_CONFIG = {
     "name": "Demo Corporation",
     "slug": "demo",
     "db_type": "postgresql",
     "db_config": {
         "host": "localhost",
         "port": 5432,
-        "database": "demo_tenant_db",
+        "database": "demo_workspace_db",
         "username": "demo_user",
         "password": "demo_password",
         "ssl_enabled": False,
@@ -39,7 +39,7 @@ class APITester:
     def __init__(self):
         self.session = requests.Session()
         self.token = None
-        self.tenant_id = None
+        self.workspace_id = None
         self.agent_id = None
         
     def print_section(self, title):
@@ -93,31 +93,31 @@ class APITester:
         self.token = "mock_token_for_testing"
         return False  # Indicates we're in mock mode
     
-    def create_tenant(self):
-        """Create a new tenant"""
-        self.print_section("Step 2: Create Tenant")
+    def create_workspace(self):
+        """Create a new workspace"""
+        self.print_section("Step 2: Create Workspace")
         
-        url = f"{BASE_URL}/api/v1/tenants"
+        url = f"{BASE_URL}/api/v1/workspaces"
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/json"
         }
         
         self.print_info(f"POST {url}")
-        self.print_info(f"Payload: {json.dumps(TENANT_CONFIG, indent=2)}")
+        self.print_info(f"Payload: {json.dumps(WORKSPACE_CONFIG, indent=2)}")
         
         try:
-            response = self.session.post(url, json=TENANT_CONFIG, headers=headers)
+            response = self.session.post(url, json=WORKSPACE_CONFIG, headers=headers)
             
             if response.status_code == 201:
                 data = response.json()
-                self.tenant_id = data["id"]
-                self.print_success(f"Tenant created: {data['name']} (ID: {self.tenant_id})")
+                self.workspace_id = data["id"]
+                self.print_success(f"Workspace created: {data['name']} (ID: {self.workspace_id})")
                 self.print_info(f"Slug: {data['slug']}")
                 self.print_info(f"Status: {data['status']}")
                 return True
             else:
-                self.print_error(f"Failed to create tenant: {response.status_code}")
+                self.print_error(f"Failed to create workspace: {response.status_code}")
                 self.print_error(f"Response: {response.text}")
                 return False
                 
@@ -362,9 +362,9 @@ For now, here's what the API calls would look like:
         # Show API examples
         self.print_section("API Call Examples")
         
-        print("\n1️⃣  CREATE TENANT")
-        print(f"   POST {BASE_URL}/api/v1/tenants")
-        print(f"   Body: {json.dumps(TENANT_CONFIG, indent=8)}")
+        print("\n1️⃣  CREATE WORKSPACE")
+        print(f"   POST {BASE_URL}/api/v1/workspaces")
+        print(f"   Body: {json.dumps(WORKSPACE_CONFIG, indent=8)}")
         
         print("\n2️⃣  UPLOAD SCHEMA")
         print(f"   POST {BASE_URL}/api/v1/schema/upload")

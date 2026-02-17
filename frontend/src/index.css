@@ -33,6 +33,28 @@
     --ring: 222.2 84% 4.9%;
 
     --radius: 0.5rem;
+
+    --info: 221.2 83.2% 53.3%;      /* blue-600 */
+    --info-foreground: 0 0% 100%;   /* white */
+    --warning: 24.6 95% 53.1%;     /* orange */
+    --warning-foreground: 0 0% 100%; /* white */
+    --success: 142.1 76.2% 36.3%;   /* green */
+    --success-foreground: 0 0% 100%; /* white */
+    --violate: 262.1 83.3% 57.8%;   /* purple */
+    --violate-foreground: 0 0% 100%; /* white */
+    --earth: 25 30% 40%;           /* brown */
+    --earth-foreground: 0 0% 100%;  /* white */
+    --vintage: 40 30% 95%;         /* cream */
+    --vintage-foreground: 222.2 84% 4.9%; /* dark text */
+    --ocean: 199 89% 48%; 
+    --ocean-foreground: 0 0% 100%;
+  }
+
+  .ocean {
+    --background: 199 89% 48%; 
+    --foreground: 0 0% 100%;
+    --primary: 200 100% 60%;
+    --primary-foreground: 0 0% 0%;
   }
 
   .dark {
@@ -63,19 +85,81 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 212.7 26.8% 83.9%;
-  }
-}
 
-@layer base {
-  * {
-    @apply border-border;
+    --info: 217.2 91.2% 59.8%;
+    --info-foreground: 0 0% 100%;
+    --warning: 20.5 90.2% 48.2%;
+    --warning-foreground: 0 0% 100%;
+    --success: 142.1 70.6% 45.3%;
+    --success-foreground: 0 0% 100%;
+    --violate: 263.4 70% 50.4%;
+    --violate-foreground: 0 0% 100%;
+    --earth: 25 20% 50%;
+    --earth-foreground: 0 0% 100%;
+    --vintage: 40 10% 20%;
+    --vintage-foreground: 210 40% 98%;  
+  }
+
+  
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground overflow-x-hidden antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-behavior: auto;
+    overscroll-behavior-y: none;
+  }
+
+  #root {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
   }
 }
 
+
+.custom-scroll {
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: auto;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 9999px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary));
+}
+
+/* Global scrollbar styling - applies to all scrollable elements */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -94,7 +178,7 @@
   background: hsl(var(--primary));
 }
 
-/* Firefox */
+/* Firefox scrollbar styling */
 * {
   scrollbar-width: thin;
   scrollbar-color: hsl(var(--border)) transparent;

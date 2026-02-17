@@ -1,9 +1,9 @@
 """
-Migration: Make tenant_id optional for platform admins
+Migration: Make workspace_id optional for platform admins
 Author: System  
 Date: 2026-02-10
 
-Platform admins don't belong to any specific tenant.
+Platform admins don't belong to any specific workspace.
 They oversee the entire platform.
 """
 
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from config import settings
 
 async def migrate():
-    """Make tenant_id nullable for platform admins"""
+    """Make workspace_id nullable for platform admins"""
     
     db_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql://")
     parsed = urlparse(db_url)
@@ -32,25 +32,25 @@ async def migrate():
     
     try:
         print("=" * 70)
-        print("MAKING TENANT_ID OPTIONAL FOR PLATFORM ADMINS")
+        print("MAKING WORKSPACE_ID OPTIONAL FOR PLATFORM ADMINS")
         print("=" * 70)
         
         # Check current constraint
-        print("\nChecking current tenant_id constraint...")
+        print("\nChecking current workspace_id constraint...")
         
-        # Make tenant_id nullable (it might already be, but let's ensure)
-        print("\nMaking users.tenant_id nullable...")
+        # Make workspace_id nullable (it might already be, but let's ensure)
+        print("\nMaking users.workspace_id nullable...")
         await conn.execute("""
             ALTER TABLE users 
-            ALTER COLUMN tenant_id DROP NOT NULL;
+            ALTER COLUMN workspace_id DROP NOT NULL;
         """)
-        print("[OK] users.tenant_id is now NULLABLE")
+        print("[OK] users.workspace_id is now NULLABLE")
         
-        # Update platform admins to have NULL tenant_id
+        # Update platform admins to have NULL workspace_id
         print("\nUpdating platform admins...")
         result = await conn.execute("""
             UPDATE users 
-            SET tenant_id = NULL 
+            SET workspace_id = NULL 
             WHERE role = 'platform_admin';
         """)
         print(f"[OK] Updated platform admin users: {result}")
@@ -59,10 +59,10 @@ async def migrate():
         print("[SUCCESS] Migration complete!")
         print("=" * 70)
         print("\nData Model:")
-        print("  • platform_admin: tenant_id = NULL (no tenant)")
-        print("  • consumer_admin: tenant_id = their workspace")
-        print("  • tenant_admin:   tenant_id = their business")
-        print("  • tenant_user:    tenant_id = their business")
+        print("  • platform_admin: workspace_id = NULL (no workspace)")
+        print("  • consumer_admin: workspace_id = their workspace")
+        print("  • workspace_admin:   workspace_id = their business")
+        print("  • workspace_user:    workspace_id = their business")
         print("=" * 70)
         
     except Exception as e:

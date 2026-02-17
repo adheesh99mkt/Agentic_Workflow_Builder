@@ -3,6 +3,6 @@ Workers package
 Background workers for async task execution.
 """
 
-from workers.execution_worker import execution_worker
+from backend.workers.execution_worker import ExecutionWorkerService
 
-__all__ = ["execution_worker"]
+__all__ = ["ExecutionWorkerService"]

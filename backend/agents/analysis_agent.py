@@ -3,15 +3,16 @@ Enhanced Analysis Agent Engine - Production Ready
 Performs intelligent data analysis with rule evaluation, anomaly detection, and insights
 """
 
-from agents.base import AgentEngine, AgentContext, AgentWorkflow, AgentExecutionResult
-from adapters.base import DBReaderConfig, QueryResult
-from adapters.postgres import PostgresReader
-from adapters.mysql import MySQLReader
-from utils.db_helpers import get_decrypted_db_config
+from backend.agents.base import AgentEngine, AgentContext, AgentWorkflow, AgentExecutionResult
+from backend.adapters.base import DBReaderConfig, QueryResult
+from backend.adapters.postgres import PostgresReader
+from backend.adapters.mysql import MySQLReader
+from backend.utils.db_helpers import get_decrypted_db_config
 from typing import Dict, Any, List, Optional, Tuple
 from config import settings
-from agents.visualization_planner import get_visualization_planner
-from services.openai_client import get_openai_client
+from backend.agents.visualization_planner import get_visualization_planner
+from backend.services.developer.openai_client import get_openai_client
+from backend.services.studio.mcp_memory import mcp_memory_service
 import json
 import logging
 import time
@@ -902,3 +903,7 @@ Generate ONLY the SQL query:
             summary_lines.append(table_line)
         
         return "\n".join(summary_lines)
+
+
+# Create an alias for AnalysisAgent to match the expected import
+AnalysisAgent = AnalysisAgentEngine

@@ -3,7 +3,11 @@
     "allow": [
       "Bash(python -c:*)",
       "Bash(python migrations/006_workspace_roles_architecture.py:*)",
-      "Bash(python check_user_roles.py:*)"
+      "Bash(python check_user_roles.py:*)",
+      "Bash(python:*)",
+      "Bash(tasklist:*)",
+      "Bash(findstr:*)",
+      "Bash(npm install:*)"
     ]
   }
 }

@@ -1,10 +1,10 @@
 """
 Domain Expert Builder Agent Engine
-Transforms industry templates into working agents aligned with tenant schemas.
+Transforms industry templates into working agents aligned with workspace schemas.
 
 This builder is a domain-specialized intelligence layer that:
 - Understands industry-specific templates
-- Maps domain vocabulary to tenant schema
+- Maps domain vocabulary to workspace schema
 - Enriches intent with domain knowledge
 - Produces agent specifications for Report or Analysis builders
 
@@ -12,10 +12,11 @@ It does NOT execute queries or access DB directly.
 It only produces Agent Blueprint JSON.
 """
 
-from agents.base import AgentEngine, AgentContext, AgentWorkflow, AgentExecutionResult
+from backend.agents.base import AgentEngine, AgentContext, AgentWorkflow, AgentExecutionResult
 from typing import Dict, Any, List, Optional
-from config import settings
-from services.openai_client import get_openai_client
+from backend.config import settings
+from backend.services.developer.openai_client import get_openai_client
+from backend.services.studio.mcp_memory import mcp_memory_service
 import json
 import logging
 
@@ -71,7 +72,7 @@ DOMAIN_CONFIGS = {
     },
     "saas": {
         "name": "SaaS",
-        "core_entities": ["user", "subscription", "feature", "usage", "billing", "tenant"],
+        "core_entities": ["user", "subscription", "feature", "usage", "billing", "workspace","workspace"],
         "core_metrics": ["mrr", "arr", "churn_rate", "ltv", "cac", "dau", "mau"],
         "core_patterns": ["churn_prediction", "usage_spike", "downgrade_risk", "expansion_opportunity"],
         "mandatory_considerations": ["subscription_lifecycle", "trial_conversion", "feature_adoption"],
@@ -121,7 +122,7 @@ class DomainExpertEngine(AgentEngine):
     Pipeline:
     1. Identify domain from instruction or template
     2. Load domain configuration
-    3. Map domain entities to tenant schema
+    3. Map domain entities to workspace schema
     4. Enrich intent with domain knowledge
     5. Apply domain constraints and safety guardrails
     6. Generate agent blueprint for target builder (Report/Analysis)
@@ -147,7 +148,7 @@ class DomainExpertEngine(AgentEngine):
         # Step 2: Load domain config
         domain_config = DOMAIN_CONFIGS.get(domain_info.get("domain", ""), {})
 
-        # Step 3: Map domain entities to tenant schema
+        # Step 3: Map domain entities to workspace schema
         entity_mapping = await self._map_domain_entities(
             domain_config,
             context.schema_metadata,
@@ -319,7 +320,7 @@ Response (JSON only):
         schema_metadata: Dict[str, Any],
         user_input: str
     ) -> Dict[str, Any]:
-        """Map domain-specific entities to actual tenant schema tables/columns."""
+        """Map domain-specific entities to actual workspace schema tables/columns."""
         core_entities = domain_config.get("core_entities", [])
         vocabulary = domain_config.get("vocabulary", {})
         schema_summary = self._create_compact_schema_summary(schema_metadata)
@@ -556,6 +557,10 @@ Provide a brief 2-3 sentence summary with domain-specific insights:
     def get_supported_domains() -> List[Dict[str, Any]]:
         """Return list of supported domains with descriptions."""
         return [
-            {"id": key, "name": val["name"], "entities": val["core_entities"]}
+            {"id": key, "name": val["name"], "entities": val["core_entities"]}  
             for key, val in DOMAIN_CONFIGS.items()
         ]
+
+
+# Create an alias for DomainExpertAgent to match the expected import
+DomainExpertAgent = DomainExpertEngine

@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { userService } from '../services/userService';
+import { userService } from '../services/administration/userService';
 import { useAuthStore } from '../lib/auth';
 
 /**
  * Hook to get current user information from the backend
- * This includes tenant_id and role, avoiding local storage
+ * This includes workspace_id and role, avoiding local storage
  */
 export const useCurrentUser = () => {
     const { isAuthenticated } = useAuthStore();
