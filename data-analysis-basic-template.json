@@ -1,0 +1,40 @@
+{
+    "id": "data-analysis-basic",
+    "name": "Basic Data Analysis",
+    "description": "Perform basic data analysis and insights generation",
+    "engine_type": "analysis",
+    "category": "data",
+    "tags": [
+        "analysis",
+        "insights",
+        "data"
+    ],
+    "workflow_template": {
+        "intent": {
+            "objective": "Perform basic data analysis to generate insights",
+            "analysis_type": "descriptive",
+            "metrics": [
+                "count",
+                "average",
+                "trends"
+            ],
+            "entities": [
+                "data"
+            ]
+        },
+        "sql_template": "SELECT COUNT(*) as record_count FROM {table_name}",
+        "explanation": "This template provides a foundation for basic data analysis tasks.",
+        "metadata": {
+            "rules": [],
+            "anomaly_config": {
+                "enabled": false
+            }
+        }
+    },
+    "required_tables": [
+        "orders"
+    ],
+    "required_columns": [
+        "id"
+    ]
+}

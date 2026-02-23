@@ -17,7 +17,10 @@ export const useUpdateWorkspace = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (data: any) => workspaceService.updateWorkspace(user!.workspaceId!, data),
+        mutationFn: (data: any) => {
+            if (!user?.workspaceId) throw new Error('No workspace ID available');
+            return workspaceService.updateWorkspace(user.workspaceId, data);
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['workspace', user?.workspaceId] });
         }

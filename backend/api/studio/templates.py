@@ -15,7 +15,7 @@ import logging
 
 from backend.middleware.auth import get_current_user, TokenData
 from backend.database import get_db
-from backend.models import Agent, AgentSession, Workspace, User, SessionStatus, SessionType
+from backend.models import Agent, AgentSession, Workspace, User, SessionStatus, SessionType, AgentStatus
 
 logger = logging.getLogger(__name__)
 
@@ -254,18 +254,42 @@ async def clone_template(
     # Create draft agent from template
     agent_name = request.agent_name or f"{template['name']} (Draft)"
     
+    # Transform template workflow into proper AgentWorkflow structure
+    template_workflow = template["workflow_template"]
+    
+    # Create proper workflow definition with required fields
+    workflow_definition = {
+        "intent": template_workflow.get("intent", {
+            "objective": f"Execute {template['name']} template",
+            "description": template.get("description", "")
+        }),
+        "sql_query": template_workflow.get("sql_template", "SELECT 1"),  # Default query if not specified
+        "validation_steps": template_workflow.get("validation_steps", [
+            {"step": "schema_validation", "description": "Validate schema compatibility"},
+            {"step": "safety_check", "description": "Perform safety checks"}
+        ]),
+        "explanation": template_workflow.get("explanation", f"Template-based agent for {template['name']}"),
+        "preview_data": None,
+        "metadata": template_workflow.get("metadata", {
+            "template_id": template["id"],
+            "template_name": template["name"],
+            "category": template.get("category", "general")
+        })
+    }
+    
     agent = Agent(
         workspace_id=workspace.id,
         name=agent_name,
         description=template.get("description", ""),
-        engine_type=template["engine_type"],
-        workflow_definition=template["workflow_template"],
+        engine_type=template.get("engine_type", "report"),  # Use template's own engine type
+        workflow_definition=workflow_definition,
         created_by=user.id,
-        status="draft"  # Set initial status to draft
+        status=AgentStatus.active,  # Active so it can be executed immediately
     )
     
     db.add(agent)
     await db.flush()  # Get agent ID
+    await db.refresh(agent)  # Ensure agent has ID
     
     # Create agent session for refinement
     initial_context = {
@@ -279,18 +303,24 @@ async def clone_template(
     if request.initial_message:
         initial_context["initial_message"] = request.initial_message
     
+    logger.info(f"Creating session with session_type: {SessionType.creation}")
+    logger.info(f"SessionType.creation value: {SessionType.creation.value}")
+    logger.info(f"SessionType.creation type: {type(SessionType.creation)}")
+    
     session = AgentSession(
-        agent_id=agent.id,
+        workspace_id=workspace.id,
         user_id=user.id,
-        session_type=SessionType.CREATION,
-        status=SessionStatus.ACTIVE,
-        context=initial_context,
-        messages=[]
+        agent_id=agent.id,
+        session_type=SessionType.creation,
+        status=SessionStatus.active,
+        context=initial_context
     )
+    
+    logger.info(f"Session object created, session_type: {session.session_type}")
+    logger.info(f"Session session_type type: {type(session.session_type)}")
     
     db.add(session)
     await db.commit()
-    await db.refresh(agent)
     await db.refresh(session)
     
     logger.info(f"Cloned template {template_id} to agent {agent.id} with session {session.id}")

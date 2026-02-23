@@ -1,0 +1,93 @@
+{
+  "realm": "ai-platform",
+  "enabled": true,
+  "displayName": "AI Platform",
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "verifyEmail": false,
+  "resetPasswordAllowed": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 1800,
+  "clients": [
+    {
+      "clientId": "frontend-client",
+      "name": "Frontend Client",
+      "enabled": true,
+      "publicClient": true,
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://localhost:5173"
+      ],
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "backend-client",
+      "name": "Backend Client",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "se2j641SeUdDLDOW4r5wFSSBy6bljrXI",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:8000/*"
+      ]
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "platform_admin",
+        "description": "Platform Administrator - Full access"
+      },
+      {
+        "name": "consumer_admin",
+        "description": "Consumer Administrator"
+      },
+      {
+        "name": "workspace_admin",
+        "description": "Workspace Administrator"
+      },
+      {
+        "name": "workspace_user",
+        "description": "Workspace User"
+      },
+      {
+        "name": "workspace_analyst",
+        "description": "Workspace Analyst"
+      },
+      {
+        "name": "workspace_viewer",
+        "description": "Workspace Viewer (read-only)"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "admin@platform.com",
+      "email": "admin@platform.com",
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["platform_admin"]
+    }
+  ]
+}

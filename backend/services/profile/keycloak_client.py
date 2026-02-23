@@ -18,15 +18,17 @@ class KeycloakClientService:
     """
     def __init__(self):
         try:
-            # Authenticate via 'master' but manage target realm
+            # In python-keycloak 3.x, realm_name is used for the token URL.
+            # Authenticate against 'master' first, then switch to the target realm.
             self.admin = KeycloakAdmin(
                 server_url=settings.keycloak_url,
                 username=settings.keycloak_admin_user,
                 password=settings.keycloak_admin_password,
-                realm_name=settings.keycloak_realm,       # Target Realm (ai-platform)
-                user_realm_name="master",                 # Auth Realm (admin is here)
+                realm_name="master",
                 verify=False
             )
+            # Switch to target realm for all subsequent operations
+            self.admin.realm_name = settings.keycloak_realm
             # Client name for client roles
             self.client_name = "backend-client"
             logger.info(f"Connected to Keycloak Admin via 'master' auth flow, targeting realm '{settings.keycloak_realm}'")

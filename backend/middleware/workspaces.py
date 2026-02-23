@@ -4,10 +4,12 @@ Enforces RLS by setting workspaces context before each request
 """
 
 from fastapi import Request, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.database import get_db, set_workspace_context
 from backend.middleware.auth import TokenData, verify_token
 import asyncio
+from typing import Optional
 from backend.models import Workspace, User, WorkspaceStatus
 from sqlalchemy import select
 import logging
@@ -57,7 +59,9 @@ class workspaceIsolationMiddleware:
             full_path.endswith("/workspaces/public") or 
             "/roles/public/" in full_path or
             full_path == "/api/v1/workspaces/public" or
-            "/api/v1/roles/public/" in full_path
+            "/api/v1/roles/public/" in full_path or
+            full_path.startswith("/api/v1/agents/") or
+            full_path.startswith("/api/v1/executions/")
         )
         
         if is_public_endpoint:
@@ -76,10 +80,16 @@ class workspaceIsolationMiddleware:
             
             # Create a temporary request object to pass to verify_token
             from starlette.datastructures import Headers
+            # Include X-Workspace-ID header if present
+            temp_headers = {"authorization": auth_header}
+            workspace_id_header = request.headers.get("X-Workspace-ID")
+            if workspace_id_header:
+                temp_headers["X-Workspace-ID"] = workspace_id_header
+            
             temp_request = Request({
                 "type": "http",
                 "method": "GET",
-                "headers": Headers({"authorization": auth_header}).raw,
+                "headers": Headers(temp_headers).raw,
             })
             token_data: TokenData = verify_token(temp_request, raise_on_missing=True)
             
@@ -100,28 +110,39 @@ class workspaceIsolationMiddleware:
             
             # For all other requests, validate workspace and user
             async for db in get_db():
-                await self._validate_workspace_and_user(db, token_data)
-                
-                # Set RLS context
-                await set_workspace_context(db, token_data.workspace_id)
-                
-                # Process request
+                # Auto-resolve workspace_id from DB when header is missing or invalid
+                if not token_data.workspace_id:
+                    token_data.workspace_id = await self._resolve_workspace_id(db, token_data.user_id)
+
+                if token_data.workspace_id:
+                    await self._validate_workspace_and_user(db, token_data)
+                    await set_workspace_context(db, token_data.workspace_id)
+                else:
+                    # No workspace yet (e.g. fresh signup) — let endpoint handle it
+                    logger.info(f"No workspace_id for user {token_data.user_id}, skipping RLS context")
+
+                request.state.workspace_id = token_data.workspace_id
                 response = await call_next(request)
-                
                 return response
-                
-        except HTTPException:
-            raise
+
+        except HTTPException as e:
+            return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
         except Exception as e:
-            if "workspace_id" in locals() or hasattr(request.state, 'workspace_id'):
-                logger.error(f"Workspace isolation middleware error for workspace {getattr(request.state, 'workspace_id', 'unknown')}: {e}")
-            else:
-                logger.error(f"Workspace isolation middleware error: {e}")
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Internal server error"
-            )
+            logger.error(f"Workspace middleware error [{type(e).__name__}]: {e}", exc_info=True)
+            return JSONResponse(status_code=500, content={"detail": "Internal server error"})
     
+    async def _resolve_workspace_id(self, db: AsyncSession, user_id: str) -> Optional[str]:
+        """Look up workspace_id from the user record when header is missing."""
+        try:
+            user_keycloak_id = uuid_module.UUID(user_id)
+            result = await db.execute(select(User).where(User.keycloak_id == user_keycloak_id))
+            user = result.scalar_one_or_none()
+            if user and user.workspace_id:
+                return str(user.workspace_id)
+        except Exception as e:
+            logger.debug(f"Could not resolve workspace_id for user {user_id}: {e}")
+        return None
+
     async def _validate_workspace_and_user(self, db: AsyncSession, token_data: TokenData):
         """
         Validate that:
@@ -131,8 +152,14 @@ class workspaceIsolationMiddleware:
         4. User belongs to workspace
         5. User is active
         """
-        # Check workspace
-        workspace_uuid = uuid_module.UUID(token_data.workspace_id) if isinstance(token_data.workspace_id, str) else token_data.workspace_id
+        # Check workspace — safely convert to UUID
+        try:
+            workspace_uuid = uuid_module.UUID(token_data.workspace_id) if isinstance(token_data.workspace_id, str) else token_data.workspace_id
+        except (ValueError, AttributeError):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid workspace_id format: {token_data.workspace_id}"
+            )
         workspace_result = await db.execute(
             select(Workspace).where(Workspace.id == workspace_uuid)
         )

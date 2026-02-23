@@ -43,6 +43,7 @@ export const workspaceService = {
     },
 
     updateWorkspace: async (id: string, data: Partial<Workspace>): Promise<Workspace> => {
+        if (!id || id === 'undefined') throw new Error('Invalid workspace ID');
         const response = await api.patch(`/workspaces/${id}`, data);
         return response.data;
     }

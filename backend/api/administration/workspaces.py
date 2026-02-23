@@ -157,9 +157,14 @@ async def update_workspace(
     """Update workspace configuration"""
     is_platform_admin = "platform_admin" in current_user.roles
     workspace = await get_workspace_by_id_or_slug(db, workspace_id)
-    
-    is_workspace_admin = "workspace_admin" in current_user.roles and str(workspace.id) == current_user.workspace_id
-    
+
+    # workspace_admin OR consumer_admin can manage their own workspace
+    own_workspace = str(workspace.id) == current_user.workspace_id
+    is_workspace_admin = (
+        ("workspace_admin" in current_user.roles or "consumer_admin" in current_user.roles)
+        and own_workspace
+    )
+
     if not (is_platform_admin or is_workspace_admin):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 

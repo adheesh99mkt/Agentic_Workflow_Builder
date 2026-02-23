@@ -23,13 +23,82 @@ import uuid
 from backend.database import get_db
 from backend.models import (
     Workspace, User, WorkspaceRole, MasterRole, UserRole,
-    WorkspaceStatus, DBType
+    WorkspaceStatus, DBType, MasterPermissionMenu, RolePermissionMenuMapping
 )
 from backend.services.developer.encryption import encrypt_credentials
 from backend.config import settings
 
 import logging
 logger = logging.getLogger(__name__)
+
+# Permission names assigned to each master role for new workspaces.
+# Must stay in sync with backend/scripts/seed.py ROLE_PERMISSIONS.
+_ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
+    "consumer_admin": [
+        "view_dashboard", "view_studio", "view_agents", "create_agent", "update_agent",
+        "delete_agent", "execute_agent", "view_templates", "manage_templates",
+        "clone_template", "view_developer", "view_db_config", "manage_db_config",
+        "view_db_schema", "analyze_schema", "view_api_key", "manage_api_key",
+        "view_administration", "view_workspaces", "manage_workspaces", "view_users",
+        "manage_users", "manage_user_permissions", "invite_workspace_admin",
+        "invite_workspace_user", "view_profile", "manage_theme",
+        "view_settings", "manage_account", "manage_security", "manage_notifications",
+        "manage_preferences",
+    ],
+    "workspace_admin": [
+        "view_dashboard", "view_studio", "view_agents", "create_agent", "update_agent",
+        "delete_agent", "execute_agent", "view_templates", "manage_templates",
+        "clone_template", "view_developer", "view_db_config", "manage_db_config",
+        "view_db_schema", "analyze_schema", "view_api_key", "manage_api_key",
+        "view_administration", "view_workspaces", "manage_workspaces", "view_users",
+        "manage_users", "manage_user_permissions", "invite_workspace_user",
+        "view_profile", "manage_theme",
+        "view_settings", "manage_account", "manage_security", "manage_notifications",
+        "manage_preferences",
+    ],
+    "workspace_user": [
+        "view_dashboard", "view_studio", "view_agents", "execute_agent",
+        "view_templates", "clone_template", "view_developer", "view_db_config",
+        "view_db_schema", "view_api_key", "view_profile",
+        "view_settings", "manage_account", "manage_security", "manage_notifications",
+        "manage_preferences",
+    ],
+}
+
+
+async def _seed_permission_mappings(db: AsyncSession, workspace_roles_by_name: dict[str, "WorkspaceRole"]) -> None:
+    """
+    Create RolePermissionMenuMapping entries for all workspace roles.
+    Platform admin gets mappings for all permissions; others get role-specific sets.
+    """
+    try:
+        # Fetch all permissions once
+        all_perms_result = await db.execute(select(MasterPermissionMenu))
+        all_perms = all_perms_result.scalars().all()
+        perm_by_name: dict[str, "MasterPermissionMenu"] = {p.name: p for p in all_perms}
+
+        for role_name, workspace_role in workspace_roles_by_name.items():
+            if role_name == "platform_admin":
+                # Platform admin: grant all permissions
+                perm_names = list(perm_by_name.keys())
+            else:
+                perm_names = _ROLE_PERMISSIONS_MAP.get(role_name, [])
+
+            for perm_name in perm_names:
+                perm = perm_by_name.get(perm_name)
+                if not perm:
+                    logger.debug(f"Permission not found: {perm_name}")
+                    continue
+                mapping = RolePermissionMenuMapping(
+                    workspace_role_id=workspace_role.id,
+                    permission_id=perm.id,
+                )
+                db.add(mapping)
+
+        await db.flush()
+        logger.info(f"Seeded permission mappings for {len(workspace_roles_by_name)} workspace roles")
+    except Exception as e:
+        logger.error(f"Failed to seed permission mappings: {e}")
 
 onboarding_router = APIRouter(prefix='/onboarding', tags=['onboarding'])
 
@@ -292,6 +361,7 @@ async def signup(
                     # Continue with default role
             
             # Create all workspace roles
+            new_ws_roles_by_name: dict[str, WorkspaceRole] = {}
             for master_role in all_master_roles:
                 workspace_role = WorkspaceRole(
                     workspace_id=new_workspace.id,
@@ -300,16 +370,20 @@ async def signup(
                 )
                 db.add(workspace_role)
                 await db.flush()
-                
+                new_ws_roles_by_name[master_role.name] = workspace_role
+
                 # Keep reference to target role
                 if master_role.name == target_master_role_name:
                     workspace_role_to_assign = workspace_role
-            
+
             if not workspace_role_to_assign:
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail=f"System error: {target_master_role_name} master role not found"
                 )
+
+            # Seed permission mappings for all new workspace roles
+            await _seed_permission_mappings(db, new_ws_roles_by_name)
         
         # Get the master role name for the assigned workspace role
         stmt = select(MasterRole).where(MasterRole.id == workspace_role_to_assign.master_role_id)

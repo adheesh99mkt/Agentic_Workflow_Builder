@@ -1,0 +1,6 @@
+{
+  "engine_type": "analysis",
+  "name": "Test Analysis Agent",
+  "description": "Test agent for analysis",
+  "user_input": "Create an agent that can analyze data"
+}

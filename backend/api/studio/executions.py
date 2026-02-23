@@ -45,82 +45,119 @@ class ExecutionResponse(BaseModel):
 @executions_router.post("/", response_model=ExecutionResponse, status_code=status.HTTP_201_CREATED)
 async def execute_agent(
     exec_request: ExecutionRequest,
-    db: AsyncSession = Depends(get_db)
-    # Removed authentication for public access
+    current_user: TokenData = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
-    Execute an agent
-    
+    Execute an agent.
+
     Steps:
-    1. Load agent workflow
+    1. Load agent + workspace (for db_config / schema_metadata)
     2. Create execution record
-    3. Run agent engine
+    3. Run agent engine with real DB credentials
     4. Store results and logs
     5. Return execution result
     """
-    # No workspace context needed for public access
-    
     # Get agent
     agent_result = await db.execute(
         select(Agent).where(Agent.id == exec_request.agent_id)
     )
     agent = agent_result.scalar_one_or_none()
-    
+
     if not agent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Agent not found"
-        )
-    
-    if agent.status != AgentStatus.ACTIVE:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
+
+    if agent.status != AgentStatus.active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Agent is {agent.status}"
+            detail=f"Agent is not active (current status: {agent.status}). Activate the agent before executing.",
         )
-    
-    # For public access, use simplified execution without user/workspace validation
-    
-    # Create execution record with default values
-    
-    # Create execution record (simplified for public access)
+
+    # Load workspace to get db_config and schema_metadata
+    workspace_result = await db.execute(
+        select(Workspace).where(Workspace.id == agent.workspace_id)
+    )
+    workspace = workspace_result.scalar_one_or_none()
+    if not workspace:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Workspace for agent not found (workspace_id={agent.workspace_id}). "
+                   "Re-create the agent to associate it with your workspace.",
+        )
+    workspace_db_config = workspace.db_config or {}
+    workspace_schema = workspace.schema_metadata or {}
+
+    # Validate database connection BEFORE creating the execution record.
+    # Decrypt the config (if encrypted) so we can check the actual fields.
+    from backend.utils.db_helpers import get_decrypted_db_config
+    try:
+        if not workspace_db_config:
+            raise ValueError(
+                "No database connection configured for this workspace. "
+                "Please add your database credentials in Developer → Database Connection."
+            )
+        _resolved = get_decrypted_db_config(workspace_db_config)
+        _missing = [k for k in ("host", "database", "username", "password") if not _resolved.get(k)]
+        if _missing:
+            raise ValueError(
+                f"Workspace database not fully configured (missing: {', '.join(_missing)}). "
+                "Please complete your database credentials in Developer → Database Connection."
+            )
+    except ValueError as _ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(_ve))
+
+    # Resolve the executing user (for audit trail)
+    user_result = await db.execute(
+        select(User).where(User.keycloak_id == current_user.user_id)
+    )
+    user = user_result.scalar_one_or_none()
+
+    # Create execution record
     execution = AgentExecution(
         id=uuid.uuid4(),
-        workspace_id="public-workspace",  # Default workspace
+        workspace_id=agent.workspace_id,
         agent_id=agent.id,
-        user_id="public-user",           # Default user
-        status=ExecutionStatus.RUNNING,
-        retry_count=0
+        user_id=str(user.id) if user else None,
+        status=ExecutionStatus.running,
+        retry_count=0,
     )
-    
+
     db.add(execution)
     await db.commit()
     await db.refresh(execution)
-    
+
     # Execute agent
     try:
-        # Create context
+        logger.info(f"Starting execution for agent: {agent.id}")
+
+        # Build execution context with real workspace credentials
         context = AgentContext(
-            workspace_id=current_user.workspace_id,
-            user_id=current_user.user_id,
-            user_input="",  # Not needed for execution
-            schema_metadata=workspace.schema_metadata,
-            db_config=workspace.db_config
+            workspace_id=str(agent.workspace_id),
+            user_id=str(user.id) if user else str(current_user.user_id),
+            user_input="",
+            schema_metadata=workspace_schema,
+            db_config=workspace_db_config,
         )
         
         # Load workflow
+        logger.info("Loading workflow definition")
         workflow = AgentWorkflow(**agent.workflow_definition)
+        logger.info(f"Workflow loaded: {workflow}")
         
         # Get engine
+        logger.info(f"Creating engine instance for type: {agent.engine_type}")
         engine = agent_registry.create_instance(agent.engine_type)
         if not engine:
             raise Exception(f"Engine {agent.engine_type} not found")
+        logger.info("Engine created successfully")
         
         # Retrieve relevant execution patterns from MCP for enhanced execution
         try:
+            logger.info("Retrieving similar executions from MCP")
             similar_executions = await mcp_memory_service.retrieve_relevant_memories(
                 db=db,
                 agent_id=str(agent.id),
-                intent=agent.workflow_definition.get("intent", {}).get("original_input", ""),
+                intent=agent.workflow_definition.get("intent", {}).get("objective", ""),
                 limit=5
             )
             logger.info(f"Found {len(similar_executions)} similar executions for agent: {agent.id}")
@@ -134,17 +171,23 @@ async def execute_agent(
             # Continue without similar executions
         
         # Execute
+        logger.info("Executing agent")
         result = await engine.execute_agent(workflow, context)
+        logger.info(f"Execution result: success={result.success}")
         
         # Update execution record
         if result.success:
-            execution.status = ExecutionStatus.COMPLETED
-            execution.row_count = result.data.get("row_count") if result.data else None
+            execution.status = ExecutionStatus.completed
+            # row_count may be top-level (report) or nested in query_results (analysis)
+            execution.row_count = (
+                result.data.get("row_count")
+                or result.data.get("query_results", {}).get("row_count")
+            ) if result.data else None
             execution.execution_time_ms = result.data.get("execution_time_ms") if result.data else None
             execution.execution_log = result.execution_log
         else:
-            execution.status = ExecutionStatus.FAILED
-            execution.error_message = result.error
+            execution.status = ExecutionStatus.failed
+            execution.error_message = result.error or "Execution failed"
             execution.execution_log = result.execution_log
         
         execution.completed_at = datetime.utcnow()
@@ -152,13 +195,13 @@ async def execute_agent(
         await db.commit()
         await db.refresh(execution)
         
-        # Store execution in MCP for learning
+        # Store execution in MCP for learning (simplified for public access)
         try:
             await mcp_memory_service.store_execution_memory(
                 db=db,
                 agent_id=str(execution.agent_id),
                 execution_id=str(execution.id),
-                workspace_id=current_user.workspace_id,
+                workspace_id="public-workspace",  # Default for public access
                 intent=agent.workflow_definition.get("intent", {}).get("original_input", ""),
                 sql_query=agent.workflow_definition.get("sql_query", ""),
                 success=result.success,
@@ -177,10 +220,10 @@ async def execute_agent(
                     await mcp_memory_service.store_visualization_pattern_memory(
                         db=db,
                         agent_id=str(execution.agent_id),
-                        workspace_id=current_user.workspace_id,
+                        workspace_id="public-workspace",  # Default for public access
                         agent_type=agent.engine_type,
-                        data_structure={"columns": result.data.get("table_data", {}).get("columns", []),
-                                      "row_count": result.data.get("row_count", 0)},
+                        data_structure={"columns": result.data.get("query_results", {}).get("columns", []),
+                                      "row_count": result.data.get("row_count") or result.data.get("query_results", {}).get("row_count", 0)},
                         recommended_chart=suggestion.get("type", "unknown"),
                         success_metric=1.0,  # Successful execution implies good visualization
                         metadata={
@@ -209,7 +252,7 @@ async def execute_agent(
     except Exception as e:
         logger.error(f"Execution failed: {e}")
         
-        execution.status = ExecutionStatus.FAILED
+        execution.status = ExecutionStatus.failed
         execution.error_message = str(e)
         execution.completed_at = datetime.utcnow()
         
@@ -221,8 +264,8 @@ async def execute_agent(
                 db=db,
                 agent_id=str(execution.agent_id),
                 execution_id=str(execution.id),
-                workspace_id=current_user.workspace_id,
-                intent="unknown" if agent is None else agent.workflow_definition.get("intent", {}).get("original_input", ""),
+                workspace_id="public-workspace",  # Default for public access
+                intent="unknown" if agent is None else agent.workflow_definition.get("intent", {}).get("objective", ""),
                 sql_query="unknown" if agent is None else agent.workflow_definition.get("sql_query", ""),
                 success=False,
                 execution_time_ms=0,

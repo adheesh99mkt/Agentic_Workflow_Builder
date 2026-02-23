@@ -15,6 +15,7 @@ export function CreateAgent() {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const templateId = searchParams.get('template');
+    // const { data: templateData } = useTemplate(templateId || ''); // Will use later for template info display
 
     const cloneTemplate = useCloneTemplate();
     const createAgent = useCreateAgent();
@@ -26,18 +27,28 @@ export function CreateAgent() {
 
     const [input, setInput] = useState('');
     const [agentName, setAgentName] = useState('');
-    const [engineType, setEngineType] = useState('analysis');
+    const [engineType, setEngineType] = useState('domain'); // Default to domain for templates
     const [isConfirmed, setIsConfirmed] = useState(false);
 
     const scrollRef = useRef<HTMLDivElement>(null);
+    const cloneCalledRef = useRef(false);
 
-    // Initial setup
+    // Initial setup — cloneTemplate.mutate is intentionally excluded from deps;
+    // it's a stable React Query reference but the wrapping object changes each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => {
-        if (templateId && !sessionId) {
+        if (templateId && !cloneCalledRef.current) {
+            cloneCalledRef.current = true;
             cloneTemplate.mutate({ id: templateId }, {
                 onSuccess: (data) => {
                     setSessionId(data.session_id);
-                    setAgentName(data.agent_id); // Backend returns agent_id, but name is in template
+                    // Set agent name from template context if available
+                    if (data.agent_id) {
+                        setAgentName(`${data.agent_id} (Customized)`);
+                    }
+                },
+                onError: () => {
+                    cloneCalledRef.current = false;
                 }
             });
         }
@@ -159,9 +170,12 @@ export function CreateAgent() {
                             <Select
                                 value={engineType}
                                 onChange={(value: string) => setEngineType(value)}
-                                options={[
+                                options={templateId ? [
+                                    { value: 'domain', label: 'Domain Expert Engine (Template-Based Creation)' }
+                                ] : [
                                     { value: 'analysis', label: 'Analysis Engine (Insights & Anomaly Detection)' },
-                                    { value: 'report', label: 'Report Engine (SQL & Data Tables)' }
+                                    { value: 'report', label: 'Report Engine (SQL & Data Tables)' },
+                                    { value: 'domain', label: 'Domain Expert Engine (Industry Templates)' }
                                 ]}
                                 className="mb-4"
                             />

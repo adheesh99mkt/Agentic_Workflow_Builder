@@ -21,7 +21,7 @@ from sqlalchemy import Column, String, Integer, Boolean, DateTime, Text, Enum, F
 from sqlalchemy.dialects.postgresql import UUID, JSONB, INET
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-from backend.database import Base
+from ..database import Base
 import uuid
 import enum
 
@@ -107,12 +107,18 @@ class SessionStatus(str, enum.Enum):
     active = "active"
     completed = "completed"
     abandoned = "abandoned"
+    
+    def __str__(self):
+        return self.value
 
 
 class SessionType(str, enum.Enum):
     creation = "creation"
-    refinement = "refinement"
+    refinement = "refinement" 
     execution = "execution"
+    
+    def __str__(self):
+        return self.value
 
 
 class SeverityLevel(str, enum.Enum):

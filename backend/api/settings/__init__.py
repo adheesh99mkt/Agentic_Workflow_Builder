@@ -31,11 +31,14 @@ from fastapi import APIRouter
 
 # Import individual routers
 from backend.api.settings.settings import settings_router
+from backend.api.settings.theme import theme_router
+
 
 # Create main settings router
-settings_router = APIRouter(prefix="/settings", tags=["settings"])
+settings_router = APIRouter()
+
 
 # Include all sub-routers
 # No sub-routers to include for settings module
 
-__all__ = ['settings_router']
+__all__ = ['settings_router', 'themes_router']

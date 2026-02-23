@@ -79,11 +79,11 @@ def verify_token(request: Request, raise_on_missing: bool = True) -> TokenData:
         # --- ROLE EXTRACTION LOGIC ---
         all_roles = set()
         
-        # 1. Realm Roles - IGNORED as per request
-        # realm_access = payload.get("realm_access", {})
-        # if realm_access:
-        #     all_roles.update(realm_access.get("roles", []))
-            
+        # 1. Realm Roles (platform_admin lives here)
+        realm_access = payload.get("realm_access", {})
+        if realm_access:
+            all_roles.update(realm_access.get("roles", []))
+
         # 2. Client Roles (resource_access)
         resource_access = payload.get("resource_access", {})
         client_id = settings.keycloak_backend_client_id
@@ -176,7 +176,7 @@ async def get_current_user(
     if not token_data.user_id:
         return token_data
         
-    from models import WorkspaceRole, MasterRole
+    from backend.models import WorkspaceRole, MasterRole
 
     # Keycloak handled Authentication (we know WHO they are via token_data.user_id)
     # Now we handle Authorization (WHAT they can do permissions) via our DB
@@ -308,9 +308,9 @@ async def get_user_permissions(db: AsyncSession, user_id: str, role: str = None)
     """
     Get all permission codes/names for a user (uses permission service with Redis cache).
     """
-    from services.permission_service import get_permissions_for_user
+    from backend.services.administration.permission_service import permission_service
     try:
-        return await get_permissions_for_user(db, user_id)
+        return await permission_service.get_permissions_for_user(db, user_id)
     except Exception as e:
         logger.error(f"Error fetching user permissions: {e}")
         return []
@@ -506,7 +506,7 @@ async def get_visible_roles(db: AsyncSession, user_id: str) -> List[dict]:
     - display_name: User-friendly name
     - is_system_role: Boolean
     """
-    from models import User, MasterRole, WorkspaceRole
+    from backend.models import User, MasterRole, WorkspaceRole
 
     try:
         # Get user

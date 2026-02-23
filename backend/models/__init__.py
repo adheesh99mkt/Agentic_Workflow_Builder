@@ -1,1 +1,1 @@
-from backend.models.db_class import *
+from .db_class import *

@@ -7,7 +7,7 @@ export interface SignupRequest {
     password: string;
     workspace_name: string;
     workspace_slug: string;
-    role?: string; // workspace role ID from workspace_roles table
+    desired_role?: string; // role name: workspace_admin, consumer_admin, workspace_user
     workspace_id?: string; // optional, for joining existing workspaces
 }
 

@@ -1,7 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
-
-const API_URL = 'http://localhost:8000/api/v1/sessions';
+import api from '../services/api';
 
 export interface SessionMessage {
     role: 'user' | 'assistant';
@@ -26,9 +24,7 @@ export function useSession(sessionId: string | null) {
         queryKey: ['session', sessionId],
         queryFn: async () => {
             if (!sessionId) return null;
-            const { data } = await axios.get<SessionResponse>(`${API_URL}/${sessionId}`, {
-                headers: { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }
-            });
+            const { data } = await api.get<SessionResponse>(`/sessions/${sessionId}`);
             return data;
         },
         enabled: !!sessionId,
@@ -39,9 +35,7 @@ export function useSendMessage() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async ({ sessionId, message }: { sessionId: string; message: string }) => {
-            const { data } = await axios.post(`${API_URL}/${sessionId}/message`, { message }, {
-                headers: { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }
-            });
+            const { data } = await api.post(`/sessions/${sessionId}/message`, { message });
             return data;
         },
         onSuccess: (_, variables) => {
@@ -55,9 +49,7 @@ export function useConfirmAgent() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async ({ sessionId, activate = true }: { sessionId: string; activate?: boolean }) => {
-            const { data } = await axios.post(`${API_URL}/${sessionId}/confirm`, { activate }, {
-                headers: { Authorization: `Bearer ${localStorage.getItem('auth_token')}` }
-            });
+            const { data } = await api.post(`/sessions/${sessionId}/confirm`, { activate });
             return data;
         },
         onSuccess: () => {

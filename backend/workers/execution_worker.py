@@ -59,7 +59,7 @@ class ExecutionWorkerService:
 
                 # Update execution status to running
                 await self._update_execution_status(
-                    db, execution_id, ExecutionStatus.RUNNING
+                    db, execution_id, ExecutionStatus.running
                 )
 
                 # Dispatch webhook: execution.started
@@ -120,7 +120,7 @@ class ExecutionWorkerService:
                 )
                 execution = execution_result.scalar_one()
 
-                execution.status = ExecutionStatus.COMPLETED
+                execution.status = ExecutionStatus.completed
                 execution.result_data = result
                 execution.completed_at = end_time
                 execution.execution_time_ms = duration_ms
@@ -221,7 +221,7 @@ class ExecutionWorkerService:
         if execution:
             execution.status = status
 
-            if status == ExecutionStatus.RUNNING:
+            if status == ExecutionStatus.running:
                 execution.started_at = datetime.utcnow()
 
             await db.commit()
@@ -241,7 +241,7 @@ class ExecutionWorkerService:
         execution = result.scalar_one_or_none()
 
         if execution:
-            execution.status = ExecutionStatus.FAILED
+            execution.status = ExecutionStatus.failed
             execution.error_message = error
             execution.completed_at = datetime.utcnow()
 

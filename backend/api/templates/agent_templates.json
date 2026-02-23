@@ -1,0 +1,94 @@
+[
+  {
+    "id": "data-analysis-basic",
+    "name": "Data Analysis Agent",
+    "description": "Analyzes structured data and generates summaries, trends, and insights",
+    "engine_type": "analysis",
+    "category": "analytics",
+    "tags": ["data", "analysis", "reporting", "insights"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "analyze", "type": "analysis", "config": {"mode": "auto"}},
+        {"id": "summarize", "type": "summarize", "config": {}}
+      ]
+    },
+    "required_tables": [],
+    "required_columns": [],
+    "organization_type": null
+  },
+  {
+    "id": "report-generator",
+    "name": "Report Generator",
+    "description": "Generates formatted reports from data sources with charts and tables",
+    "engine_type": "report",
+    "category": "reporting",
+    "tags": ["report", "pdf", "charts", "export"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "format", "type": "format_report", "config": {"output": "pdf"}},
+        {"id": "deliver", "type": "deliver", "config": {}}
+      ]
+    },
+    "required_tables": [],
+    "required_columns": [],
+    "organization_type": null
+  },
+  {
+    "id": "customer-insights",
+    "name": "Customer Insights Agent",
+    "description": "Analyzes customer data to identify patterns, segments, and churn risk",
+    "engine_type": "analysis",
+    "category": "analytics",
+    "tags": ["customers", "segmentation", "churn", "CRM"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "segment", "type": "segment", "config": {"method": "auto"}},
+        {"id": "score", "type": "churn_scoring", "config": {}},
+        {"id": "report", "type": "summarize", "config": {}}
+      ]
+    },
+    "required_tables": ["customers"],
+    "required_columns": ["customer_id", "created_at"],
+    "organization_type": null
+  },
+  {
+    "id": "sales-summary",
+    "name": "Sales Summary Agent",
+    "description": "Produces daily, weekly, and monthly sales summaries with trend analysis",
+    "engine_type": "report",
+    "category": "sales",
+    "tags": ["sales", "revenue", "trends", "KPI"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "aggregate", "type": "aggregate", "config": {"period": "monthly"}},
+        {"id": "compare", "type": "period_compare", "config": {}},
+        {"id": "report", "type": "format_report", "config": {}}
+      ]
+    },
+    "required_tables": ["orders"],
+    "required_columns": ["order_id", "amount", "created_at"],
+    "organization_type": null
+  },
+  {
+    "id": "data-monitor",
+    "name": "Data Quality Monitor",
+    "description": "Continuously monitors data sources for anomalies, missing values, and schema drift",
+    "engine_type": "analysis",
+    "category": "monitoring",
+    "tags": ["monitoring", "data quality", "alerts", "anomaly"],
+    "workflow_template": {
+      "steps": [
+        {"id": "scan", "type": "data_scan", "config": {}},
+        {"id": "validate", "type": "validate", "config": {"rules": "auto"}},
+        {"id": "alert", "type": "alert", "config": {"threshold": 0.05}}
+      ]
+    },
+    "required_tables": [],
+    "required_columns": [],
+    "organization_type": null
+  }
+]

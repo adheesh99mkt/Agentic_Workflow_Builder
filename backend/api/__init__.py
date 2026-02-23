@@ -9,7 +9,7 @@ api_router = APIRouter(prefix="/api/v1")
 from .administration import administration_router
 from .developer import developer_router
 from .home import home_router
-from .profile import profile_router
+from .profile.auth import auth_router
 from .settings import settings_router
 from .studio import studio_router
 
@@ -17,7 +17,7 @@ from .studio import studio_router
 api_router.include_router(administration_router)
 api_router.include_router(developer_router)
 api_router.include_router(home_router)
-api_router.include_router(profile_router)
+api_router.include_router(auth_router)
 api_router.include_router(settings_router)
 api_router.include_router(studio_router)
 

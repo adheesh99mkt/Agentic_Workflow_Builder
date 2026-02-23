@@ -58,6 +58,13 @@ from backend.agents.report_agent import ReportAgentEngine
 from backend.agents.visualization_planner import VisualizationPlannerAgent, get_visualization_planner
 
 
+# Register agent engines
+agent_registry.register("analysis", AnalysisAgentEngine)
+agent_registry.register("domain", DomainExpertEngine)
+agent_registry.register("report", ReportAgentEngine)
+agent_registry.register("visualization", VisualizationPlannerAgent)
+
+
 # Export all agent components
 __all__ = [
     'AgentEngine',

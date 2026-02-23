@@ -1,6 +1,21 @@
 """
 Enhanced Analysis Agent Engine - Production Ready
-Performs intelligent data analysis with rule evaluation, anomaly detection, and insights
+Performs intelligent data analysis with rule evaluation, anomaly detection, and insights.
+
+Pipeline mirrors Report Agent structure (independent implementation):
+  create_agent:
+    1. Extract analysis intent (confidence + ambiguities)
+    2. Match analysis entities to DB schema
+    3. Generate data-extraction SQL
+    4. Validate SQL → regenerate with feedback on failure
+    5. Define analysis rules (LLM-driven)
+    6. Generate natural-language explanation
+    7. Suggest charts
+  execute_agent:
+    - Execute SQL with retry logic
+    - LLM SQL error correction on syntax failures
+    - Statistical analysis (rules, anomalies, quality, trends)
+    - AI-powered insights + result summary
 """
 
 from backend.agents.base import AgentEngine, AgentContext, AgentWorkflow, AgentExecutionResult
@@ -8,8 +23,8 @@ from backend.adapters.base import DBReaderConfig, QueryResult
 from backend.adapters.postgres import PostgresReader
 from backend.adapters.mysql import MySQLReader
 from backend.utils.db_helpers import get_decrypted_db_config
-from typing import Dict, Any, List, Optional, Tuple
-from config import settings
+from typing import Dict, Any, List, Optional
+from backend.config import settings
 from backend.agents.visualization_planner import get_visualization_planner
 from backend.services.developer.openai_client import get_openai_client
 from backend.services.studio.mcp_memory import mcp_memory_service
@@ -20,294 +35,983 @@ import statistics
 
 logger = logging.getLogger(__name__)
 
-# Configure OpenAI
-
 
 class AnalysisAgentEngine(AgentEngine):
     """
     Enhanced Analysis Agent Engine
-    
-    Features:
-    - Rule-based analysis
-    - Anomaly detection (statistical)
-    - Threshold monitoring
-    - Trend analysis
-    - Data quality checks
-    - Automated insights generation
+
+    Unique features vs Report Agent:
+    - Statistical anomaly detection (Z-score)
+    - Rule-based threshold monitoring
+    - Data quality scoring
+    - Trend detection in time-series
     - Risk scoring
-    - Comparative analysis
+    - AI-powered narrative insights
+
+    Pipeline structure mirrors Report Agent but is fully independent.
+    Changes to Report Agent do NOT affect this engine.
     """
-    
+
     def __init__(self):
         super().__init__(engine_type="analysis", version="2.0")
         self.max_retries = 2
-    
+
+    # =========================================================
+    # CREATE AGENT — 7-step pipeline (parallel to Report Agent)
+    # =========================================================
+
     async def create_agent(self, context: AgentContext) -> AgentWorkflow:
         """
-        Create analysis agent through AI-guided workflow
-        
+        Create analysis agent through AI-guided workflow.
+
         Pipeline:
-        1. Extract analysis intent
-        2. Generate data extraction SQL
-        3. Define analysis rules
-        4. Configure anomaly detection
-        5. Set thresholds and alerts
-        6. Validate workflow
+        1. Extract analysis intent (with confidence + ambiguities)
+        2. Match analysis entities to actual DB schema
+        3. Generate data-extraction SQL
+        4. Validate SQL (3-step); regenerate with feedback on failure
+        5. Define analysis rules via LLM
+        6. Generate natural-language explanation
+        7. Suggest chart types
         """
-        logger.info(f"Creating analysis agent for: {context.user_input}")
-        
-        # Step 1: Extract analysis intent
+        logger.info(f"Creating data analysing analysis agent for: {context.user_input}")
+
+        # Step 1: Extract intent with confidence scoring
         intent = await self._extract_analysis_intent(context.user_input, context.schema_metadata)
-        
-        # Step 2: Generate SQL for data extraction
-        sql_query = await self._generate_analysis_sql(intent, context.schema_metadata)
-        
-        # Step 3: Define analysis rules
-        rules = await self._define_analysis_rules(intent, context.schema_metadata)
-        
-        # Step 4: Configure anomaly detection
-        anomaly_config = await self._configure_anomaly_detection(intent)
-        
-        # Step 5: Set thresholds
-        thresholds = await self._define_thresholds(intent)
-        
-        # Step 6: Generate explanation
-        explanation = await self._generate_analysis_explanation(intent, rules)
-        
-        # Build workflow
+
+        # Step 2: Match analysis entities to actual schema columns
+        matched_schema = await self._match_analysis_schema(intent, context.schema_metadata)
+
+        # Step 3: Generate SQL using matched schema (with db_type + column type hints)
+        db_type = get_decrypted_db_config(context.db_config).get("type", "postgresql").lower() if context.db_config else "postgresql"
+        sql_query = await self._generate_analysis_sql(intent, matched_schema, context.schema_metadata, db_type)
+
+        # Step 4: Validate SQL; retry with error feedback once
+        validation = await self._validate_analysis_sql(sql_query, context.db_config)
+        if not validation["valid"]:
+            sql_query = await self._regenerate_analysis_sql_with_feedback(
+                intent, matched_schema, validation["errors"], context.schema_metadata, db_type
+            )
+            validation = await self._validate_analysis_sql(sql_query, context.db_config)
+
+        # Step 5: Define analysis rules via LLM
+        rules = await self._define_analysis_rules(intent, matched_schema)
+
+        # Step 6: Generate natural-language explanation
+        explanation = await self._generate_analysis_explanation(
+            intent, rules, validation.get("preview_data")
+        )
+
+        # Step 7: Suggest charts
+        chart_suggestions = await self._suggest_analysis_charts(
+            intent, validation.get("preview_data")
+        )
+
         workflow = AgentWorkflow(
             intent=intent,
             sql_query=sql_query,
-            validation_steps=["static_guard", "explain", "preview"],
+            validation_steps=[
+                {"step": "static_guard", "description": "SQL safety and injection checks"},
+                {"step": "explain", "description": "Query plan validation via EXPLAIN"},
+                {"step": "preview", "description": "Preview first 5 rows"},
+            ],
             explanation=explanation,
             metadata={
                 "analysis_type": intent.get("analysis_type", "general"),
+                "matched_schema": matched_schema,
                 "rules": rules,
-                "anomaly_config": anomaly_config,
-                "thresholds": thresholds,
-                "metrics": intent.get("metrics", [])
-            }
+                "anomaly_config": {
+                    "enabled": True,
+                    "method": "z_score",
+                    "z_score_threshold": 3.0,
+                    "min_data_points": 10,
+                },
+                "thresholds": {"critical": 90, "warning": 70, "info": 50},
+                "metrics": intent.get("metrics", []),
+                "chart_suggestions": chart_suggestions,
+                "estimated_rows": validation.get("estimated_rows", 0),
+                "confidence": intent.get("confidence", 1.0),
+            },
         )
-        
-        logger.info(f"Analysis agent created: {intent.get('analysis_type')}")
+
+        logger.info(f"Analysis agent created: type={intent.get('analysis_type')}, confidence={intent.get('confidence')}")
         return workflow
-    
+
+    # =========================================================
+    # EXECUTE AGENT — with retry + LLM SQL correction
+    # =========================================================
+
     async def execute_agent(
         self,
         workflow: AgentWorkflow,
-        context: AgentContext
+        context: AgentContext,
     ) -> AgentExecutionResult:
         """
-        Execute analysis agent with comprehensive analysis
+        Execute analysis agent with retry logic and LLM error recovery.
         """
         logger.info("Executing analysis agent")
-        
-        try:
-            # Get decrypted DB config
-            db_config_dict = get_decrypted_db_config(context.db_config)
-            
-            # Create DB reader
-            db_reader = await self._create_db_reader(db_config_dict)
-            
+
+        # Store original SQL for error recovery
+        original_sql = workflow.sql_query
+        sanitized_sql = self._extract_sql_from_response(workflow.sql_query)
+        if sanitized_sql != workflow.sql_query:
+            logger.info("Extracted SQL from response wrapper in workflow.sql_query")
+            workflow.sql_query = sanitized_sql
+            original_sql = sanitized_sql
+
+        retry_count = 0
+        last_error = None
+
+        while retry_count <= self.max_retries:
             try:
-                # Connect and execute query
-                await db_reader.connect()
-                
-                start_time = time.time()
-                result = await db_reader.execute_query(workflow.sql_query)
-                execution_time = int((time.time() - start_time) * 1000)
-                
-                # Perform analysis
-                analysis_results = await self._perform_comprehensive_analysis(
-                    result,
-                    workflow.metadata
-                )
-                
-                # Generate insights
-                insights = await self._generate_insights(
-                    workflow.intent,
-                    result,
-                    analysis_results
-                )
-                
-                # Calculate risk score
-                risk_score = self._calculate_risk_score(analysis_results)
-                
-                # Generate chart suggestions
-                planner = get_visualization_planner()
-                chart_suggestions = planner.suggest_visualizations(
-                    data=result.rows,
-                    columns=result.columns,
-                    intent=workflow.intent
-                )
-                
-                # Return success
-                return AgentExecutionResult(
-                    success=True,
-                    workflow=workflow,
-                    data={
-                        "query_results": {
-                            "columns": result.columns,
-                            "rows": result.rows,
-                            "row_count": result.row_count
+                db_config_dict = get_decrypted_db_config(context.db_config)
+                db_reader = await self._create_db_reader(db_config_dict)
+
+                try:
+                    await db_reader.connect()
+
+                    start_time = time.time()
+                    result = await db_reader.execute_query(workflow.sql_query)
+                    execution_time = int((time.time() - start_time) * 1000)
+
+                    # Statistical + rule-based analysis (no LLM)
+                    analysis_results = await self._perform_comprehensive_analysis(
+                        result, workflow.metadata
+                    )
+
+                    # Risk scoring (no LLM)
+                    risk_score = self._calculate_risk_score(analysis_results)
+
+                    # AI insights (LLM)
+                    insights = await self._generate_insights(
+                        workflow.intent, result, analysis_results
+                    )
+
+                    # AI result summary (LLM)
+                    summary = await self._generate_result_summary(workflow.intent, result, insights)
+
+                    # Chart suggestions
+                    planner = get_visualization_planner()
+                    chart_suggestions = planner.suggest_visualizations(
+                        data=result.rows,
+                        columns=result.columns,
+                        intent=workflow.intent,
+                    )
+
+                    return AgentExecutionResult(
+                        success=True,
+                        workflow=workflow,
+                        data={
+                            "query_results": {
+                                "columns": result.columns,
+                                "rows": result.rows,
+                                "row_count": result.row_count,
+                            },
+                            "analysis": analysis_results,
+                            "insights": insights,
+                            "risk_score": risk_score,
+                            "chart_suggestions": chart_suggestions,
+                            "execution_time_ms": execution_time,
+                            "summary": summary,
                         },
-                        "analysis": analysis_results,
-                        "insights": insights,
-                        "risk_score": risk_score,
-                        "chart_suggestions": chart_suggestions,
-                        "execution_time_ms": execution_time,
-                        "summary": self._generate_summary(analysis_results, insights)
-                    },
-                    execution_log={
-                        "steps": [
-                            "Connected to database",
-                            f"Executed query in {execution_time}ms",
-                            f"Retrieved {result.row_count} rows",
-                            f"Applied {len(workflow.metadata.get('rules', []))} analysis rules",
-                            f"Generated {len(insights)} insights"
-                        ],
-                        "sql": workflow.sql_query
-                    }
-                )
-                
+                        execution_log={
+                            "steps": [
+                                "Connected to database",
+                                f"Executed query in {execution_time}ms",
+                                f"Retrieved {result.row_count} rows",
+                                f"Applied {len(workflow.metadata.get('rules', []))} analysis rules",
+                                f"Generated {len(insights)} insights",
+                            ],
+                            "retry_count": retry_count,
+                            "sql": workflow.sql_query,
+                        },
+                    )
+
+                finally:
+                    await db_reader.disconnect()
+
+            except Exception as e:
+                last_error = str(e)
+                retry_count += 1
+                logger.warning(f"Analysis execution attempt {retry_count} failed: {e}")
+
+                error_category = self._categorize_error(str(e))
+
+                if retry_count <= self.max_retries:
+                    if error_category == "syntax":
+                        logger.info(f"Attempting LLM SQL correction (retry {retry_count})...")
+                        # Prefer context.schema_metadata (has column types) over matched_schema (names only)
+                        schema_for_correction = context.schema_metadata or workflow.metadata.get("matched_schema", {})
+                        schema_summary = self._create_schema_summary(schema_for_correction)
+                        # Build extra_context from error clues
+                        extra_context = ""
+                        error_str = str(e)
+
+                        # If the error is specifically about date format, try both common formats
+                        if "date/time field value out of range" in error_str.lower() or "invalid input syntax for type" in error_str.lower():
+                            # Try with YYYY-MM-DD format first (more common)
+                            date_formats = ['YYYY-MM-DD', 'MM/DD/YYYY']
+                            for date_format in date_formats:
+                                fixed_sql = original_sql.replace(
+                                    "TO_TIMESTAMP(column->>'value', 'MM/DD/YYYY')",
+                                    f"TO_TIMESTAMP(column->>'value', '{date_format}')"
+                                )
+                                fixed_sql = fixed_sql.replace(
+                                    "TO_TIMESTAMP(icap_invoice.invoice_date->>'value', 'MM/DD/YYYY')",
+                                    f"TO_TIMESTAMP(icap_invoice.invoice_date->>'value', '{date_format}')"
+                                )
+                                fixed_sql = fixed_sql.replace(
+                                    "TO_TIMESTAMP(icap_invoice.due_date->>'value', 'MM/DD/YYYY')",
+                                    f"TO_TIMESTAMP(icap_invoice.due_date->>'value', '{date_format}')"
+                                )
+                                
+                                # Test if this fixes the issue
+                                if fixed_sql != original_sql:
+                                    logger.info(f"Trying date format: {date_format}")
+                                    workflow.sql_query = fixed_sql
+                                    break
+                            
+                            # Continue with the rest of the error handling
+                            continue
+
+                        # Detect nested JSONB structure from the error message
+                        jsonb_key_hint = self._detect_jsonb_nested_key(error_str)
+                        if jsonb_key_hint:
+                            extra_context += (
+                                f"\nIMPORTANT — The JSONB column stores a complex object. "
+                                f"The actual value is under the key '{jsonb_key_hint}'. "
+                                f"Use column->>'{ jsonb_key_hint }' to extract it. "
+                                f"For dates: TO_TIMESTAMP(column->>'{ jsonb_key_hint }', 'YYYY-MM-DD') "
+                                f"or (column->>'{ jsonb_key_hint }')::timestamp. "
+                                f"For numbers: (column->>'{ jsonb_key_hint }')::numeric. "
+                                f"Replace ALL #>> '{{}}' casts in the SQL with ->>'{ jsonb_key_hint }' casts.\n"
+                            )
+                            logger.info(f"Detected JSONB nested key: '{jsonb_key_hint}'")
+
+                        # For enum errors, fetch the actual valid values from the DB
+                        if "enum" in error_str.lower():
+                            import re as _re
+                            m = _re.search(r'for enum (\w+)', error_str)
+                            if m:
+                                enum_name = m.group(1)
+                                try:
+                                    db_cfg = get_decrypted_db_config(context.db_config)
+                                    enum_values = await self._get_enum_values_from_db(enum_name, db_cfg)
+                                    if enum_values:
+                                        extra_context += (
+                                            f"\nIMPORTANT — Valid values for enum '{enum_name}': "
+                                            f"{enum_values}\nYou MUST use one of these exact values.\n"
+                                        )
+                                        logger.info(f"Fetched enum values for {enum_name}: {enum_values}")
+                                except Exception as enum_e:
+                                    logger.warning(f"Could not fetch enum values: {enum_e}")
+                        db_type = get_decrypted_db_config(context.db_config).get("type", "postgresql").lower()
+                        fixed_sql = await self._fix_analysis_sql_with_llm(
+                            original_sql=original_sql,
+                            error_message=error_str,
+                            schema_summary=schema_summary,
+                            intent=workflow.intent,
+                            extra_context=extra_context,
+                            db_type=db_type,
+                        )
+                        if fixed_sql != workflow.sql_query:
+                            workflow.sql_query = fixed_sql
+                            logger.info("SQL updated with LLM correction")
+                        else:
+                            logger.warning("LLM correction returned same SQL — stopping retries")
+                            break
+
+                    elif error_category == "permission":
+                        logger.error("Permission error — not retrying")
+                        break
+
+                    backoff_time = 2 ** retry_count if error_category in ("connection", "timeout") else 1
+                    logger.info(f"Retrying in {backoff_time}s...")
+                    await self._async_sleep(backoff_time)
+
+        logger.error(f"Analysis agent execution failed after {retry_count} attempts")
+        return AgentExecutionResult(
+            success=False,
+            workflow=workflow,
+            error=f"Execution failed after {retry_count} retries: {last_error}",
+            execution_log={
+                "steps": [f"Retry {i + 1}: Failed" for i in range(retry_count)],
+                "retry_count": retry_count,
+                "final_error": last_error,
+            },
+        )
+
+    # =========================================================
+    # CREATE PIPELINE — LLM STEPS (independent implementations)
+    # =========================================================
+
+    async def _extract_analysis_intent(
+        self,
+        user_input: str,
+        schema_metadata: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Step 1: Extract analysis intent with confidence scoring and ambiguity detection.
+        """
+        filtered_schema = self._filter_relevant_tables(user_input, schema_metadata)
+        schema_summary = self._create_schema_summary(filtered_schema)
+
+        prompt = f"""
+You are a data analysis expert. Extract the analysis intent from the user's request.
+
+User Request: "{user_input}"
+
+Available Schema (filtered to relevant tables):
+{schema_summary}
+
+Provide a JSON response with:
+1. objective: Clear description of what analysis to perform
+2. analysis_type: One of (threshold_monitoring, anomaly_detection, trend_analysis, data_quality, comparative, general)
+3. metrics: List of metric column names to analyze
+4. entities: List of tables/columns involved
+5. conditions: Any filtering conditions (e.g. date ranges, status filters)
+6. time_range: Any time-based filtering
+7. confidence: Float 0-1 — how clearly defined the request is
+8. ambiguities: List of unclear aspects (empty list if clear)
+
+Response (JSON only):
+"""
+
+        response = await self._call_openai(prompt, temperature=0.3)
+        try:
+            intent = json.loads(self._strip_json_fences(response))
+        except (json.JSONDecodeError, ValueError):
+            logger.warning(f"Intent JSON parse failed, using fallback. Raw: {response[:200]}")
+            intent = {
+                "objective": user_input,
+                "analysis_type": "general",
+                "metrics": [],
+                "entities": [],
+                "conditions": [],
+                "time_range": None,
+                "confidence": 0.5,
+                "ambiguities": ["Could not parse intent from user input"],
+            }
+
+        logger.debug(f"Extracted analysis intent: {intent}")
+        return intent
+
+    async def _match_analysis_schema(
+        self,
+        intent: Dict[str, Any],
+        schema_metadata: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Step 2: Match analysis entities and metrics to actual DB schema columns.
+        """
+        schema_summary = self._create_schema_summary(schema_metadata)
+
+        prompt = f"""
+Match the analysis intent to the actual database schema.
+
+Intent:
+{json.dumps(intent, indent=2)}
+
+Available Schema:
+{schema_summary}
+
+Provide JSON with:
+1. tables: List of tables to use, each with relevant columns
+2. metric_columns: Actual column names to use for the metrics
+3. joins: Required join conditions between tables
+4. filters: Column-level filter conditions
+5. time_column: Column to use for time-series (if applicable, else null)
+
+Response (JSON only):
+"""
+
+        response = await self._call_openai(prompt, temperature=0.2)
+        try:
+            matched = json.loads(self._strip_json_fences(response))
+        except (json.JSONDecodeError, ValueError):
+            logger.warning("Schema match JSON parse failed, using empty schema")
+            matched = {"tables": [], "metric_columns": [], "joins": [], "filters": [], "time_column": None}
+
+        logger.debug(f"Matched analysis schema: {matched}")
+        return matched
+
+    async def _generate_analysis_sql(
+        self,
+        intent: Dict[str, Any],
+        matched_schema: Dict[str, Any],
+        schema_metadata: Optional[Dict[str, Any]] = None,
+        db_type: str = "postgresql",
+    ) -> str:
+        """
+        Step 3: Generate optimized SQL for data extraction.
+        Uses actual column types from schema_metadata so LLM generates correct casts
+        for special types (JSONB, custom enums, etc.) from the start.
+        """
+        type_hints = self._build_column_type_hints(matched_schema, schema_metadata or {}, db_type)
+        prompt = f"""
+Generate a {db_type.upper()} SQL query to extract data for analysis.
+
+Analysis Intent:
+{json.dumps(intent, indent=2)}
+
+Matched Schema:
+{json.dumps(matched_schema, indent=2)}
+{type_hints}
+Requirements:
+1. Include all metric columns needed for analysis
+2. Include time column if time_column is specified (for trend analysis)
+3. Use appropriate JOINs from matched_schema.joins
+4. Apply only the filters from matched_schema.filters — do NOT invent extra WHERE conditions
+5. DO NOT add LIMIT (added automatically at execution)
+6. Order by time column if present, else by primary key
+7. Use table aliases for readability
+8. Apply type casts shown in "Column Type Notes" above (if any)
+
+Return ONLY the SQL query with no explanation, no markdown, no JSON:
+"""
+
+        sql = await self._call_openai_sql(prompt)
+        sql = self._extract_sql_from_response(sql)
+        logger.debug(f"Generated analysis SQL: {sql[:200]}")
+        return sql
+
+    async def _validate_analysis_sql(
+        self,
+        sql: str,
+        db_config: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Step 4a: Validate SQL — static guard → EXPLAIN → 5-row preview.
+        """
+        result = {
+            "valid": True,
+            "errors": [],
+            "warnings": [],
+            "preview_data": None,
+            "estimated_rows": 0,
+        }
+
+        if not sql or not sql.strip():
+            result["valid"] = False
+            result["errors"].append("Empty SQL generated")
+            return result
+
+        try:
+            if not db_config:
+                logger.debug("No DB config — skipping live SQL validation")
+                return result
+
+            db_config_dict = get_decrypted_db_config(db_config)
+            db_reader = await self._create_db_reader(db_config_dict)
+
+            try:
+                await db_reader.connect()
+
+                # EXPLAIN for row estimate
+                try:
+                    explain_result = await db_reader.explain_query(sql)
+                    result["estimated_rows"] = self._extract_row_estimate(explain_result)
+                except Exception as explain_err:
+                    logger.warning(f"EXPLAIN failed: {explain_err}")
+
+                # 5-row preview
+                preview = await db_reader.execute_query(sql, limit=5)
+                result["preview_data"] = {
+                    "columns": preview.columns,
+                    "rows": preview.rows[:5],
+                }
+
             finally:
                 await db_reader.disconnect()
-                
+
         except Exception as e:
-            logger.error(f"Analysis agent execution failed: {e}")
-            return AgentExecutionResult(
-                success=False,
-                workflow=workflow,
-                error=str(e),
-                execution_log={
-                    "steps": ["Execution failed"],
-                    "error": str(e)
-                }
+            result["valid"] = False
+            result["errors"].append(str(e))
+            logger.error(f"Analysis SQL validation failed: {e}")
+
+        return result
+
+    async def _regenerate_analysis_sql_with_feedback(
+        self,
+        intent: Dict[str, Any],
+        matched_schema: Dict[str, Any],
+        errors: List[str],
+        schema_metadata: Optional[Dict[str, Any]] = None,
+        db_type: str = "postgresql",
+    ) -> str:
+        """
+        Step 4b: Regenerate SQL incorporating validation error feedback.
+        """
+        type_hints = self._build_column_type_hints(matched_schema, schema_metadata or {}, db_type)
+        prompt = f"""
+The previous {db_type.upper()} SQL query for data analysis had errors. Generate a corrected version.
+
+Analysis Intent:
+{json.dumps(intent, indent=2)}
+
+Matched Schema:
+{json.dumps(matched_schema, indent=2)}
+{type_hints}
+Errors from previous attempt:
+{json.dumps(errors, indent=2)}
+
+IMPORTANT: Fix ONLY the errors listed above. Do NOT add WHERE conditions or filters not in the original intent.
+Apply column type casts from "Column Type Notes" (if any).
+
+Return ONLY the corrected SQL query, no explanation, no markdown, no JSON:
+"""
+
+        sql = await self._call_openai_sql(prompt)
+        return self._extract_sql_from_response(sql)
+
+    async def _define_analysis_rules(
+        self,
+        intent: Dict[str, Any],
+        matched_schema: Dict[str, Any],
+    ) -> List[Dict[str, Any]]:
+        """
+        Step 5: Define analysis rules via LLM based on intent and schema.
+        """
+        prompt = f"""
+Define analysis rules for monitoring and threshold checks.
+
+Analysis Intent:
+{json.dumps(intent, indent=2)}
+
+Available Metric Columns:
+{json.dumps(matched_schema.get('metric_columns', []), indent=2)}
+
+Generate 3-6 analysis rules as a JSON array. Each rule must have:
+- name: Descriptive rule name
+- type: One of (threshold, null_check, duplicate_check, range_check, pattern_check)
+- column: Column name to check
+- condition: One of (greater_than, less_than, equals, not_null, is_duplicate, in_range)
+- threshold: Numeric threshold (for threshold/range rules) or null
+- severity: One of (critical, warning, info)
+
+Response (JSON array only):
+"""
+
+        response = await self._call_openai(prompt, temperature=0.3)
+        try:
+            rules = json.loads(self._strip_json_fences(response))
+            if not isinstance(rules, list):
+                rules = []
+        except (json.JSONDecodeError, ValueError):
+            logger.warning("Rules JSON parse failed, using empty rules list")
+            rules = []
+
+        logger.debug(f"Defined {len(rules)} analysis rules")
+        return rules
+
+    async def _generate_analysis_explanation(
+        self,
+        intent: Dict[str, Any],
+        rules: List[Dict[str, Any]],
+        preview_data: Optional[Dict[str, Any]],
+    ) -> str:
+        """
+        Step 6: Generate natural-language explanation of what this analysis agent does.
+        """
+        preview_context = ""
+        if preview_data and preview_data.get("rows"):
+            preview_context = f"\nSample data preview ({len(preview_data['rows'])} rows): columns = {preview_data['columns']}"
+
+        prompt = f"""
+Explain this data analysis agent to a business user in 2-3 sentences.
+
+Analysis Goal: {intent.get('objective')}
+Analysis Type: {intent.get('analysis_type')}
+Rules Count: {len(rules)}
+{preview_context}
+
+Describe:
+1. What data it monitors
+2. What it checks for (thresholds, anomalies, trends)
+3. What insights it will surface
+"""
+
+        explanation = await self._call_openai(prompt, temperature=0.5)
+        return explanation.strip()
+
+    async def _suggest_analysis_charts(
+        self,
+        intent: Dict[str, Any],
+        preview_data: Optional[Dict[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        """
+        Step 7: Suggest appropriate chart types using the Visualization Planner.
+        """
+        if not preview_data or not preview_data.get("rows"):
+            return [{"type": "table", "title": "Analysis Results", "priority": 1}]
+
+        try:
+            planner = get_visualization_planner()
+            return planner.suggest_visualizations(
+                data=preview_data["rows"],
+                columns=preview_data["columns"],
+                intent=intent,
             )
+        except Exception as e:
+            logger.error(f"Chart suggestion failed: {e}")
+            return [{"type": "table", "title": "Analysis Results", "priority": 1}]
+
+    # =========================================================
+    # EXECUTE PIPELINE — LLM STEPS
+    # =========================================================
+
+    async def _generate_insights(
+        self,
+        intent: Dict[str, Any],
+        result: QueryResult,
+        analysis: Dict[str, Any],
+    ) -> List[str]:
+        """
+        Generate AI-powered narrative insights from analysis results.
+        """
+        prompt = f"""
+Based on this data analysis, generate 3-5 key business insights.
+
+Analysis Goal: {intent.get('objective')}
+Analysis Type: {intent.get('analysis_type')}
+
+Data Summary:
+- Total Rows: {result.row_count}
+- Rule Violations: {sum(1 for r in analysis.get('rule_results', []) if not r.get('passed'))}
+- Anomalies Detected: {len(analysis.get('anomalies', []))}
+- Data Quality Score: {analysis.get('data_quality', {}).get('score', 100)}
+- Trends Found: {len(analysis.get('trends', []))}
+
+Statistics:
+{json.dumps(analysis.get('statistics', {}), indent=2)}
+
+Respond with a JSON array of insight strings only:
+"""
+
+        try:
+            response = await self._call_openai(prompt, temperature=0.5)
+            insights = json.loads(self._strip_json_fences(response))
+            return insights if isinstance(insights, list) else [response]
+        except Exception:
+            return self._generate_fallback_insights(analysis)
+
+    async def _generate_result_summary(
+        self,
+        intent: Dict[str, Any],
+        result: QueryResult,
+        insights: List[str],
+    ) -> str:
+        """
+        Generate an executive summary of the analysis execution results.
+        """
+        prompt = f"""
+Summarize these analysis results for a business stakeholder in 1-2 sentences.
+
+Analysis Goal: {intent.get('objective')}
+Rows Analyzed: {result.row_count}
+Top Insights: {insights[:3]}
+
+Provide a brief executive summary:
+"""
+
+        try:
+            summary = await self._call_openai(prompt, temperature=0.5)
+            return summary.strip()
+        except Exception:
+            return f"Analysis completed. {result.row_count} rows analyzed. {'; '.join(insights[:2])}"
+
+    @staticmethod
+    def _detect_jsonb_nested_key(error_message: str) -> Optional[str]:
+        """
+        When PostgreSQL shows: invalid input syntax for type X: '{"value": "...", ...}'
+        the error embeds the actual JSONB content that failed to cast.
+        Parse it to find which key holds the actual scalar value.
+
+        Returns the key name (e.g. 'value') or None if not detectable.
+        Works for any database that stores document-extraction style JSONB objects.
+        """
+        import re as _re, json as _json
+        # PostgreSQL error format: invalid input syntax for type X: "{ JSON }"
+        m = _re.search(
+            r'invalid input syntax for type [^:]+: "(\{.+\})"',
+            error_message,
+            _re.DOTALL,
+        )
+        if not m:
+            return None
+        try:
+            obj = _json.loads(m.group(1))
+            if not isinstance(obj, dict):
+                return None
+            # Prioritised list of keys commonly used in OCR/extraction systems
+            for key in ("value", "val", "data", "text", "amount", "date", "content"):
+                if key in obj and isinstance(obj[key], (str, int, float)):
+                    return key
+        except Exception:
+            pass
+        return None
+
+    async def _get_enum_values_from_db(self, enum_name: str, db_config: Dict[str, Any]) -> List[str]:
+        """Query the database for valid enum values. Only supported for PostgreSQL."""
+        import re as _re
+        if not _re.match(r'^\w+$', enum_name):
+            return []  # Safety: only allow valid identifiers
+
+        db_type = db_config.get("type", "postgresql").lower()
+
+        if db_type == "postgresql":
+            try:
+                import asyncpg
+                conn = await asyncpg.connect(
+                    host=db_config["host"],
+                    port=db_config.get("port", 5432),
+                    database=db_config["database"],
+                    user=db_config["username"],
+                    password=db_config["password"],
+                    ssl=db_config.get("ssl_enabled", False),
+                    timeout=10,
+                )
+                try:
+                    rows = await conn.fetch(
+                        f"SELECT unnest(enum_range(NULL::{enum_name}))::text AS v"
+                    )
+                    return [row['v'] for row in rows]
+                finally:
+                    await conn.close()
+            except Exception as e:
+                logger.warning(f"Could not fetch PostgreSQL enum values for {enum_name}: {e}")
+                return []
+
+        # MySQL, SQLite, etc. — enum values not discoverable via this method
+        logger.info(f"Enum value lookup not supported for db_type={db_type}")
+        return []
     
-    # ========== Analysis Methods ==========
-    
+    async def _detect_date_format(self, db_config: Dict[str, Any], table_name: str, column_name: str) -> str:
+        """
+        Detect the date format used in a JSONB column by sampling data.
+        Returns the appropriate date format string for TO_TIMESTAMP.
+        """
+        try:
+            db_reader = await self._create_db_reader(db_config)
+            await db_reader.connect()
+            
+            # Sample a few rows to detect date format
+            sample_query = f"""
+                SELECT {column_name}->>'value' as date_value
+                FROM {table_name}
+                WHERE {column_name} IS NOT NULL
+                LIMIT 5
+            """
+            
+            result = await db_reader.execute_query(sample_query)
+            await db_reader.disconnect()
+            
+            if not result.rows:
+                return 'YYYY-MM-DD'  # Default fallback
+            
+            # Analyze sample dates
+            dates = [row.get('date_value') for row in result.rows if row.get('date_value')]
+            if not dates:
+                return 'YYYY-MM-DD'
+            
+            # Check common date formats
+            for date_str in dates:
+                if not date_str:
+                    continue
+                    
+                # Try YYYY-MM-DD format (2026-01-29)
+                if len(date_str) == 10 and date_str[4] == '-' and date_str[7] == '-':
+                    try:
+                        year, month, day = date_str.split('-')
+                        if len(year) == 4 and len(month) == 2 and len(day) == 2:
+                            int(year)
+                            int(month)
+                            int(day)
+                            return 'YYYY-MM-DD'
+                    except:
+                        pass
+                
+                # Try MM/DD/YYYY format (01/29/2026)
+                elif len(date_str) == 10 and date_str[2] == '/' and date_str[5] == '/':
+                    try:
+                        month, day, year = date_str.split('/')
+                        if len(year) == 4 and len(month) == 2 and len(day) == 2:
+                            int(year)
+                            int(month)
+                            int(day)
+                            return 'MM/DD/YYYY'
+                    except:
+                        pass
+            
+            # Default to YYYY-MM-DD if no clear pattern
+            return 'YYYY-MM-DD'
+            
+        except Exception as e:
+            logger.warning(f"Failed to detect date format: {e}")
+            return 'YYYY-MM-DD'
+
+    async def _fix_analysis_sql_with_llm(
+        self,
+        original_sql: str,
+        error_message: str,
+        schema_summary: str,
+        intent: Dict[str, Any],
+        extra_context: str = "",
+        db_type: str = "postgresql",
+    ) -> str:
+        """
+        Use LLM to fix a failed SQL query based on the database error message.
+        """
+        # Build db-type-specific correction hints
+        if db_type == "postgresql":
+            db_specific_hints = """\
+2. If the error shows a JSONB column holds a complex object like {"value": "...", "confidence": ...}:
+   - The actual data is nested under a key (e.g. 'value'). Use column->>'value' to extract it.
+   - For dates: TO_TIMESTAMP(column->>'value', 'YYYY-MM-DD') or (column->>'value')::timestamp
+   - For numbers: (column->>'value')::numeric
+   - Replace ALL #>> '{}' casts with ->>'value' casts if the JSONB contains a nested object.
+   - If the JSONB is a simple scalar string, use (column #>> '{}')::timestamp or ::numeric
+3. If the error mentions "invalid input value for enum" and valid enum values are listed above — use one of those exact values in the WHERE clause."""
+        elif db_type == "mysql":
+            db_specific_hints = """\
+2. MySQL uses CAST(column AS DATETIME) or CAST(column AS DECIMAL) for type conversions.
+3. MySQL enum errors: use the exact case-sensitive value from the enum definition."""
+        else:
+            db_specific_hints = "2. Use standard SQL type casting appropriate for this database."
+
+        prompt = f"""
+The following {db_type.upper()} SQL failed. Fix the specific error and return corrected SQL.
+
+Original SQL:
+```sql
+{original_sql}
+```
+
+Error Message:
+{error_message}
+
+Available Schema (with column types):
+{schema_summary}
+{extra_context}
+Analysis Intent:
+{json.dumps(intent, indent=2)}
+
+Instructions:
+1. Identify the specific error (wrong column, missing GROUP BY, wrong table name, type mismatch, etc.)
+{db_specific_hints}
+4. Fix ONLY the broken part — do NOT add, remove, or change WHERE clauses that were not in the original SQL
+5. Do NOT add new filter conditions or status filters that were not in the original SQL
+6. Return ONLY the corrected SQL query — no explanation, no JSON, no markdown
+
+Corrected SQL:
+"""
+
+        try:
+            response = await self._call_openai_sql(prompt, temperature=0.2)
+            logger.info(f"LLM SQL correction raw response (first 300 chars): {response[:300]!r}")
+            fixed_sql = self._extract_sql_from_response(response.strip())
+            # Fallback: if extraction still didn't produce SQL, find SELECT in raw response
+            if not fixed_sql.strip().upper().startswith("SELECT"):
+                upper = response.upper()
+                idx = upper.find("SELECT")
+                if idx != -1:
+                    fixed_sql = response[idx:].strip()
+                    # Trim trailing markdown fence if present
+                    fence_idx = fixed_sql.find("```")
+                    if fence_idx > 10:
+                        fixed_sql = fixed_sql[:fence_idx].strip()
+                    logger.info("Extracted SQL from LLM response via SELECT search fallback")
+            return fixed_sql.strip()
+        except Exception as e:
+            logger.error(f"LLM SQL fix failed: {e}")
+            return original_sql
+
+    # =========================================================
+    # STATISTICAL ANALYSIS METHODS (no LLM — analysis-specific)
+    # =========================================================
+
     async def _perform_comprehensive_analysis(
         self,
         result: QueryResult,
-        metadata: Dict[str, Any]
+        metadata: Dict[str, Any],
     ) -> Dict[str, Any]:
         """
-        Perform comprehensive analysis on query results
+        Perform statistical analysis: rules, anomalies, statistics, quality, trends.
         """
-        analysis = {
+        analysis: Dict[str, Any] = {
             "rule_results": [],
             "anomalies": [],
             "statistics": {},
             "data_quality": {},
             "trends": [],
-            "comparisons": []
         }
-        
-        # Apply rules
-        rules = metadata.get("rules", [])
-        for rule in rules:
-            rule_result = self._apply_rule(result, rule)
-            analysis["rule_results"].append(rule_result)
-        
-        # Detect anomalies
+
+        for rule in metadata.get("rules", []):
+            analysis["rule_results"].append(self._apply_rule(result, rule))
+
         anomaly_config = metadata.get("anomaly_config", {})
         if anomaly_config.get("enabled", True):
             analysis["anomalies"] = self._detect_anomalies(result, anomaly_config)
-        
-        # Calculate statistics
+
         analysis["statistics"] = self._calculate_statistics(result)
-        
-        # Check data quality
         analysis["data_quality"] = self._check_data_quality(result)
-        
-        # Analyze trends (if time-series data)
         analysis["trends"] = self._analyze_trends(result)
-        
+
         return analysis
-    
+
     def _apply_rule(self, result: QueryResult, rule: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Apply a single analysis rule
-        """
-        rule_type = rule.get("type")
         column = rule.get("column")
         condition = rule.get("condition")
         threshold = rule.get("threshold")
-        
         violations = []
-        
+
         for row in result.rows:
             value = row.get(column)
-            
             if value is None:
                 continue
-            
-            violated = False
-            
-            if condition == "greater_than" and value > threshold:
-                violated = True
-            elif condition == "less_than" and value < threshold:
-                violated = True
-            elif condition == "equals" and value == threshold:
-                violated = True
-            elif condition == "not_equals" and value != threshold:
-                violated = True
-            
+            violated = (
+                (condition == "greater_than" and value > threshold) or
+                (condition == "less_than" and value < threshold) or
+                (condition == "equals" and value == threshold) or
+                (condition == "not_equals" and value != threshold)
+            )
             if violated:
-                violations.append({
-                    "row": row,
-                    "value": value,
-                    "threshold": threshold
-                })
-        
+                violations.append({"row": row, "value": value, "threshold": threshold})
+
         return {
             "rule": rule.get("name", "Unnamed Rule"),
-            "type": rule_type,
+            "type": rule.get("type"),
             "violations_count": len(violations),
-            "violations": violations[:10],  # Limit to first 10
-            "passed": len(violations) == 0
+            "violations": violations[:10],
+            "passed": len(violations) == 0,
         }
-    
-    def _detect_anomalies(
-        self,
-        result: QueryResult,
-        config: Dict[str, Any]
-    ) -> List[Dict[str, Any]]:
-        """
-        Detect statistical anomalies using Z-score method
-        """
+
+    def _detect_anomalies(self, result: QueryResult, config: Dict[str, Any]) -> List[Dict[str, Any]]:
         anomalies = []
         z_threshold = config.get("z_score_threshold", 3.0)
-        
-        # Find numeric columns
-        numeric_columns = []
-        if result.rows:
-            first_row = result.rows[0]
-            for col in result.columns:
-                if isinstance(first_row.get(col), (int, float)):
-                    numeric_columns.append(col)
-        
-        # Detect anomalies in each numeric column
+
+        if not result.rows:
+            return anomalies
+
+        numeric_columns = [
+            col for col in result.columns
+            if isinstance(result.rows[0].get(col), (int, float))
+        ]
+
         for column in numeric_columns:
             values = [row.get(column) for row in result.rows if row.get(column) is not None]
-            
             if len(values) < 3:
                 continue
-            
+
             mean = statistics.mean(values)
             stdev = statistics.stdev(values) if len(values) > 1 else 0
-            
             if stdev == 0:
                 continue
-            
+
             for i, row in enumerate(result.rows):
                 value = row.get(column)
                 if value is None:
                     continue
-                
                 z_score = abs((value - mean) / stdev)
-                
                 if z_score > z_threshold:
                     anomalies.append({
                         "row_index": i,
@@ -316,386 +1020,176 @@ class AnalysisAgentEngine(AgentEngine):
                         "z_score": round(z_score, 2),
                         "mean": round(mean, 2),
                         "stdev": round(stdev, 2),
-                        "severity": "high" if z_score > 4 else "medium"
+                        "severity": "high" if z_score > 4 else "medium",
                     })
-        
+
         return anomalies
-    
+
     def _calculate_statistics(self, result: QueryResult) -> Dict[str, Any]:
-        """
-        Calculate descriptive statistics
-        """
-        stats = {
-            "total_rows": result.row_count,
-            "columns": {}
-        }
-        
+        stats: Dict[str, Any] = {"total_rows": result.row_count, "columns": {}}
         if not result.rows:
             return stats
-        
-        # Calculate stats for each column
+
         for column in result.columns:
             values = [row.get(column) for row in result.rows if row.get(column) is not None]
-            
-            col_stats = {
+            col_stats: Dict[str, Any] = {
                 "non_null_count": len(values),
                 "null_count": result.row_count - len(values),
-                "null_percentage": round((result.row_count - len(values)) / result.row_count * 100, 2)
+                "null_percentage": round((result.row_count - len(values)) / result.row_count * 100, 2),
             }
-            
-            # Numeric statistics
             if values and isinstance(values[0], (int, float)):
                 col_stats.update({
                     "min": min(values),
                     "max": max(values),
                     "mean": round(statistics.mean(values), 2),
                     "median": round(statistics.median(values), 2),
-                    "stdev": round(statistics.stdev(values), 2) if len(values) > 1 else 0
+                    "stdev": round(statistics.stdev(values), 2) if len(values) > 1 else 0,
                 })
-            
-            # String statistics
             elif values and isinstance(values[0], str):
                 col_stats.update({
                     "unique_count": len(set(values)),
-                    "most_common": max(set(values), key=values.count) if values else None
+                    "most_common": max(set(values), key=values.count),
                 })
-            
             stats["columns"][column] = col_stats
-        
+
         return stats
-    
+
     def _check_data_quality(self, result: QueryResult) -> Dict[str, Any]:
-        """
-        Check data quality issues
-        """
-        quality = {
-            "issues": [],
-            "score": 100.0,
-            "checks": []
-        }
-        
+        quality: Dict[str, Any] = {"issues": [], "score": 100.0}
         if not result.rows:
             return quality
-        
-        # Check for high null percentage
+
         for column in result.columns:
             null_count = sum(1 for row in result.rows if row.get(column) is None)
             null_pct = (null_count / result.row_count) * 100
-            
             if null_pct > 50:
                 quality["issues"].append({
                     "type": "high_null_percentage",
                     "column": column,
                     "percentage": round(null_pct, 2),
-                    "severity": "high"
+                    "severity": "high",
                 })
                 quality["score"] -= 10
-        
-        # Check for duplicates (if ID column exists)
-        id_columns = [col for col in result.columns if 'id' in col.lower()]
-        for id_col in id_columns:
+
+        for id_col in [col for col in result.columns if "id" in col.lower()]:
             values = [row.get(id_col) for row in result.rows if row.get(id_col) is not None]
-            if len(values) != len(set(values)):
-                quality["issues"].append({
-                    "type": "duplicate_ids",
-                    "column": id_col,
-                    "severity": "high"
-                })
+            if len(values) != len(set(str(v) for v in values)):
+                quality["issues"].append({"type": "duplicate_ids", "column": id_col, "severity": "high"})
                 quality["score"] -= 15
-        
-        quality["score"] = max(0, quality["score"])
-        
+
+        quality["score"] = max(0.0, quality["score"])
         return quality
-    
+
     def _analyze_trends(self, result: QueryResult) -> List[Dict[str, Any]]:
-        """
-        Analyze trends in time-series data
-        """
         trends = []
-        
-        # Look for date/time columns
-        date_columns = [col for col in result.columns if any(
-            keyword in col.lower() for keyword in ['date', 'time', 'created', 'updated']
-        )]
-        
-        if not date_columns or len(result.rows) < 3:
+        if len(result.rows) < 3:
             return trends
-        
-        # Simple trend detection (increasing/decreasing)
-        numeric_columns = []
-        if result.rows:
-            first_row = result.rows[0]
-            for col in result.columns:
-                if isinstance(first_row.get(col), (int, float)):
-                    numeric_columns.append(col)
-        
+
+        date_columns = [
+            col for col in result.columns
+            if any(k in col.lower() for k in ("date", "time", "created", "updated"))
+        ]
+        if not date_columns:
+            return trends
+
+        numeric_columns = [
+            col for col in result.columns
+            if result.rows and isinstance(result.rows[0].get(col), (int, float))
+        ]
+
         for num_col in numeric_columns:
             values = [row.get(num_col) for row in result.rows if row.get(num_col) is not None]
-            
             if len(values) < 3:
                 continue
-            
-            # Calculate simple trend
-            first_half_avg = statistics.mean(values[:len(values)//2])
-            second_half_avg = statistics.mean(values[len(values)//2:])
-            
-            change_pct = ((second_half_avg - first_half_avg) / first_half_avg * 100) if first_half_avg != 0 else 0
-            
+            first_half = statistics.mean(values[: len(values) // 2])
+            second_half = statistics.mean(values[len(values) // 2:])
+            change_pct = ((second_half - first_half) / first_half * 100) if first_half != 0 else 0
             if abs(change_pct) > 10:
                 trends.append({
                     "column": num_col,
                     "direction": "increasing" if change_pct > 0 else "decreasing",
                     "change_percentage": round(change_pct, 2),
-                    "significance": "high" if abs(change_pct) > 50 else "medium"
+                    "significance": "high" if abs(change_pct) > 50 else "medium",
                 })
-        
+
         return trends
-    
+
     def _calculate_risk_score(self, analysis: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Calculate overall risk score based on analysis results
-        """
-        risk_score = 0
+        risk_score = 0.0
         risk_factors = []
-        
-        # Rule violations
-        rule_results = analysis.get("rule_results", [])
-        failed_rules = [r for r in rule_results if not r.get("passed")]
+
+        failed_rules = [r for r in analysis.get("rule_results", []) if not r.get("passed")]
         if failed_rules:
             risk_score += len(failed_rules) * 10
             risk_factors.append(f"{len(failed_rules)} rule violations")
-        
-        # Anomalies
-        anomalies = analysis.get("anomalies", [])
-        high_severity = [a for a in anomalies if a.get("severity") == "high"]
-        if high_severity:
-            risk_score += len(high_severity) * 15
-            risk_factors.append(f"{len(high_severity)} high-severity anomalies")
-        
-        # Data quality
-        quality = analysis.get("data_quality", {})
-        if quality.get("score", 100) < 70:
-            risk_score += (100 - quality.get("score", 100)) / 2
+
+        high_anomalies = [a for a in analysis.get("anomalies", []) if a.get("severity") == "high"]
+        if high_anomalies:
+            risk_score += len(high_anomalies) * 15
+            risk_factors.append(f"{len(high_anomalies)} high-severity anomalies")
+
+        quality_score = analysis.get("data_quality", {}).get("score", 100)
+        if quality_score < 70:
+            risk_score += (100 - quality_score) / 2
             risk_factors.append("Low data quality")
-        
-        # Cap at 100
-        risk_score = min(100, risk_score)
-        
+
+        risk_score = min(100.0, risk_score)
         return {
             "score": round(risk_score, 2),
             "level": "high" if risk_score > 70 else "medium" if risk_score > 30 else "low",
-            "factors": risk_factors
+            "factors": risk_factors,
         }
-    
-    async def _generate_insights(
-        self,
-        intent: Dict[str, Any],
-        result: QueryResult,
-        analysis: Dict[str, Any]
-    ) -> List[str]:
-        """
-        Generate AI-powered insights from analysis
-        """
-        prompt = f"""
-Based on this data analysis, generate 3-5 key insights for a business user.
 
-Analysis Goal: {intent.get('objective')}
-
-Data Summary:
-- Total Rows: {result.row_count}
-- Rule Violations: {sum(1 for r in analysis.get('rule_results', []) if not r.get('passed'))}
-- Anomalies Detected: {len(analysis.get('anomalies', []))}
-- Data Quality Score: {analysis.get('data_quality', {}).get('score', 100)}
-
-Statistics:
-{json.dumps(analysis.get('statistics', {}), indent=2)}
-
-Provide insights as a JSON array of strings:
-"""
-        
-        try:
-            response = await self._call_openai(prompt, temperature=0.5)
-            insights = json.loads(response)
-            return insights if isinstance(insights, list) else [response]
-        except:
-            # Fallback to rule-based insights
-            return self._generate_fallback_insights(analysis)
-    
     def _generate_fallback_insights(self, analysis: Dict[str, Any]) -> List[str]:
-        """
-        Generate insights without AI
-        """
+        """Rule-based fallback when LLM insight generation fails."""
         insights = []
-        
-        # Rule violations
         failed_rules = [r for r in analysis.get("rule_results", []) if not r.get("passed")]
         if failed_rules:
             insights.append(f"Found {len(failed_rules)} rule violations requiring attention")
-        
-        # Anomalies
         anomalies = analysis.get("anomalies", [])
         if anomalies:
             insights.append(f"Detected {len(anomalies)} statistical anomalies in the data")
-        
-        # Data quality
         quality_score = analysis.get("data_quality", {}).get("score", 100)
         if quality_score < 80:
-            insights.append(f"Data quality score is {quality_score}%, consider data cleanup")
-        
-        # Trends
-        trends = analysis.get("trends", [])
-        for trend in trends[:2]:
+            insights.append(f"Data quality score is {quality_score}% — consider data cleanup")
+        for trend in analysis.get("trends", [])[:2]:
             insights.append(
                 f"{trend['column']} is {trend['direction']} by {trend['change_percentage']}%"
             )
-        
         return insights or ["No significant insights detected"]
-    
-    def _generate_summary(
-        self,
-        analysis: Dict[str, Any],
-        insights: List[str]
-    ) -> str:
-        """
-        Generate executive summary
-        """
-        risk = analysis.get("risk_score", {})
-        
-        summary = f"Analysis completed with {risk.get('level', 'unknown')} risk level. "
-        summary += f"Key findings: {'; '.join(insights[:3])}"
-        
-        return summary
-    
-    # ========== Intent Extraction Methods ==========
-    
-    async def _extract_analysis_intent(
-        self,
-        user_input: str,
-        schema_metadata: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        """
-        Extract analysis intent from user input
-        """
-        # Filter schema to only relevant tables
-        filtered_schema = self._filter_relevant_tables(user_input, schema_metadata)
-        schema_summary = self._create_schema_summary(filtered_schema)
-        
-        prompt = f"""
-Extract the analysis intent from the user's request.
 
-User Request: "{user_input}"
+    # =========================================================
+    # UTILITY METHODS
+    # =========================================================
 
-Schema (filtered to relevant tables):
-{schema_summary}
+    def _categorize_error(self, error_message: str) -> str:
+        error_lower = error_message.lower()
+        if any(k in error_lower for k in ("syntax error", "invalid syntax", "column", "does not exist",
+                                           "ambiguous", "unknown column", "must appear in the group by",
+                                           "invalid input value for enum", "operator does not exist",
+                                           "function", "type", "cannot cast", "jsonb")):
+            return "syntax"
+        if any(k in error_lower for k in ("timeout", "timed out")):
+            return "timeout"
+        if any(k in error_lower for k in ("connection refused", "could not connect", "connection lost")):
+            return "connection"
+        if any(k in error_lower for k in ("permission denied", "access denied", "insufficient privileges")):
+            return "permission"
+        return "other"
 
-Provide JSON with:
-1. objective: What analysis to perform
-2. analysis_type: Type (threshold_monitoring, anomaly_detection, trend_analysis, data_quality, comparative)
-3. metrics: List of metrics to analyze
-4. entities: Tables/columns involved
-5. conditions: Any filtering conditions
+    def _extract_row_estimate(self, explain_result: Dict[str, Any]) -> int:
+        if isinstance(explain_result, dict) and "Plan" in explain_result:
+            return int(explain_result["Plan"].get("Plan Rows", 0))
+        return 0
 
-Response (JSON only):
-"""
-        
-        response = await self._call_openai(prompt, temperature=0.3)
-        intent = json.loads(response)
-        
-        return intent
-    
-    async def _generate_analysis_sql(
-        self,
-        intent: Dict[str, Any],
-        schema_metadata: Dict[str, Any]
-    ) -> str:
-        """
-        Generate SQL for data extraction
-        """
-        schema_summary = self._create_schema_summary(schema_metadata)
-        
-        prompt = f"""
-Generate SQL query to extract data for analysis.
-
-Intent:
-{json.dumps(intent, indent=2)}
-
-Schema (summary):
-{schema_summary}
-
-Generate ONLY the SQL query:
-"""
-        
-        sql = await self._call_openai(prompt, temperature=0.1)
-        sql = sql.strip().strip('```sql').strip('```').strip()
-        
-        return sql
-    
-    async def _define_analysis_rules(
-        self,
-        intent: Dict[str, Any],
-        schema_metadata: Dict[str, Any]
-    ) -> List[Dict[str, Any]]:
-        """
-        Define analysis rules based on intent
-        """
-        # Simple rule generation (can be enhanced)
-        rules = []
-        
-        metrics = intent.get("metrics", [])
-        for metric in metrics:
-            rules.append({
-                "name": f"Check {metric}",
-                "type": "threshold",
-                "column": metric,
-                "condition": "greater_than",
-                "threshold": 0
-            })
-        
-        return rules
-    
-    async def _configure_anomaly_detection(
-        self,
-        intent: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        """
-        Configure anomaly detection parameters
-        """
-        return {
-            "enabled": True,
-            "method": "z_score",
-            "z_score_threshold": 3.0,
-            "min_data_points": 10
-        }
-    
-    async def _define_thresholds(
-        self,
-        intent: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        """
-        Define alert thresholds
-        """
-        return {
-            "critical": 90,
-            "warning": 70,
-            "info": 50
-        }
-    
-    async def _generate_analysis_explanation(
-        self,
-        intent: Dict[str, Any],
-        rules: List[Dict[str, Any]]
-    ) -> str:
-        """
-        Generate explanation of analysis
-        """
-        return f"This analysis agent monitors {intent.get('objective')} using {len(rules)} rules and statistical anomaly detection."
-    
-    # ========== Utility Methods ==========
-    
     async def _create_db_reader(self, db_config: Dict[str, Any]):
-        """Create appropriate DB reader"""
         db_type = db_config.get("type", "postgresql").lower()
-        
+        missing = [k for k in ("host", "database", "username", "password") if not db_config.get(k)]
+        if missing:
+            raise ValueError(
+                f"Workspace database not configured (missing: {', '.join(missing)}). "
+                "Please add your database credentials in Developer → Database Connection."
+            )
         config = DBReaderConfig(
             host=db_config["host"],
             port=db_config.get("port", 5432 if db_type == "postgresql" else 3306),
@@ -703,207 +1197,350 @@ Generate ONLY the SQL query:
             username=db_config["username"],
             password=db_config["password"],
             ssl_enabled=db_config.get("ssl_enabled", False),
-            timeout_seconds=db_config.get("timeout_seconds", 30)
+            timeout_seconds=db_config.get("timeout_seconds", 30),
         )
-        
         if db_type == "postgresql":
             return PostgresReader(config)
         elif db_type == "mysql":
             return MySQLReader(config)
-        else:
-            raise ValueError(f"Unsupported database type: {db_type}")
-    
+        raise ValueError(f"Unsupported database type: {db_type}")
+
+    @staticmethod
+    def _strip_json_fences(text: str) -> str:
+        """Remove markdown code fences (```json...``` or ```...```) from LLM output."""
+        text = text.strip()
+        if text.startswith("```"):
+            text = text[3:]
+            if text.startswith("json"):
+                text = text[4:]
+            if text.endswith("```"):
+                text = text[:-3]
+        return text.strip()
+
+    @staticmethod
+    def _extract_sql_from_response(raw: str) -> str:
+        """
+        Robustly extract plain SQL from LLM response that may be:
+        - Raw SQL
+        - Wrapped in ```sql ... ``` or ``` ... ``` fences
+        - Wrapped in ```json ... ``` fences with json body
+        - A JSON object like {"sql_query": "SELECT..."} or {"query": "SELECT..."}
+        """
+        sql = raw.strip()
+        # Strip markdown fences
+        if sql.startswith("```sql"):
+            sql = sql[6:]
+        elif sql.startswith("```"):
+            sql = sql[3:]
+        if sql.endswith("```"):
+            sql = sql[:-3]
+        sql = sql.strip()
+        # If LLM used ```json fence, strip the "json" word prefix
+        if sql.lower().startswith("json") and "\n" in sql:
+            sql = sql[sql.index("\n"):].strip()
+        # If still looks like a JSON object, try to extract SQL from common keys
+        if sql.startswith("{"):
+            try:
+                import json as _json
+                obj = _json.loads(sql)
+                for key in ("sql_query", "sql", "query", "SQL", "corrected_sql", "fixed_sql", "result"):
+                    if key in obj and isinstance(obj[key], str):
+                        sql = obj[key].strip()
+                        break
+            except Exception:
+                pass
+        return sql
+
     async def _call_openai(self, prompt: str, temperature: float = 0.3) -> str:
-        """Call OpenAI API"""
+        """Call OpenAI API for JSON-response tasks (intent, schema matching, rules, charts)."""
         try:
             client = get_openai_client()
             response = await client.chat.completions.create(
                 model=settings.openai_model,
                 messages=[
-                    {"role": "system", "content": "You are a data analysis expert."},
-                    {"role": "user", "content": prompt}
+                    {
+                        "role": "system",
+                        "content": "You are a data analysis expert. Always respond with valid JSON when asked.",
+                    },
+                    {"role": "user", "content": prompt},
                 ],
                 temperature=temperature,
-                max_tokens=2000
+                max_tokens=2000,
             )
-            return response.choices[0].message.content
+            return response.choices[0].message.content or ""
         except Exception as e:
             logger.error(f"OpenAI API call failed: {e}")
             raise
-    
+
+    async def _call_openai_sql(self, prompt: str, temperature: float = 0.1) -> str:
+        """Call OpenAI API for SQL generation/correction tasks.
+        Uses a SQL-specific system prompt that does NOT force JSON output,
+        preventing the LLM from wrapping SQL in a JSON object.
+        """
+        try:
+            client = get_openai_client()
+            response = await client.chat.completions.create(
+                model=settings.openai_model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a SQL expert. Return ONLY the SQL query — "
+                            "no explanations, no JSON, no markdown code fences."
+                        ),
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=temperature,
+                max_tokens=2000,
+            )
+            return response.choices[0].message.content or ""
+        except Exception as e:
+            logger.error(f"OpenAI SQL API call failed: {e}")
+            raise
+
+    def _build_column_type_hints(
+        self,
+        matched_schema: Dict[str, Any],
+        schema_metadata: Dict[str, Any],
+        db_type: str,
+    ) -> str:
+        """
+        Build a 'Column Type Notes' section for SQL generation prompts.
+
+        Reads actual column types from schema_metadata and generates db-specific
+        casting instructions for special types (JSONB, custom enums, MySQL JSON, etc.).
+        Returns an empty string if no special handling is needed, so prompts stay clean.
+        """
+        if not schema_metadata or not matched_schema:
+            return ""
+
+        tables_in_schema = schema_metadata.get("tables", {})
+        if not tables_in_schema or isinstance(tables_in_schema, list):
+            return ""
+
+        # Collect table names mentioned in matched_schema
+        raw_tables = matched_schema.get("tables", [])
+        if not raw_tables:
+            return ""
+
+        # matched_schema tables can be list of strings, dicts, or mixed
+        table_names: List[str] = []
+        for t in raw_tables:
+            if isinstance(t, dict):
+                name = t.get("table_name") or t.get("table") or t.get("name", "")
+            else:
+                name = str(t)
+            if name:
+                table_names.append(name)
+
+        # Standard types that need no special handling
+        _STANDARD_TYPES = {
+            "integer", "bigint", "smallint", "int", "int2", "int4", "int8",
+            "numeric", "decimal", "real", "float", "double precision", "float4", "float8",
+            "character varying", "varchar", "text", "char", "character",
+            "boolean", "bool",
+            "date",
+            "timestamp", "timestamp without time zone", "timestamp with time zone",
+            "timestamptz",
+            "uuid", "bytea", "interval", "xml", "array",
+            "tinyint", "mediumint",           # MySQL
+            "datetime", "longtext", "mediumtext", "tinytext",  # MySQL
+        }
+
+        notes: List[str] = []
+        for table_name in table_names:
+            table_info = tables_in_schema.get(table_name)
+            if not table_info:
+                continue
+            columns = table_info.get("columns", {})
+            if not isinstance(columns, dict):
+                continue
+
+            for col_name, col_info in columns.items():
+                col_type = ""
+                if isinstance(col_info, dict):
+                    col_type = col_info.get("type", "").lower().strip()
+                elif isinstance(col_info, str):
+                    col_type = col_info.lower().strip()
+
+                if not col_type or col_type in _STANDARD_TYPES:
+                    continue
+
+                # PostgreSQL JSONB / JSON
+                if db_type == "postgresql" and col_type in ("jsonb", "json"):
+                    notes.append(
+                        f"  - {table_name}.{col_name} ({col_type.upper()}): "
+                        f"This column may store a simple scalar OR a complex object like "
+                        f'{{\"value\": \"...\", \"confidence\": ...}}. '
+                        f"If it stores a complex object: use {col_name}->>'value' to extract the scalar. "
+                        f"For timestamps: TO_TIMESTAMP({col_name}->>'value', 'YYYY-MM-DD') or ({col_name}->>'value')::timestamp. "
+                        f"For numerics: ({col_name}->>'value')::numeric. "
+                        f"If it stores a simple scalar: use ({col_name} #>> '{{}}')::timestamp or ::numeric."
+                    )
+
+                # MySQL JSON
+                elif db_type == "mysql" and col_type == "json":
+                    notes.append(
+                        f"  - {table_name}.{col_name} (JSON): "
+                        f"cast to text with JSON_UNQUOTE(JSON_EXTRACT({col_name}, '$')), "
+                        f"to decimal with CAST({col_name}->>'$' AS DECIMAL)"
+                    )
+
+                # PostgreSQL user-defined enum or other custom type
+                elif db_type == "postgresql":
+                    notes.append(
+                        f"  - {table_name}.{col_name} (custom type: '{col_type}'): "
+                        f"use exact case-sensitive enum values in WHERE clauses; "
+                        f"cast to text with {col_name}::text if needed"
+                    )
+
+        if not notes:
+            return ""
+
+        return (
+            "\n\nColumn Type Notes — apply these casts in the generated SQL:\n"
+            + "\n".join(notes)
+            + "\n"
+        )
+
     def _filter_relevant_tables(
         self,
         user_input: str,
-        schema_metadata: Dict[str, Any]
+        schema_metadata: Dict[str, Any],
     ) -> Dict[str, Any]:
-        """
-        Filter schema to only include tables relevant to the user's request
-        Uses keyword-based semantic matching
-        """
+        """Filter schema to tables relevant to the user's request (keyword matching)."""
         if not schema_metadata or not isinstance(schema_metadata, dict):
-            return schema_metadata
-        
+            return schema_metadata or {}
+
         tables = schema_metadata.get("tables", {})
         if not tables:
             return schema_metadata
-        
-        # Extract keywords from user input
+
         user_lower = user_input.lower()
-        keywords = set()
-        
-        # Common business terms and their variations
+        keywords: set = set()
+
         keyword_patterns = {
-            'invoice': ['invoice', 'bill', 'billing', 'payment'],
-            'customer': ['customer', 'client', 'buyer', 'account'],
-            'product': ['product', 'item', 'goods', 'merchandise', 'sku'],
-            'order': ['order', 'purchase', 'transaction', 'sale'],
-            'payment': ['payment', 'paid', 'pay', 'transaction'],
-            'user': ['user', 'employee', 'staff', 'person'],
-            'report': ['report', 'summary', 'analysis', 'analytics'],
-            'inventory': ['inventory', 'stock', 'warehouse'],
-            'shipping': ['shipping', 'delivery', 'shipment'],
-            'category': ['category', 'type', 'classification'],
-            'vendor': ['vendor', 'supplier', 'provider'],
-            'revenue': ['revenue', 'sales', 'income', 'earnings'],
-            'expense': ['expense', 'cost', 'spending'],
+            "invoice": ["invoice", "bill", "billing", "payment"],
+            "customer": ["customer", "client", "buyer", "account"],
+            "product": ["product", "item", "goods", "merchandise", "sku"],
+            "order": ["order", "purchase", "transaction", "sale"],
+            "payment": ["payment", "paid", "pay"],
+            "user": ["user", "employee", "staff", "person"],
+            "inventory": ["inventory", "stock", "warehouse"],
+            "shipping": ["shipping", "delivery", "shipment"],
+            "vendor": ["vendor", "supplier", "provider"],
+            "revenue": ["revenue", "sales", "income", "earnings"],
+            "expense": ["expense", "cost", "spending"],
         }
-        
-        # Extract keywords from user input
-        for base_keyword, variations in keyword_patterns.items():
+
+        for base_kw, variations in keyword_patterns.items():
             for variation in variations:
                 if variation in user_lower:
-                    keywords.add(base_keyword)
+                    keywords.add(base_kw)
                     keywords.update(variations)
-        
-        # If no specific keywords found, include all tables (fallback)
+
         if not keywords:
-            logger.debug("No specific keywords found, including all tables")
             return schema_metadata
-        
-        # Score each table based on relevance
-        table_scores = {}
+
+        table_scores: Dict[str, int] = {}
         for table_name, table_info in tables.items():
             score = 0
-            table_lower = table_name.lower()
-            
-            # Check table name
-            for keyword in keywords:
-                if keyword in table_lower:
+            for kw in keywords:
+                if kw in table_name.lower():
                     score += 10
-            
-            # Check column names
             columns = table_info.get("columns", {})
-            for col_name in columns.keys():
-                col_lower = col_name.lower()
-                for keyword in keywords:
-                    if keyword in col_lower:
-                        score += 2
-            
-            # Check foreign key relationships
             for col_name, col_info in columns.items():
+                for kw in keywords:
+                    if kw in col_name.lower():
+                        score += 2
                 if isinstance(col_info, dict) and col_info.get("foreign_key"):
-                    fk = col_info.get("foreign_key", {})
-                    ref_table = fk.get("references_table", "").lower()
-                    for keyword in keywords:
-                        if keyword in ref_table:
+                    ref_table = col_info["foreign_key"].get("references_table", "").lower()
+                    for kw in keywords:
+                        if kw in ref_table:
                             score += 5
-            
             if score > 0:
                 table_scores[table_name] = score
-        
-        # If no tables matched, return all
+
         if not table_scores:
-            logger.debug("No tables matched keywords, including all tables")
             return schema_metadata
-        
-        # Select top relevant tables (max 10)
-        sorted_tables = sorted(table_scores.items(), key=lambda x: x[1], reverse=True)
-        relevant_table_names = [name for name, score in sorted_tables[:10]]
-        
-        # Include tables referenced by foreign keys
-        extended_tables = set(relevant_table_names)
-        for table_name in relevant_table_names:
-            table_info = tables.get(table_name, {})
-            columns = table_info.get("columns", {})
-            for col_info in columns.values():
+
+        top_tables = [name for name, _ in sorted(table_scores.items(), key=lambda x: x[1], reverse=True)[:10]]
+        extended = set(top_tables)
+        for table_name in top_tables:
+            for col_info in tables.get(table_name, {}).get("columns", {}).values():
                 if isinstance(col_info, dict) and col_info.get("foreign_key"):
-                    ref_table = col_info["foreign_key"].get("references_table")
-                    if ref_table and ref_table in tables:
-                        extended_tables.add(ref_table)
-        
-        # Build filtered schema
-        filtered_tables = {name: tables[name] for name in extended_tables if name in tables}
-        
-        logger.info(f"Filtered schema: {len(filtered_tables)}/{len(tables)} tables based on keywords: {keywords}")
-        
-        return {
-            "tables": filtered_tables
-        }
-    
+                    ref = col_info["foreign_key"].get("references_table")
+                    if ref and ref in tables:
+                        extended.add(ref)
+
+        logger.info(f"Filtered schema: {len(extended)}/{len(tables)} tables for keywords: {keywords}")
+        return {"tables": {name: tables[name] for name in extended if name in tables}}
+
     def _create_schema_summary(self, schema_metadata: Dict[str, Any]) -> str:
-        """
-        Create a compact schema summary to reduce token usage
-        Includes table names, column names, types, PKs, FKs, and relationships
-        """
+        """Compact schema summary for LLM prompts (reduces token usage)."""
         if not schema_metadata or not isinstance(schema_metadata, dict):
             return "No schema available"
-        
         tables = schema_metadata.get("tables", {})
         if not tables:
             return "No tables available"
-        
-        summary_lines = []
-        
+
+        # matched_schema stores tables as a list of {table_name, columns}; handle both formats
+        if isinstance(tables, list):
+            lines = []
+            for t in tables:
+                if isinstance(t, dict) and "table_name" in t:
+                    cols = t.get("columns", [])
+                    if isinstance(cols, list):
+                        col_str = ", ".join(str(c) for c in cols[:15])
+                        if len(cols) > 15:
+                            col_str += f" ... +{len(cols) - 15} more"
+                    elif isinstance(cols, dict):
+                        col_str = ", ".join(list(cols.keys())[:15])
+                    else:
+                        col_str = str(cols)
+                    lines.append(f"• {t['table_name']}: {col_str}")
+            return "\n".join(lines) if lines else "No tables available"
+
+        lines = []
         for table_name, table_info in tables.items():
             columns = table_info.get("columns", {})
-            
-            # Collect column information with metadata
-            column_items = list(columns.items())[:15]
             col_parts = []
-            pk_cols = []
             fk_info = []
-            
-            for col_name, col_info in column_items:
+
+            for col_name, col_info in list(columns.items())[:15]:
                 if isinstance(col_info, dict):
-                    col_type = col_info.get("type", "unknown")
-                    # Shorten common type names
-                    col_type = col_type.replace("character varying", "varchar").replace("timestamp without time zone", "timestamp")
-                    
-                    # Mark primary keys
-                    is_pk = col_info.get("primary_key", False)
-                    if is_pk:
-                        pk_cols.append(col_name)
+                    col_type = (
+                        col_info.get("type", "unknown")
+                        .replace("character varying", "varchar")
+                        .replace("timestamp without time zone", "timestamp")
+                    )
+                    if col_info.get("primary_key"):
                         col_parts.append(f"{col_name}({col_type},PK)")
-                    # Mark foreign keys
                     elif col_info.get("foreign_key"):
-                        fk = col_info.get("foreign_key", {})
-                        ref_table = fk.get("references_table", "?")
-                        ref_col = fk.get("references_column", "?")
-                        fk_info.append(f"{col_name}→{ref_table}.{ref_col}")
+                        fk = col_info["foreign_key"]
+                        fk_info.append(f"{col_name}→{fk.get('references_table','?')}.{fk.get('references_column','?')}")
                         col_parts.append(f"{col_name}({col_type},FK)")
-                    # Mark nullable
                     elif col_info.get("nullable", True):
                         col_parts.append(f"{col_name}({col_type},null)")
                     else:
                         col_parts.append(f"{col_name}({col_type})")
                 else:
                     col_parts.append(f"{col_name}(unknown)")
-            
-            col_summary = ", ".join(col_parts)
+
+            summary = f"• {table_name}: {', '.join(col_parts)}"
             if len(columns) > 15:
-                col_summary += f" ... +{len(columns) - 15} more"
-            
-            # Build table line
-            table_line = f"• {table_name}: {col_summary}"
-            
-            # Add foreign key relationships on separate line for clarity
+                summary += f" ... +{len(columns) - 15} more"
             if fk_info:
-                table_line += f"\n  ↳ Relationships: {', '.join(fk_info)}"
-            
-            summary_lines.append(table_line)
-        
-        return "\n".join(summary_lines)
+                summary += f"\n  ↳ Relationships: {', '.join(fk_info)}"
+            lines.append(summary)
+
+        return "\n".join(lines)
+
+    async def _async_sleep(self, seconds: float) -> None:
+        import asyncio
+        await asyncio.sleep(seconds)
 
 
-# Create an alias for AnalysisAgent to match the expected import
+# Alias for import compatibility
 AnalysisAgent = AnalysisAgentEngine

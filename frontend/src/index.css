@@ -2,31 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
+/* Inter font loaded via index.html <link> for better performance */
 
 @layer base {
   :root {
-    /* Core Foundation: Pure White & Slate Black */
+    /* Core Foundation — matches Keycloak ai-platform-theme */
     --background: 0 0% 100%;
-    --foreground: 222.2 47.4% 11.2%; /* Slate Black */
+    --foreground: 222.2 47.4% 11.2%;
 
-    /* Cards & Popovers: Clean White */
+    /* Cards & Popovers */
     --card: 0 0% 100%;
     --card-foreground: 222.2 47.4% 11.2%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 47.4% 11.2%;
 
-    /* Primary: The "New" Lighter Navy Blue */
-    --primary: 221 83% 53%; 
+    /* Primary: vibrant blue — same as Keycloak theme */
+    --primary: 221 83% 53%;
     --primary-foreground: 210 40% 98%;
 
-    /* Secondary: Soft Cool Gray */
+    /* Secondary */
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.1% 20%;
 
-    /* Muted & Accents: Subtle Blue-Grays */
+    /* Muted */
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
+
+    /* Accent */
     --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.1% 20%;
 
@@ -38,11 +40,13 @@
     --radius: 0.5rem;
 
     /* Font Family */
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    --font-mono: 'JetBrains Mono', SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    --font-mono: 'JetBrains Mono', SFMono-Regular, Consolas, Liberation Mono,
+      Menlo, monospace;
 
-    /* Semantic Colors (Maintained for UI logic) */
-    --info: 221.2 83.2% 53.3%;
+    /* Semantic Colors */
+    --info: 221 83% 53%;
     --info-foreground: 0 0% 100%;
     --warning: 24.6 95% 53.1%;
     --warning-foreground: 0 0% 100%;
@@ -50,16 +54,19 @@
     --success-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    
+
     /* Custom Utilities */
-    --violet: 262.1 83.3% 57.8%;
+    --violet: 262 83% 58%;
     --violet-foreground: 0 0% 100%;
-    --ocean: 199 89% 48%; 
+    --ocean: 199 89% 48%;
     --ocean-foreground: 0 0% 100%;
+
+    /* Auth panel specific */
+    --auth-left: 221 83% 53%;
+    --auth-right: 0 0% 100%;
   }
 
   .dark {
-    /* Background: Deep Midnight Blue-Black */
     --background: 222.2 47.4% 6%;
     --foreground: 210 40% 98%;
 
@@ -68,11 +75,11 @@
     --popover: 222.2 47.4% 8%;
     --popover-foreground: 210 40% 98%;
 
-    /* Primary: Shifting to a lighter Blue-Gray for readability */
-    --primary: 210 40% 98%;
+    /* Primary: readable on dark */
+    --primary: 213 94% 68%;
     --primary-foreground: 222.2 47.4% 11.2%;
 
-    /* Secondary/Muted: Deep Charcoal Blue */
+    /* Secondary/Muted */
     --secondary: 217.2 32.6% 15%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 15%;
@@ -82,23 +89,23 @@
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-
-    /* Font Family */
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    --font-mono: 'JetBrains Mono', SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace;
+    --ring: 213 94% 68%;
 
     /* Semantic — dark overrides */
-    --info: 217.2 91.2% 59.8%;
+    --info: 213 94% 68%;
     --info-foreground: 0 0% 100%;
     --warning: 24.6 95% 53.1%;
     --warning-foreground: 0 0% 100%;
-    --success: 142.1 70.6% 45.3%;
+    --success: 142 70% 45%;
     --success-foreground: 0 0% 100%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
+
+    /* Auth panel specific */
+    --auth-left: 213 94% 68%;
+    --auth-right: 222.2 47.4% 6%;
   }
-  
+
   /* Theme overrides will be added dynamically by JavaScript */
   /* Additional theme classes can be defined here for specific theme variations */
   .theme-ocean {
@@ -193,31 +200,89 @@
   scrollbar-color: hsl(var(--border)) transparent;
 }
 
-/* Global focus styling for blue theme */
+/* Focus: blue-700 ring system */
 *:focus-visible {
-  outline: 2px solid hsl(var(--primary));
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
-/* Remove default browser focus styles */
 *:focus {
   outline: none;
 }
 
-/* Ensure input elements use theme colors for focus rings */
-input:focus, 
-textarea:focus, 
-select:focus,
-button:focus {
-  @apply ring-2 ring-primary ring-offset-2;
+/* Input / textarea / select focus → blue-700 ring */
+input:focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.25);
+  border-color: hsl(var(--ring));
 }
 
-/* Search input specific styling */
+/* Button focus → blue-700 ring */
+button:focus-visible {
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.30);
+}
+
+/* ─── Shared animations (mirrors Keycloak ai-platform-theme) ─── */
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-50px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(50px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes blobPulse {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50%       { transform: scale(1.2) rotate(10deg); }
+}
+@keyframes blobPulseAlt {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50%       { transform: scale(1.3) rotate(-12deg); }
+}
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+.anim-slide-left  { animation: slideInLeft  0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-slide-right { animation: slideInRight 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+.anim-fade-up-1   { animation: fadeSlideUp 0.7s ease-out 0.3s both; }
+.anim-fade-up-2   { animation: fadeSlideUp 0.7s ease-out 0.5s both; }
+.anim-fade-up-3   { animation: fadeSlideUp 0.6s ease-out 0.4s both; }
+.anim-fade-up-4   { animation: fadeSlideUp 0.5s ease-out 0.8s both; }
+
+.blob-1 { animation: blobPulse    15s ease-in-out infinite alternate; }
+.blob-2 { animation: blobPulseAlt 18s ease-in-out 1s infinite alternate; }
+.blob-3 { animation: blobPulse    15s ease-in-out 0.5s infinite alternate; }
+.blob-4 { animation: blobPulseAlt 18s ease-in-out 1.5s infinite alternate; }
+
+.dot-pulse { animation: dotPulse 2s ease-in-out infinite; }
+
+/* Auth right-panel: inputs get gray border, blue on focus/hover */
+.auth-input {
+  border-color: hsl(var(--border));
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.auth-input:hover {
+  border-color: hsl(var(--ring) / 0.6);  /* primary-tinted border on hover */
+}
+.auth-input:focus {
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.20);
+}
+
+/* Search input */
 input[type="search"]:focus {
-  @apply ring-2 ring-primary ring-offset-2;
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.25);
+  border-color: hsl(var(--ring));
 }
 
-/* Search-select component styling */
+/* Search-select component */
 .search-select:focus-within {
-  @apply ring-2 ring-primary ring-offset-2;
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.25);
 }

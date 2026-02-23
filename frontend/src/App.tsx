@@ -22,6 +22,7 @@ const Roles = lazy(() => import('./pages/Roles').then(module => ({ default: modu
 const ProfileView = lazy(() => import('./pages/ProfileView').then(module => ({ default: module.ProfileView })));
 const PlatformAdminSignup = lazy(() => import('./pages/auth/PlatformAdminSignup').then(module => ({ default: module.PlatformAdminSignup })));
 const ColorDemo = lazy(() => import('./pages/ColorDemo').then(module => ({ default: module.ColorDemo })));
+const ThemePage = lazy(() => import('./pages/ThemePage').then(module => ({ default: module.ThemePage })));
 
 // Fallback component for loading states
 
@@ -83,7 +84,7 @@ function App() {
             <Route path="/roles" element={<Roles />} />
             <Route path="/api_key" element={<PlaceholderPage title="API Key Management" />} />
             <Route path="/view" element={<ProfileView />} />
-            <Route path="/theme" element={<ProfileView />} />
+            <Route path="/theme" element={<ThemePage />} />
             <Route path="/colors" element={<ColorDemo />} />
           </Route>
 

@@ -1,5 +1,4 @@
-version: '3.8'
-
+# Infrastructure services only - backend & frontend run locally
 services:
   # PostgreSQL Database
   postgres:
@@ -14,7 +13,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
       - ai-platform-network
     healthcheck:
@@ -42,7 +41,7 @@ services:
 
   # Keycloak Identity Provider
   keycloak:
-    image: quay.io/keycloak/keycloak:latest
+    image: quay.io/keycloak/keycloak:24.0
     container_name: ai-platform-keycloak
     restart: always
     environment:
@@ -51,84 +50,31 @@ services:
       KC_DB_USERNAME: keycloak_user
       KC_DB_PASSWORD: keycloak_password
       KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
-      KC_HEALTH_ENABLED: true
-      KC_METRICS_ENABLED: true
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HTTP_ENABLED: "true"
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
-    command: 
-      - start-dev --import-realm
+    command:
+      - start-dev
+      - --import-realm
     volumes:
-      - ./keycloak-realm.json:/opt/keycloak/import/realm.json
-      - ./themes:/opt/keycloak/themes
-    networks:
-      - ai-platform-network
-
-  # Backend Application
-  backend:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
-    container_name: ai-platform-backend
-    restart: always
-    environment:
-      DATABASE_URL: postgresql://ai_platform_user:ai_platform_password@postgres:5432/ai_platform_db
-      REDIS_URL: redis://redis:6379
-      KEYCLOAK_URL: http://keycloak:8080
-      KEYCLOAK_REALM: ai-platform
-      KEYCLOAK_CLIENT_ID: backend-client
-      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-backend-secret}
-      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
-      DEBUG: "true"
-    ports:
-      - "8000:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      keycloak:
-        condition: service_started
+      - ./keycloak/realm.json:/opt/keycloak/import/realm.json
+      - ./keycloak/themes:/opt/keycloak/themes
     networks:
       - ai-platform-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && cat <&3 | grep -q 'UP' || exit 1"]
       interval: 30s
       timeout: 10s
-      retries: 3
-    command: >
-      sh -c "
-        python -m setup_comprehensive &&
-        python -c 'import time; time.sleep(10)' &&
-        uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-      "
-
-  # Frontend Application (Optional)
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: ai-platform-frontend
-    restart: always
-    ports:
-      - "3000:3000"
-    environment:
-      REACT_APP_API_URL: http://localhost:8000
-      REACT_APP_KEYCLOAK_URL: http://localhost:8080
-      REACT_APP_REALM: ai-platform
-      REACT_APP_CLIENT_ID: frontend-client
-    depends_on:
-      - backend
-    networks:
-      - ai-platform-network
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      retries: 10
+      start_period: 90s
 
 networks:
   ai-platform-network:

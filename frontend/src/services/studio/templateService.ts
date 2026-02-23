@@ -38,7 +38,7 @@ export const templateService = {
     },
 
     cloneTemplate: async (id: string, agentName?: string) => {
-        const { data } = await api.post<CloneTemplateResponse>(`/templates/${id}/clone/`, { agent_name: agentName });
+        const { data } = await api.post<CloneTemplateResponse>(`/templates/${id}/clone`, { agent_name: agentName });
         return data;
     }
 };

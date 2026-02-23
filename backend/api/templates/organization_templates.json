@@ -1,0 +1,96 @@
+[
+  {
+    "id": "retail-sales-agent",
+    "name": "Retail Sales Performance",
+    "description": "Tracks store-level sales, inventory turnover, and margin analysis for retail businesses",
+    "engine_type": "report",
+    "category": "sales",
+    "tags": ["retail", "inventory", "sales", "margin"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "inventory", "type": "inventory_analysis", "config": {}},
+        {"id": "margin", "type": "margin_calc", "config": {}},
+        {"id": "report", "type": "format_report", "config": {}}
+      ]
+    },
+    "required_tables": ["orders", "products", "inventory"],
+    "required_columns": ["product_id", "quantity", "price", "cost"],
+    "organization_type": "retail"
+  },
+  {
+    "id": "healthcare-patient-summary",
+    "name": "Patient Visit Summary",
+    "description": "Summarizes patient visits, outcomes, and appointment patterns for healthcare providers",
+    "engine_type": "report",
+    "category": "operations",
+    "tags": ["healthcare", "patients", "visits", "outcomes"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "aggregate", "type": "aggregate", "config": {"group_by": "patient"}},
+        {"id": "report", "type": "format_report", "config": {}}
+      ]
+    },
+    "required_tables": ["appointments", "patients"],
+    "required_columns": ["patient_id", "visit_date", "outcome"],
+    "organization_type": "healthcare"
+  },
+  {
+    "id": "finance-expense-tracker",
+    "name": "Expense Tracker & Budget Analysis",
+    "description": "Tracks departmental expenses against budgets and flags over-spend categories",
+    "engine_type": "analysis",
+    "category": "finance",
+    "tags": ["finance", "budget", "expenses", "compliance"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "compare", "type": "budget_compare", "config": {}},
+        {"id": "flag", "type": "anomaly_flag", "config": {"threshold": 0.1}},
+        {"id": "report", "type": "format_report", "config": {}}
+      ]
+    },
+    "required_tables": ["transactions", "budgets"],
+    "required_columns": ["department", "amount", "category", "date"],
+    "organization_type": "finance"
+  },
+  {
+    "id": "ecommerce-funnel-agent",
+    "name": "E-Commerce Funnel Analysis",
+    "description": "Analyzes conversion funnel stages, drop-off rates, and revenue attribution",
+    "engine_type": "analysis",
+    "category": "analytics",
+    "tags": ["ecommerce", "funnel", "conversion", "revenue"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "funnel", "type": "funnel_analysis", "config": {"stages": "auto"}},
+        {"id": "attribution", "type": "attribution", "config": {}},
+        {"id": "report", "type": "format_report", "config": {}}
+      ]
+    },
+    "required_tables": ["sessions", "orders", "events"],
+    "required_columns": ["session_id", "user_id", "event_type", "timestamp"],
+    "organization_type": "ecommerce"
+  },
+  {
+    "id": "logistics-delivery-monitor",
+    "name": "Delivery Performance Monitor",
+    "description": "Monitors on-time delivery rates, carrier performance, and shipment exceptions",
+    "engine_type": "analysis",
+    "category": "monitoring",
+    "tags": ["logistics", "delivery", "carriers", "SLA"],
+    "workflow_template": {
+      "steps": [
+        {"id": "fetch", "type": "data_fetch", "config": {}},
+        {"id": "sla", "type": "sla_check", "config": {"threshold_hours": 48}},
+        {"id": "carrier", "type": "carrier_score", "config": {}},
+        {"id": "alert", "type": "alert", "config": {}}
+      ]
+    },
+    "required_tables": ["shipments", "carriers"],
+    "required_columns": ["shipment_id", "carrier_id", "shipped_at", "delivered_at"],
+    "organization_type": "logistics"
+  }
+]

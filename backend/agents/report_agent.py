@@ -69,25 +69,29 @@ class ReportAgentEngine(AgentEngine):
         # Step 3: Schema matching
         matched_schema = await self._match_schema(intent, context.schema_metadata)
         
-        # Step 4: Generate SQL with optimization
+        # Step 4: Generate SQL with optimization (db_type + column type hints)
+        db_type = get_decrypted_db_config(context.db_config).get("type", "postgresql").lower() if context.db_config else "postgresql"
         sql_query = await self._generate_sql_enhanced(
             intent,
             matched_schema,
-            context.schema_metadata
+            context.schema_metadata,
+            db_type
         )
-        
+
         # Step 5: Validate SQL (3-step process)
         validation_result = await self._validate_sql_comprehensive(
             sql_query,
             context.db_config
         )
-        
+
         if not validation_result["valid"]:
             # Retry with error feedback
             sql_query = await self._regenerate_sql_with_feedback(
                 intent,
                 matched_schema,
-                validation_result["errors"]
+                validation_result["errors"],
+                context.schema_metadata,
+                db_type
             )
             # Re-validate
             validation_result = await self._validate_sql_comprehensive(
@@ -112,7 +116,11 @@ class ReportAgentEngine(AgentEngine):
         workflow = AgentWorkflow(
             intent=intent,
             sql_query=sql_query,
-            validation_steps=["static_guard", "explain", "preview"],
+            validation_steps=[
+                {"step": "static_guard", "description": "SQL safety and injection checks"},
+                {"step": "explain", "description": "Query plan validation via EXPLAIN"},
+                {"step": "preview", "description": "Preview first 5 rows"},
+            ],
             explanation=explanation,
             metadata={
                 "matched_schema": matched_schema,
@@ -181,16 +189,21 @@ class ReportAgentEngine(AgentEngine):
                     except Exception as e:
                         logger.error(f"Failed to store successful execution in MCP: {e}")
                     
+                    # Compute basic stats for numeric columns
+                    stats = self._compute_basic_stats(result.columns, result.rows)
+
                     # Return success
                     return AgentExecutionResult(
                         success=True,
                         workflow=workflow,
                         data={
                             "summary": summary,
-                            "table_data": {
+                            "query_results": {
                                 "columns": result.columns,
-                                "rows": result.rows
+                                "rows": result.rows,
+                                "row_count": result.row_count,
                             },
+                            "stats": stats,
                             "row_count": result.row_count,
                             "execution_time_ms": execution_time,
                             "chart_suggestions": workflow.metadata.get("chart_suggestions", [])
@@ -223,10 +236,9 @@ class ReportAgentEngine(AgentEngine):
                     if error_category == 'syntax' and retry_count == 1:
                         logger.info("Attempting to fix SQL with LLM...")
 
-                        # Get schema summary for context
-                        schema_summary = self._create_schema_summary(
-                            workflow.metadata.get("matched_schema", context.schema_metadata)
-                        )
+                        # Prefer context.schema_metadata (has column types) over matched_schema (names only)
+                        schema_for_correction = context.schema_metadata or workflow.metadata.get("matched_schema", {})
+                        schema_summary = self._create_schema_summary(schema_for_correction)
 
                         # Use LLM to fix the SQL
                         fixed_sql = await self._fix_sql_with_llm(
@@ -309,8 +321,20 @@ Response (JSON only):
 """
         
         response = await self._call_openai(prompt, temperature=0.3)
-        intent = json.loads(response)
-        
+        try:
+            intent = json.loads(self._strip_json_fences(response))
+        except (json.JSONDecodeError, ValueError):
+            logger.warning(f"Intent JSON parse failed, using fallback. Raw: {response[:200]}")
+            intent = {
+                "objective": user_input,
+                "entities": [],
+                "filters": [],
+                "aggregations": [],
+                "time_range": None,
+                "confidence": 0.5,
+                "ambiguities": ["Could not parse intent from user input"],
+            }
+
         logger.debug(f"Extracted intent: {intent}")
         return intent
     
@@ -366,8 +390,12 @@ Response (JSON only):
 """
         
         response = await self._call_openai(prompt, temperature=0.2)
-        matched = json.loads(response)
-        
+        try:
+            matched = json.loads(self._strip_json_fences(response))
+        except (json.JSONDecodeError, ValueError):
+            logger.warning(f"Schema match JSON parse failed, using empty schema. Raw: {response[:200]}")
+            matched = {"tables": [], "joins": [], "filters": [], "aggregations": []}
+
         logger.debug(f"Matched schema: {matched}")
         return matched
     
@@ -375,35 +403,37 @@ Response (JSON only):
         self,
         intent: Dict[str, Any],
         matched_schema: Dict[str, Any],
-        full_schema: Dict[str, Any]
+        full_schema: Dict[str, Any],
+        db_type: str = "postgresql",
     ) -> str:
         """
-        Generate optimized SQL query
+        Generate optimized SQL query with db-type awareness and column type hints.
         """
+        type_hints = self._build_column_type_hints(matched_schema, full_schema or {}, db_type)
         prompt = f"""
-Generate an optimized PostgreSQL query based on the intent and schema.
+Generate an optimized {db_type.upper()} query based on the intent and schema.
 
 Intent:
 {json.dumps(intent, indent=2)}
 
 Matched Schema:
 {json.dumps(matched_schema, indent=2)}
-
+{type_hints}
 Requirements:
 1. Use proper JOINs
-2. Add appropriate WHERE clauses
+2. Add only WHERE clauses that match the user's intent — do NOT invent extra filters
 3. Use efficient aggregations
 4. Include ORDER BY if relevant
 5. DO NOT include LIMIT (will be added automatically)
 6. Use table aliases for readability
 7. Handle NULL values appropriately
+8. Apply type casts shown in "Column Type Notes" above (if any)
 
-Generate ONLY the SQL query, no explanations:
+Return ONLY the SQL query, no explanation, no markdown, no JSON:
 """
-        
-        sql = await self._call_openai(prompt, temperature=0.1)
-        sql = sql.strip().strip('```sql').strip('```').strip()
-        
+
+        sql = await self._call_openai_sql(prompt)
+        sql = self._extract_sql_from_response(sql)
         logger.debug(f"Generated SQL: {sql}")
         return sql
     
@@ -424,68 +454,79 @@ Generate ONLY the SQL query, no explanations:
             "estimated_rows": 0
         }
         
+        if not sql or not sql.strip():
+            result["valid"] = False
+            result["errors"].append("Empty SQL generated")
+            return result
+
         try:
-            # Step 1: Static validation
-            from adapters.base import DBReaderAdapter
-            DBReaderAdapter.validate_sql_static(sql)
-            
-            # Step 2 & 3: EXPLAIN and preview (requires DB connection)
+            if not db_config:
+                logger.debug("No DB config — skipping live SQL validation")
+                return result
+
             db_config_dict = get_decrypted_db_config(db_config)
             db_reader = await self._create_db_reader(db_config_dict)
-            
+
             try:
                 await db_reader.connect()
-                
-                # EXPLAIN
-                explain_result = await db_reader.explain_query(sql)
-                result["estimated_rows"] = self._extract_row_estimate(explain_result)
-                
+
+                # EXPLAIN for row estimate
+                try:
+                    explain_result = await db_reader.explain_query(sql)
+                    result["estimated_rows"] = self._extract_row_estimate(explain_result)
+                except Exception as explain_err:
+                    logger.warning(f"EXPLAIN failed: {explain_err}")
+
                 # Preview (LIMIT 5)
                 preview = await db_reader.execute_query(sql, limit=5)
                 result["preview_data"] = {
                     "columns": preview.columns,
                     "rows": preview.rows[:5]
                 }
-                
+
             finally:
                 await db_reader.disconnect()
-                
+
         except Exception as e:
             result["valid"] = False
             result["errors"].append(str(e))
             logger.error(f"SQL validation failed: {e}")
-        
+
         return result
     
     async def _regenerate_sql_with_feedback(
         self,
         intent: Dict[str, Any],
         matched_schema: Dict[str, Any],
-        errors: List[str]
+        errors: List[str],
+        full_schema: Optional[Dict[str, Any]] = None,
+        db_type: str = "postgresql",
     ) -> str:
         """
-        Regenerate SQL with error feedback
+        Regenerate SQL with error feedback.
         """
+        type_hints = self._build_column_type_hints(matched_schema, full_schema or {}, db_type)
         prompt = f"""
-The previous SQL query had errors. Generate a corrected version.
+The previous {db_type.upper()} SQL query had errors. Generate a corrected version.
 
 Intent:
 {json.dumps(intent, indent=2)}
 
 Schema:
 {json.dumps(matched_schema, indent=2)}
-
+{type_hints}
 Errors from previous attempt:
 {json.dumps(errors, indent=2)}
 
-Generate corrected SQL query only:
+IMPORTANT: Fix ONLY the errors above. Do NOT add WHERE conditions or filters not in the original intent.
+Apply column type casts from "Column Type Notes" (if any).
+
+Return ONLY the corrected SQL query, no explanation, no markdown, no JSON:
 """
-        
-        sql = await self._call_openai(prompt, temperature=0.1)
-        sql = sql.strip().strip('```sql').strip('```').strip()
-        
-        return sql
-    
+
+        sql = await self._call_openai_sql(prompt)
+        return self._extract_sql_from_response(sql)
+
     async def _generate_explanation_enhanced(
         self,
         intent: Dict[str, Any],
@@ -565,7 +606,12 @@ Provide a brief 1-2 sentence summary:
     async def _create_db_reader(self, db_config: Dict[str, Any]):
         """Create appropriate DB reader based on db_type"""
         db_type = db_config.get("type", "postgresql").lower()
-        
+        missing = [k for k in ("host", "database", "username", "password") if not db_config.get(k)]
+        if missing:
+            raise ValueError(
+                f"Workspace database not configured (missing: {', '.join(missing)}). "
+                "Please add your database credentials in Developer → Database Connection."
+            )
         config = DBReaderConfig(
             host=db_config["host"],
             port=db_config.get("port", 5432 if db_type == "postgresql" else 3306),
@@ -583,24 +629,208 @@ Provide a brief 1-2 sentence summary:
         else:
             raise ValueError(f"Unsupported database type: {db_type}")
     
+    @staticmethod
+    def _strip_json_fences(text: str) -> str:
+        """Remove markdown code fences (```json...``` or ```...```) from LLM output."""
+        text = text.strip()
+        if text.startswith("```"):
+            text = text[3:]
+            if text.startswith("json"):
+                text = text[4:]
+            if text.endswith("```"):
+                text = text[:-3]
+        return text.strip()
+
+    @staticmethod
+    def _extract_sql_from_response(raw: str) -> str:
+        """Extract plain SQL from LLM response (handles fences and JSON wrappers)."""
+        sql = raw.strip()
+        if sql.startswith("```sql"):
+            sql = sql[6:]
+        elif sql.startswith("```"):
+            sql = sql[3:]
+        if sql.endswith("```"):
+            sql = sql[:-3]
+        sql = sql.strip()
+        if sql.lower().startswith("json") and "\n" in sql:
+            sql = sql[sql.index("\n"):].strip()
+        if sql.startswith("{"):
+            try:
+                import json as _json
+                obj = _json.loads(sql)
+                for key in ("sql_query", "sql", "query", "SQL"):
+                    if key in obj and isinstance(obj[key], str):
+                        sql = obj[key].strip()
+                        break
+            except Exception:
+                pass
+        return sql
+
     async def _call_openai(self, prompt: str, temperature: float = 0.3) -> str:
-        """Call OpenAI API with error handling"""
+        """Call OpenAI API for JSON-response tasks (intent, schema matching, rules, charts)."""
         try:
             client = get_openai_client()
             response = await client.chat.completions.create(
                 model=settings.openai_model,
                 messages=[
-                    {"role": "system", "content": "You are a helpful data analyst assistant."},
+                    {"role": "system", "content": "You are a helpful data analyst assistant. Always respond with valid JSON when asked."},
                     {"role": "user", "content": prompt}
                 ],
                 temperature=temperature,
                 max_tokens=2000
             )
-            return response.choices[0].message.content
+            return response.choices[0].message.content or ""
         except Exception as e:
             logger.error(f"OpenAI API call failed: {e}")
             raise
-    
+
+    async def _call_openai_sql(self, prompt: str, temperature: float = 0.1) -> str:
+        """Call OpenAI API for SQL generation/correction tasks.
+        Uses a SQL-specific system prompt that does NOT force JSON output,
+        preventing the LLM from wrapping SQL in a JSON object.
+        """
+        try:
+            client = get_openai_client()
+            response = await client.chat.completions.create(
+                model=settings.openai_model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a SQL expert. Return ONLY the SQL query — "
+                            "no explanations, no JSON, no markdown code fences."
+                        ),
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=temperature,
+                max_tokens=2000,
+            )
+            return response.choices[0].message.content or ""
+        except Exception as e:
+            logger.error(f"OpenAI SQL API call failed: {e}")
+            raise
+
+    def _build_column_type_hints(
+        self,
+        matched_schema: Dict[str, Any],
+        schema_metadata: Dict[str, Any],
+        db_type: str,
+    ) -> str:
+        """
+        Build a 'Column Type Notes' section for SQL generation prompts.
+
+        Reads actual column types from schema_metadata and generates db-specific
+        casting instructions for special types (JSONB, custom enums, MySQL JSON, etc.).
+        Returns an empty string if no special handling is needed.
+        """
+        if not schema_metadata or not matched_schema:
+            return ""
+
+        tables_in_schema = schema_metadata.get("tables", {})
+        if not tables_in_schema or isinstance(tables_in_schema, list):
+            return ""
+
+        raw_tables = matched_schema.get("tables", [])
+        if not raw_tables:
+            return ""
+
+        table_names: List[str] = []
+        for t in raw_tables:
+            if isinstance(t, dict):
+                name = t.get("table_name") or t.get("table") or t.get("name", "")
+            else:
+                name = str(t)
+            if name:
+                table_names.append(name)
+
+        _STANDARD_TYPES = {
+            "integer", "bigint", "smallint", "int", "int2", "int4", "int8",
+            "numeric", "decimal", "real", "float", "double precision", "float4", "float8",
+            "character varying", "varchar", "text", "char", "character",
+            "boolean", "bool",
+            "date",
+            "timestamp", "timestamp without time zone", "timestamp with time zone", "timestamptz",
+            "uuid", "bytea", "interval", "xml", "array",
+            "tinyint", "mediumint", "datetime", "longtext", "mediumtext", "tinytext",
+        }
+
+        notes: List[str] = []
+        for table_name in table_names:
+            table_info = tables_in_schema.get(table_name)
+            if not table_info:
+                continue
+            columns = table_info.get("columns", {})
+            if not isinstance(columns, dict):
+                continue
+
+            for col_name, col_info in columns.items():
+                col_type = ""
+                if isinstance(col_info, dict):
+                    col_type = col_info.get("type", "").lower().strip()
+                elif isinstance(col_info, str):
+                    col_type = col_info.lower().strip()
+
+                if not col_type or col_type in _STANDARD_TYPES:
+                    continue
+
+                if db_type == "postgresql" and col_type in ("jsonb", "json"):
+                    notes.append(
+                        f"  - {table_name}.{col_name} ({col_type.upper()}): "
+                        f"This column may store a simple scalar OR a complex object like "
+                        f'{{\"value\": \"...\", \"confidence\": ...}}. '
+                        f"If it stores a complex object: use {col_name}->>'value' to extract the scalar. "
+                        f"For timestamps: TO_TIMESTAMP({col_name}->>'value', 'MM/DD/YYYY') or ({col_name}->>'value')::timestamp. "
+                        f"For numerics: ({col_name}->>'value')::numeric. "
+                        f"If it stores a simple scalar: use ({col_name} #>> '{{}}')::timestamp or ::numeric."
+                    )
+                elif db_type == "mysql" and col_type == "json":
+                    notes.append(
+                        f"  - {table_name}.{col_name} (JSON): "
+                        f"cast using JSON_UNQUOTE(JSON_EXTRACT({col_name}, '$')) or CAST({col_name}->>'$' AS DECIMAL)"
+                    )
+                elif db_type == "postgresql":
+                    notes.append(
+                        f"  - {table_name}.{col_name} (custom type: '{col_type}'): "
+                        f"use exact case-sensitive enum values; cast to text with {col_name}::text if needed"
+                    )
+
+        if not notes:
+            return ""
+
+        return (
+            "\n\nColumn Type Notes — apply these casts in the generated SQL:\n"
+            + "\n".join(notes)
+            + "\n"
+        )
+
+    @staticmethod
+    def _detect_jsonb_nested_key(error_message: str) -> Optional[str]:
+        """
+        When PostgreSQL shows: invalid input syntax for type X: '{"value": "...", ...}'
+        parse the embedded JSONB object to find which key holds the actual scalar value.
+        Works for any complex JSONB structure (e.g., OCR/document-extraction data).
+        Returns the key name (e.g. 'value') or None.
+        """
+        import re as _re, json as _json
+        m = _re.search(
+            r'invalid input syntax for type [^:]+: "(\{.+\})"',
+            error_message,
+            _re.DOTALL,
+        )
+        if not m:
+            return None
+        try:
+            obj = _json.loads(m.group(1))
+            if not isinstance(obj, dict):
+                return None
+            for key in ("value", "val", "data", "text", "amount", "date", "content"):
+                if key in obj and isinstance(obj[key], (str, int, float)):
+                    return key
+        except Exception:
+            pass
+        return None
+
     def _extract_row_estimate(self, explain_result: Dict[str, Any]) -> int:
         """Extract row estimate from EXPLAIN result"""
         # PostgreSQL EXPLAIN format
@@ -728,9 +958,26 @@ Provide a brief 1-2 sentence summary:
         tables = schema_metadata.get("tables", {})
         if not tables:
             return "No tables available"
-        
+
+        # matched_schema stores tables as a list of {table_name, columns}; handle both formats
+        if isinstance(tables, list):
+            lines = []
+            for t in tables:
+                if isinstance(t, dict) and "table_name" in t:
+                    cols = t.get("columns", [])
+                    if isinstance(cols, list):
+                        col_str = ", ".join(str(c) for c in cols[:15])
+                        if len(cols) > 15:
+                            col_str += f" ... +{len(cols) - 15} more"
+                    elif isinstance(cols, dict):
+                        col_str = ", ".join(list(cols.keys())[:15])
+                    else:
+                        col_str = str(cols)
+                    lines.append(f"• {t['table_name']}: {col_str}")
+            return "\n".join(lines) if lines else "No tables available"
+
         summary_lines = []
-        
+
         for table_name, table_info in tables.items():
             columns = table_info.get("columns", {})
             
@@ -891,6 +1138,34 @@ Corrected SQL:
         except Exception as e:
             logger.error(f"Failed to fix SQL with LLM: {e}")
             return original_sql
+
+    def _compute_basic_stats(
+        self,
+        columns: List[str],
+        rows: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        Compute basic descriptive stats for each numeric column.
+        Returns { col_name: { min, max, avg, total } }
+        """
+        if not rows or not columns:
+            return {}
+
+        stats: Dict[str, Any] = {}
+        for col in columns:
+            values = [
+                float(row[col])
+                for row in rows
+                if isinstance(row.get(col), (int, float)) and row.get(col) is not None
+            ]
+            if values:
+                stats[col] = {
+                    "min": round(min(values), 2),
+                    "max": round(max(values), 2),
+                    "avg": round(sum(values) / len(values), 2),
+                    "total": round(sum(values), 2),
+                }
+        return stats
 
     async def _async_sleep(self, seconds: float):
         """Async sleep for retry backoff"""

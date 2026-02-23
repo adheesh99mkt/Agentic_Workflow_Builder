@@ -131,7 +131,7 @@ async def get_system_metrics(
     active_result = await db.execute(
         select(func.count(AgentExecution.id)).where(
             and_(
-                AgentExecution.status == ExecutionStatus.RUNNING,
+                AgentExecution.status == ExecutionStatus.running,
                 workspace_filter
             )
         )
@@ -154,7 +154,7 @@ async def get_system_metrics(
         select(func.count(AgentExecution.id)).where(
             and_(
                 AgentExecution.created_at >= time_24h_ago,
-                AgentExecution.status == ExecutionStatus.COMPLETED,
+                AgentExecution.status == ExecutionStatus.completed,
                 workspace_filter
             )
         )
@@ -172,7 +172,7 @@ async def get_system_metrics(
         select(func.avg(AgentExecution.execution_time_ms)).where(
             and_(
                 AgentExecution.created_at >= time_24h_ago,
-                AgentExecution.status == ExecutionStatus.COMPLETED,
+                AgentExecution.status == ExecutionStatus.completed,
                 AgentExecution.execution_time_ms.isnot(None),
                 workspace_filter
             )
@@ -197,7 +197,7 @@ async def get_system_metrics(
         select(func.count(AgentExecution.id)).where(
             and_(
                 AgentExecution.created_at >= time_24h_ago,
-                AgentExecution.status == ExecutionStatus.FAILED,
+                AgentExecution.status == ExecutionStatus.failed,
                 workspace_filter
             )
         )
@@ -250,8 +250,8 @@ async def get_active_executions(
         .where(
             and_(
                 AgentExecution.status.in_([
-                    ExecutionStatus.RUNNING,
-                    ExecutionStatus.PENDING
+                    ExecutionStatus.running,
+                    ExecutionStatus.pending
                 ]),
                 workspace_filter
             )
@@ -309,7 +309,7 @@ async def get_error_distribution(
         .where(
             and_(
                 AgentExecution.created_at >= time_cutoff,
-                AgentExecution.status == ExecutionStatus.FAILED,
+                AgentExecution.status == ExecutionStatus.failed,
                 AgentExecution.error_message.isnot(None),
                 workspace_filter
             )
@@ -393,7 +393,7 @@ async def get_performance_stats(
         .where(
             and_(
                 AgentExecution.created_at >= time_cutoff,
-                AgentExecution.status == ExecutionStatus.COMPLETED,
+                AgentExecution.status == ExecutionStatus.completed,
                 AgentExecution.execution_time_ms.isnot(None),
                 workspace_filter
             )
@@ -513,7 +513,7 @@ async def get_health_status(
         select(func.count(AgentExecution.id)).where(
             and_(
                 AgentExecution.created_at >= time_1h_ago,
-                AgentExecution.status == ExecutionStatus.FAILED
+                AgentExecution.status == ExecutionStatus.failed
             )
         )
     )

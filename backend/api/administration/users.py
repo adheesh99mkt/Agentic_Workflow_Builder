@@ -10,7 +10,7 @@ from typing import Optional
 import uuid
 
 from ...database import get_db, set_workspace_context
-from ...models import User, UserRole, WorkspaceRole, MasterRole
+from ...models import User, UserRole, WorkspaceRole, MasterRole, Workspace
 from ...middleware.auth import get_current_user, require_any_role, require_any_permission, TokenData, get_user_menu_items
 import logging
 
@@ -224,7 +224,7 @@ async def get_current_user_info(
         # Fetch dynamic menu items based on user's workspace role permissions
         menu_items = []
         try:
-            from middleware.auth import get_user_menu_items
+            from backend.middleware.auth import get_user_menu_items
             logger.info(f"🔍 DEBUG: Fetching menu items for user {user.keycloak_id} (type: {type(user.keycloak_id)})")
             raw_menu_items = await get_user_menu_items(db, user.keycloak_id)  # Pass UUID directly, not string
             logger.info(f"🔍 DEBUG: Retrieved {len(raw_menu_items)} raw menu items")
@@ -285,7 +285,7 @@ async def get_current_user_menu(
         )
     
     try:
-        from middleware.auth import get_user_menu_items, build_nested_menu_tree
+        from backend.middleware.auth import get_user_menu_items, build_nested_menu_tree
         raw = await get_user_menu_items(db, current_user.user_id)
         tree = build_nested_menu_tree(raw)
         return {"menu": tree}
@@ -325,7 +325,6 @@ async def list_users(
 
     # Get current user to check role (with workspace_role and master_role)
     from sqlalchemy.orm import joinedload
-    from models import Workspace
 
     current_user_stmt = (
         select(User)
@@ -438,7 +437,7 @@ async def list_users(
 
     # Merge with Keycloak Status
     from backend.services.profile.keycloak_client import keycloak_client_service as keycloak_client
-    from middleware.auth import get_user_menu_items
+    from backend.middleware.auth import get_user_menu_items
 
     response = []
     for u in users:
@@ -513,7 +512,7 @@ async def resend_verification_email(
     Resend verification email to user
     Users can resend to themselves, admins can resend to any user in their workspace
     """
-    from services.email_service import email_service
+    from backend.services.administration.email_service import email_service
     
     # Check if user is requesting for themselves or is an admin
     is_admin = any(role in current_user.roles for role in ["platform_admin", "workspace_admin"])
@@ -705,7 +704,7 @@ async def request_password_reset(request: ResetPasswordRequest):
     Send password reset email to user
     Public endpoint - anyone can request password reset
     """
-    from services.email_service import email_service
+    from backend.services.administration.email_service import email_service
     
     # Always return success to prevent email enumeration
     # But only send email if user exists
@@ -784,7 +783,7 @@ async def resend_user_invitation(
     current_user: TokenData = Depends(require_any_permission(["user.manage", "manage_users"]))
 ):
     """Force resend invitation to an existing user"""
-    from services.email_service import email_service
+    from backend.services.administration.email_service import email_service
     
     if not current_user.workspace_id:
         raise HTTPException(status_code=400, detail="Workspace context required")

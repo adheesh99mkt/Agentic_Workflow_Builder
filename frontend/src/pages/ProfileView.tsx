@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useAuthStore } from '../../lib/auth';
-import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Input } from '.././';
+import { useAuthStore } from '../lib/auth';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Input } from '../components/ui';
 import { 
   User, 
   Mail, 

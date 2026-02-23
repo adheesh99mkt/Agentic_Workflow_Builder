@@ -28,6 +28,7 @@ class AgentWorkflow(BaseModel):
     validation_steps: list[Dict[str, Any]]
     explanation: str
     preview_data: Optional[Dict[str, Any]] = None
+    metadata: Optional[Dict[str, Any]] = None
 
 
 class AgentExecutionResult(BaseModel):

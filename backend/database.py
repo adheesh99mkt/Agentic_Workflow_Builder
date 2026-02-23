@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 from sqlalchemy.orm import declarative_base
 from sqlalchemy import text
 from typing import AsyncGenerator
-from backend.config import settings
+from .config import settings
 import logging
 
 logger = logging.getLogger(__name__)

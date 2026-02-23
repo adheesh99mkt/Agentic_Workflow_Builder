@@ -34,14 +34,14 @@ export function WelcomingPage() {
         <div className="relative space-y-2 sm:space-y-4">
 
             <div className="absolute inset-0 -z-10 flex justify-center">
-                <div className="w-[320px] h-[320px] sm:w-[500px] sm:h-[500px] bg-primary/10 blur-3xl rounded-md"></div>
+                <div className="w-[320px] h-[320px] sm:w-[500px] sm:h-[500px] bg-ba/5 blur-3xl rounded-md"></div>
             </div>
 
             {/* Welcome Card */}
-            <div className="relative p-5 sm:p-6 rounded-md border border-primary/20 border-separate bg-primary-foreground shadow-md shadow-primary/20 transition-all">
+            <div className="relative p-5 sm:p-6 rounded-md border border-ba/20 border-separate bg-ba-foreground shadow-md shadow-ba/20 transition-all">
 
                 <div className="text-center space-y-4">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 text-primary/40 text-sm font-semibold rounded-md tracking-widest">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 text-ba text-sm font-semibold rounded-md tracking-widest">
                         <ShieldCheck className="w-5 h-5"/> Smart and Secure 
                     </div>
 
@@ -70,12 +70,12 @@ export function WelcomingPage() {
                <Button
                     onClick={handleLogin}
                     disabled={isLoading}
-                    className="w-full bg-primary-foreground text-primary text-sm font-semibold  border border-primary/20 border-separate group group-hover:text-primary-foreground group-hover:bg-primary disabled:bg-primary/50 disabled:text-muted-foreground hover:bg-primary shadow-md shadow-primary/20 transition-all"
+                    className="w-full bg-foreground text-foreground text-sm font-semibold  border-1 border-bg-background border-separate group group-hover:text-foreground group-hover:bg-foreground disabled:bg-bg/50 disabled:text-muted-foreground hover:bg-bg shadow-md shadow-bg-foreground/20 transition-all"
                 >
                 {isLoading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
-                    <div className="flex items-center justify-center gap-2 group-hover:text-primary-foreground transition-colors">
+                    <div className="flex items-center justify-center gap-2 group-hover:text-background transition-colors">
                         Get Started
                         <ChevronsRight className="w-5 h-5 transition-transform group-hover:translate-x-2" />
                     </div>
@@ -90,18 +90,18 @@ export function WelcomingPage() {
                         <span className="text-muted-foreground">New here?</span>
                         <Link 
                             to="/signup" 
-                            className="text-primary/30 font-semibold hover:text-primary transition-colors underline-offset-4 group-hover:text-primary-foreground group-hover:underline shadow-ld"
+                            className="text-background/30 font-semibold hover:text-background transition-colors underline-offset-4 group-hover:text-background-foreground group-hover:underline shadow-ld"
                         >
                             Start your free trial
                         </Link>
                     </div>
 
                     <div className="w-full flex items-center gap-4">
-                        <div className="h-[1px] flex-1 bg-border/40"></div>
-                        <span className="text-[10px] sm:text-[11px] text-muted-foreground tracking-widest text-center">
+                        <div className="h-[1px] flex-1 text-background/40"></div>
+                        <span className="text-[10px] sm:text-[11px] text-background tracking-widest text-center">
                             256-bit Encrypted Session
                         </span>
-                        <div className="h-[1px] flex-1 bg-border/40"></div>
+                        <div className="h-[1px] flex-1 bg-background/40"></div>
                     </div>
                 </div>
 

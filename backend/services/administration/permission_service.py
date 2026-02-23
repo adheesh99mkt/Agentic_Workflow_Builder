@@ -29,6 +29,41 @@ logger = logging.getLogger(__name__)
 CACHE_KEY_PREFIX = "perm:"
 CACHE_TTL_SECONDS = 600  # 10 minutes
 
+# Hardcoded role->permission mapping used as ultimate fallback when the DB has no
+# RolePermissionMenuMapping entries (e.g. fresh install or partial seed).
+# Must stay in sync with backend/scripts/seed.py ROLE_PERMISSIONS.
+_HARDCODED_ROLE_PERMISSIONS: dict[str, list[str]] = {
+    "consumer_admin": [
+        "view_dashboard", "view_studio", "view_agents", "create_agent", "update_agent",
+        "delete_agent", "execute_agent", "view_templates", "manage_templates",
+        "clone_template", "view_developer", "view_db_config", "manage_db_config",
+        "view_db_schema", "analyze_schema", "view_api_key", "manage_api_key",
+        "view_administration", "view_workspaces", "manage_workspaces", "view_users",
+        "manage_users", "manage_user_permissions", "invite_workspace_admin",
+        "invite_workspace_user", "view_profile", "manage_theme",
+        "view_settings", "manage_account", "manage_security", "manage_notifications",
+        "manage_preferences",
+    ],
+    "workspace_admin": [
+        "view_dashboard", "view_studio", "view_agents", "create_agent", "update_agent",
+        "delete_agent", "execute_agent", "view_templates", "manage_templates",
+        "clone_template", "view_developer", "view_db_config", "manage_db_config",
+        "view_db_schema", "analyze_schema", "view_api_key", "manage_api_key",
+        "view_administration", "view_workspaces", "manage_workspaces", "view_users",
+        "manage_users", "manage_user_permissions", "invite_workspace_user",
+        "view_profile", "manage_theme",
+        "view_settings", "manage_account", "manage_security", "manage_notifications",
+        "manage_preferences",
+    ],
+    "workspace_user": [
+        "view_dashboard", "view_studio", "view_agents", "execute_agent",
+        "view_templates", "clone_template", "view_developer", "view_db_config",
+        "view_db_schema", "view_api_key", "view_profile",
+        "view_settings", "manage_account", "manage_security", "manage_notifications",
+        "manage_preferences",
+    ],
+}
+
 
 class PermissionService:
     """Centralized RBAC with optional Redis cache."""
@@ -101,7 +136,7 @@ class PermissionService:
                 if mr and mr.name == "platform_admin":
                     return ["*"]
 
-            # Get permissions: prefer code, fallback to name
+            # Get permissions directly mapped to this workspace role
             stmt = (
                 select(MasterPermissionMenu)
                 .join(RolePermissionMenuMapping)
@@ -109,7 +144,46 @@ class PermissionService:
             )
             result = await db.execute(stmt)
             perms = result.scalars().all()
-            return [p.code or p.name for p in perms]
+            if perms:
+                return [p.code or p.name for p in perms]
+
+            # Fallback 1: look up any other workspace role with the same master_role_id
+            # that has mappings (i.e., the seeded platform roles).
+            if wr.master_role_id:
+                fallback_stmt = (
+                    select(MasterPermissionMenu)
+                    .join(RolePermissionMenuMapping,
+                          MasterPermissionMenu.id == RolePermissionMenuMapping.permission_id)
+                    .join(WorkspaceRole,
+                          WorkspaceRole.id == RolePermissionMenuMapping.workspace_role_id)
+                    .where(WorkspaceRole.master_role_id == wr.master_role_id)
+                    .distinct()
+                )
+                fallback_result = await db.execute(fallback_stmt)
+                fallback_perms = fallback_result.scalars().all()
+                if fallback_perms:
+                    logger.debug(
+                        f"Using master-role DB fallback for workspace_role {workspace_role_id}"
+                    )
+                    return [p.code or p.name for p in fallback_perms]
+
+            # Fallback 2: hardcoded map — used when the DB has no permission mappings at
+            # all (fresh install, partial seed, or pre-fix accounts).
+            if wr.master_role_id:
+                mr_stmt = select(MasterRole).where(MasterRole.id == wr.master_role_id)
+                mr_result = await db.execute(mr_stmt)
+                mr = mr_result.scalar_one_or_none()
+                if mr:
+                    hardcoded = _HARDCODED_ROLE_PERMISSIONS.get(mr.name)
+                    if hardcoded:
+                        logger.warning(
+                            f"No DB permission mappings found for role '{mr.name}'. "
+                            f"Using hardcoded fallback for workspace_role {workspace_role_id}. "
+                            f"Run seed_db() or re-signup to persist mappings."
+                        )
+                        return hardcoded
+
+            return []
 
         except Exception as e:
             logger.error(f"Error fetching permissions for workspace_role {workspace_role_id}: {e}")

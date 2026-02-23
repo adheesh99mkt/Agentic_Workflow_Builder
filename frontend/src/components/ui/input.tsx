@@ -36,7 +36,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                     <input
                         type={type}
                         className={cn(
-                            "flex h-11 w-full rounded-md px-3 py-2 text-sm",
+                            "flex h-8 w-full rounded-md px-3 py-2 text-sm",
                             themeVariants.input.default,
                             error && themeVariants.input.error,
                             iconLeft && "pl-10",
@@ -108,7 +108,7 @@ const SearchBox = React.forwardRef<HTMLInputElement, SearchBoxProps>(
                     onChange={handleChange}
                     placeholder={placeholder}
                     className={cn(
-                        "flex h-11 w-full rounded-md pl-10 pr-10 py-2 text-sm",
+                        "flex h-8 w-full rounded-md pl-10 pr-10 py-2 text-sm",
                         themeVariants.input.default,
                         className
                     )}

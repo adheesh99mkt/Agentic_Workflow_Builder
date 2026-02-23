@@ -149,6 +149,35 @@ async def list_theme_target_workspaces(
     ]
 
 
+@theme_router.get("/public-vars", response_model=dict)
+async def get_public_theme_vars(
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Public endpoint — NO authentication required.
+    Returns the platform-level workspace's saved theme as CSS variable values.
+    Called by the Keycloak login/register pages to apply the live brand theme.
+    """
+    defaults = {"primary_hsl": "221 83% 53%", "template": "classic"}
+
+    # Platform workspace: no parent, not a consumer workspace
+    result = await db.execute(
+        select(Workspace)
+        .where(Workspace.parent_workspace_id.is_(None))
+        .where(Workspace.is_consumer == False)  # noqa: E712
+        .limit(1)
+    )
+    ws = result.scalar_one_or_none()
+    if not ws:
+        return defaults
+
+    theme = (ws.workspace_config or {}).get("theme", {})
+    return {
+        "primary_hsl": theme.get("primary_hsl", defaults["primary_hsl"]),
+        "template": theme.get("template", defaults["template"]),
+    }
+
+
 @theme_router.post("/apply", response_model=dict)
 async def apply_theme(
     body: ApplyThemeRequest,
@@ -195,3 +224,5 @@ async def apply_theme(
 
     await db.commit()
     return {"updated": updated_ids, "count": len(updated_ids)}
+
+

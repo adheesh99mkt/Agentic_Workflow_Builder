@@ -12,7 +12,7 @@ export function MainLayout() {
     useTheme(); // Ensure theme is applied
 
     // Only show TopNav on Agents/Templates pages where tabs are relevant
-    const showTopNav = ['/agents', '/templates'].some(path => location.pathname.startsWith(path));
+    const showTopNav = ['/agents',].some(path => location.pathname.startsWith(path));
 
     return (
         <div className="relative flex min-h-screen h-[100svh] w-full overflow-hidden bg-background text-foreground">

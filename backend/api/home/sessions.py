@@ -6,6 +6,7 @@ Handles conversational agent refinement through sessions
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm.attributes import flag_modified
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 from datetime import datetime
@@ -107,14 +108,15 @@ async def get_session(
             detail="Agent not found"
         )
     
-    # Format messages
+    # Format messages (stored in context["messages"])
+    raw_messages = (session.context or {}).get("messages", [])
     messages = [
         SessionMessage(
             role=msg.get("role", "user"),
             content=msg.get("content", ""),
             timestamp=datetime.fromisoformat(msg.get("timestamp", datetime.utcnow().isoformat()))
         )
-        for msg in session.messages
+        for msg in raw_messages
     ]
     
     return SessionResponse(
@@ -170,7 +172,7 @@ async def send_message(
         )
     
     # Check session is active
-    if session.status != SessionStatus.ACTIVE:
+    if session.status != SessionStatus.active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Session is {session.status.value}, cannot send messages"
@@ -188,15 +190,18 @@ async def send_message(
             detail="Agent not found"
         )
     
-    # Add user message to session
+    # Add user message to session (stored in context["messages"])
     user_message = {
         "role": "user",
         "content": request.message,
         "timestamp": datetime.utcnow().isoformat()
     }
-    
-    session.messages = session.messages or []
-    session.messages.append(user_message)
+
+    ctx = dict(session.context or {})
+    ctx.setdefault("messages", [])
+    ctx["messages"].append(user_message)
+    session.context = ctx
+    flag_modified(session, "context")
     
     # Process message with AI to update agent workflow
     openai_client = get_openai_client()
@@ -258,7 +263,9 @@ Respond in JSON format:
             "workflow_updated": agent_updated
         }
         
-        session.messages.append(assistant_message)
+        ctx["messages"].append(assistant_message)
+        session.context = ctx
+        flag_modified(session, "context")
         session.updated_at = datetime.utcnow()
         
         await db.commit()
@@ -288,7 +295,9 @@ Respond in JSON format:
             "error": str(e)
         }
         
-        session.messages.append(error_message)
+        ctx["messages"].append(error_message)
+        session.context = ctx
+        flag_modified(session, "context")
         await db.commit()
         
         return SendMessageResponse(
@@ -458,7 +467,7 @@ async def list_agent_sessions(
                 "session_id": str(s.id),
                 "status": s.status.value,
                 "session_type": s.session_type.value,
-                "message_count": len(s.messages or []),
+                "message_count": len((s.context or {}).get("messages", [])),
                 "created_at": s.created_at.isoformat(),
                 "updated_at": s.updated_at.isoformat(),
                 "completed_at": s.completed_at.isoformat() if s.completed_at else None

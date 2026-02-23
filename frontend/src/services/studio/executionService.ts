@@ -1,6 +1,46 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import api from '../api';
 
+export interface ColumnStats {
+    min: number;
+    max: number;
+    avg: number;
+    total: number;
+}
+
+export interface ChartSuggestion {
+    type: string;
+    title: string;
+    description?: string;
+    config?: Record<string, any>;
+    priority?: number;
+}
+
+export interface QueryResults {
+    columns: string[];
+    rows: Record<string, any>[];
+    row_count: number;
+}
+
+export interface ExecutionData {
+    summary?: string;
+    query_results?: QueryResults;
+    // Report-specific
+    stats?: Record<string, ColumnStats>;
+    // Analysis-specific
+    insights?: string[];
+    risk_score?: number;
+    analysis?: {
+        rules_applied?: any[];
+        anomalies?: any[];
+        data_quality?: { score: number };
+        trends?: any[];
+    };
+    chart_suggestions?: ChartSuggestion[];
+    row_count?: number;
+    execution_time_ms?: number;
+}
+
 export interface Execution {
     id: string;
     agent_id: string;
@@ -9,7 +49,7 @@ export interface Execution {
     execution_time_ms?: number;
     created_at: string;
     completed_at?: string;
-    data?: any;
+    data?: ExecutionData;
     error_message?: string;
 }
 

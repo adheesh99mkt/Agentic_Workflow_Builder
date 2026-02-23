@@ -11,9 +11,9 @@ from typing import Optional
 import uuid
 from datetime import datetime
 
-from backend.database import get_db, set_workspace_context
+from backend.database import get_db
 from backend.models import Agent, AgentStatus, Workspace, User
-from backend.middleware.auth import get_current_user, TokenData, require_any_permission
+from backend.middleware.auth import get_current_user, TokenData
 from backend.agents.base import agent_registry, AgentContext
 from backend.services.studio.mcp_memory import mcp_memory_service
 import logging
@@ -38,7 +38,7 @@ class AgentResponse(BaseModel):
     status: AgentStatus
     workflow_definition: dict
     created_at: str
-    
+
     class Config:
         from_attributes = True
 
@@ -46,114 +46,119 @@ class AgentResponse(BaseModel):
 @agents_router.post("/", response_model=AgentResponse, status_code=status.HTTP_201_CREATED)
 async def create_agent(
     agent_data: AgentCreateRequest,
-    db: AsyncSession = Depends(get_db)
-    # Removed authentication for public access
+    current_user: TokenData = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
-    Create new agent through AI-guided workflow
-    
-    Steps:
+    Create new agent through AI-guided workflow.
+
+    Pipeline:
     1. Validate engine type
-    2. Get workspace schema
-    3. Run agent creation pipeline
-    4. Store workflow (after human confirmation)
+    2. Fetch authenticated user + workspace (for db_config and schema_metadata)
+    3. Run agent creation pipeline (LLM-driven: intent → schema match → SQL → validate)
+    4. Persist agent record in the user's workspace
     """
-    # For public access, use default workspace and user
-    # In production, you might want to implement proper workspace management
-    
     # Validate engine
     if agent_data.engine_type not in agent_registry.list_engines():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unknown engine type: {agent_data.engine_type}"
+            detail=f"Unknown engine type: {agent_data.engine_type}. "
+                   f"Supported: {list(agent_registry.list_engines())}",
         )
-    
-    # For public access, create a simple agent context without user/workspace dependencies
-    # This is a simplified implementation for testing purposes
-    
-    logger.info(f"Creating public agent: {agent_data.name} with engine {agent_data.engine_type}")
-    
-    # Create minimal agent context for public access
-    context = AgentContext(
-        workspace_id="public-workspace",  # Default workspace for public access
-        user_id="public-user",           # Default user for public access
-        user_input=agent_data.user_input,
-        schema_metadata={},              # Empty schema for public access
-        db_config={}                     # Empty DB config for public access
+
+    logger.info(f"Creating agent '{agent_data.name}' (engine={agent_data.engine_type})")
+
+    # Fetch user from DB
+    user_result = await db.execute(
+        select(User).where(User.keycloak_id == current_user.user_id)
     )
-    
-    # Retrieve similar agent workflows from MCP for enhanced creation
+    user = user_result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    # Fetch user's workspace (with db_config + schema_metadata)
+    workspace_result = await db.execute(
+        select(Workspace).where(Workspace.id == user.workspace_id)
+    )
+    workspace = workspace_result.scalar_one_or_none()
+    if not workspace:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
+
+    # Build agent context with real workspace data
+    context = AgentContext(
+        workspace_id=str(workspace.id),
+        user_id=str(user.id),
+        user_input=agent_data.user_input,
+        schema_metadata=workspace.schema_metadata or {},
+        db_config=workspace.db_config or {},
+    )
+
+    # Retrieve similar workflows from MCP memory for context enrichment
     try:
         similar_workflows = await mcp_memory_service.retrieve_similar_agent_workflows(
             db=db,
             user_input=agent_data.user_input,
             agent_type=agent_data.engine_type,
-            workspace_id="public-workspace",  # Default workspace for public access
+            workspace_id=str(workspace.id),
             threshold=0.7,
-            limit=3
+            limit=3,
         )
-        logger.info(f"Found {len(similar_workflows)} similar workflows for input: {agent_data.user_input}")
-        
-        # Enhance context with similar workflows
         context.session_context = context.session_context or {}
-        context.session_context['similar_workflows'] = [wf[0] for wf in similar_workflows]  # Extract workflow data
-        context.session_context['similar_scores'] = [wf[1] for wf in similar_workflows]  # Extract similarity scores
-        
+        context.session_context["similar_workflows"] = [wf[0] for wf in similar_workflows]
+        context.session_context["similar_scores"] = [wf[1] for wf in similar_workflows]
+        logger.info(f"Found {len(similar_workflows)} similar workflows in MCP")
     except Exception as e:
-        logger.error(f"Failed to retrieve similar workflows from MCP: {e}")
-        # Continue without similar workflows
-    
-    # Run agent creation pipeline
+        logger.warning(f"MCP workflow retrieval skipped: {e}")
+
+    # Run the agent creation pipeline
     engine = agent_registry.create_instance(agent_data.engine_type)
-    
     try:
         workflow = await engine.create_agent(context)
     except Exception as e:
-        logger.error(f"Agent creation failed: {e}")
+        logger.error(f"Agent creation pipeline failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Agent creation failed: {str(e)}"
+            detail=f"Agent creation failed: {str(e)}",
         )
-    
-    # Create agent record (simplified for public access)
+
+    # Persist the agent in the user's workspace
     new_agent = Agent(
         id=uuid.uuid4(),
-        workspace_id="public-workspace",  # Default workspace
+        workspace_id=workspace.id,
         engine_type=agent_data.engine_type,
         engine_version=engine.version,
         name=agent_data.name,
         description=agent_data.description,
         workflow_definition=workflow.dict(),
-        status=AgentStatus.ACTIVE,
-        created_by="public-user"  # Default user
+        status=AgentStatus.active,
+        created_by=user.id,
     )
-    
+
     db.add(new_agent)
     await db.commit()
     await db.refresh(new_agent)
-    
-    # Store agent creation in MCP for learning
+
+    # Store creation in MCP for future learning
     try:
         await mcp_memory_service.store_agent_creation_memory(
             db=db,
             agent_id=str(new_agent.id),
-            workspace_id="public-workspace",  # Default workspace
+            workspace_id=str(workspace.id),
             user_input=agent_data.user_input,
             agent_type=agent_data.engine_type,
             workflow_definition=workflow.dict(),
             success=True,
             metadata={
-                "created_by": "public-user",  # Default user
+                "created_by": str(user.id),
                 "engine_version": engine.version,
-                "creation_time": datetime.utcnow().isoformat()
-            }
+                "creation_time": datetime.utcnow().isoformat(),
+            },
         )
-        logger.info(f"Stored agent creation in MCP: {new_agent.id}")
     except Exception as e:
-        logger.error(f"Failed to store agent creation in MCP: {e}")
-    
-    logger.info(f"Created agent: {new_agent.name} ({new_agent.id})")
-    
+        logger.warning(f"MCP creation memory store skipped: {e}")
+
+    logger.info(f"Created agent: {new_agent.name} ({new_agent.id}) in workspace {workspace.id}")
+
     return AgentResponse(
         id=new_agent.id,
         name=new_agent.name,
@@ -161,31 +166,22 @@ async def create_agent(
         engine_type=new_agent.engine_type,
         status=new_agent.status,
         workflow_definition=new_agent.workflow_definition,
-        created_at=new_agent.created_at.isoformat()
+        created_at=new_agent.created_at.isoformat(),
     )
 
 
 @agents_router.get("/{agent_id}", response_model=AgentResponse)
 async def get_agent(
     agent_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db)
-    # Removed authentication for public access
+    db: AsyncSession = Depends(get_db),
 ):
-    """Get agent by ID (public access)"""
-    
-    # No workspace context needed for public access
-    
-    result = await db.execute(
-        select(Agent).where(Agent.id == agent_id)
-    )
+    """Get agent by ID"""
+    result = await db.execute(select(Agent).where(Agent.id == agent_id))
     agent = result.scalar_one_or_none()
-    
+
     if not agent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Agent not found"
-        )
-    
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
+
     return AgentResponse(
         id=agent.id,
         name=agent.name,
@@ -193,22 +189,18 @@ async def get_agent(
         engine_type=agent.engine_type,
         status=agent.status,
         workflow_definition=agent.workflow_definition,
-        created_at=agent.created_at.isoformat()
+        created_at=agent.created_at.isoformat(),
     )
 
 
 @agents_router.get("/", response_model=list[AgentResponse])
 async def list_agents(
-    db: AsyncSession = Depends(get_db)
-    # Removed authentication for public access
+    db: AsyncSession = Depends(get_db),
 ):
-    """List all agents (public access)"""
-    
-    # No workspace context needed for public access
-    
+    """List all agents"""
     result = await db.execute(select(Agent))
     agents = result.scalars().all()
-    
+
     return [
         AgentResponse(
             id=a.id,
@@ -217,7 +209,7 @@ async def list_agents(
             engine_type=a.engine_type,
             status=a.status,
             workflow_definition=a.workflow_definition,
-            created_at=a.created_at.isoformat()
+            created_at=a.created_at.isoformat(),
         )
         for a in agents
     ]
@@ -226,25 +218,16 @@ async def list_agents(
 @agents_router.delete("/{agent_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_agent(
     agent_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db)
-    # Removed authentication for public access
+    db: AsyncSession = Depends(get_db),
 ):
     """Delete agent"""
-    
-    await set_workspace_context(db, current_user.workspace_id)
-    
-    result = await db.execute(
-        select(Agent).where(Agent.id == agent_id)
-    )
+    result = await db.execute(select(Agent).where(Agent.id == agent_id))
     agent = result.scalar_one_or_none()
-    
+
     if not agent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Agent not found"
-        )
-    
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
+
     await db.delete(agent)
     await db.commit()
-    
-    logger.info(f"Deleted agent: {agent.name}")
+
+    logger.info(f"Deleted agent: {agent.name} ({agent_id})")
