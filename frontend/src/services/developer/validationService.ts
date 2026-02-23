@@ -43,7 +43,7 @@ export const validationService = {
      * Pass threshold: 85+
      */
     validateSQL: async (request: ValidateSQLRequest): Promise<ValidateSQLResponse> => {
-        const { data } = await api.post<ValidateSQLResponse>('/developer/validation/sql', request);
+        const { data } = await api.post<ValidateSQLResponse>('/validation/sql', request);
         return data;
     },
 
@@ -52,7 +52,7 @@ export const validationService = {
      * Classifies intent, checks for risk flags, determines if clarification needed.
      */
     validateInstruction: async (request: ValidateInstructionRequest): Promise<ValidateInstructionResponse> => {
-        const { data } = await api.post<ValidateInstructionResponse>('/developer/validation/instruction', request);
+        const { data } = await api.post<ValidateInstructionResponse>('/validation/instruction', request);
         return data;
     }
 };

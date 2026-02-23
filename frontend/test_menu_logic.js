@@ -21,8 +21,8 @@ const mockUser = {
       id: "profile-item-id",
       name: "view_edit_profile",
       display_name: "View/Edit Profile",
-      url_pattern: "/api/v1/profile/view",
-      route: "/profile/view",
+      url_pattern: "/api/v1/view",
+      route: "/view",
       icon: "User",
       parent_id: null,
       display_order: 1,
@@ -59,13 +59,13 @@ function testRouteMapping() {
   console.log("\n=== ROUTE MAPPING TEST ===");
   
   const routeMap = {
-    'profile/view': '/profile/view',
-    'settings/profile': '/profile/view',
-    'settings/theme': '/profile/theme'
+    'view': '/view',
+    'settings/profile': '/view',
+    'settings/theme': '/theme'
   };
   
   const testRoutes = [
-    'profile/view',
+    'view',
     'settings/profile',
     'settings/theme'
   ];

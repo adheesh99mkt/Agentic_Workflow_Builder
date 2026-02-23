@@ -72,6 +72,9 @@ class UserResponse(BaseModel):
         from_attributes = True
 
 
+# First implementation removed - keeping only the comprehensive version below
+
+
 @users_router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def create_user(
     user_data: UserCreate,
@@ -169,15 +172,21 @@ async def get_current_user_info(
     Does NOT require X-Workspace-ID header, as this is how we discover it.
     """
 
+    # Check if user is authenticated
+    if not current_user or not current_user.user_id or current_user.user_id == "":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required"
+        )
+    
     try:
         user_keycloak_id = uuid.UUID(current_user.user_id) if isinstance(current_user.user_id, str) else current_user.user_id
-
         logger.info(f"Fetching /me for Keycloak user_id: {user_keycloak_id}")
     except Exception as e:
         logger.error(f"Error parsing user_id: {current_user.user_id}, error: {e}")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Invalid user ID format: {str(e)}"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token"
         )
     
     # Query user directly by Keycloak ID (User table is unique by keycloak_id)
@@ -268,6 +277,13 @@ async def get_current_user_menu(
     Structure: categories (Management, Agents & Schema, Analytics, Settings) as parents,
     permission items as children. Per plan: role → permission → menu.
     """
+    # Check if user is authenticated
+    if not current_user or not current_user.user_id or current_user.user_id == "":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required"
+        )
+    
     try:
         from middleware.auth import get_user_menu_items, build_nested_menu_tree
         raw = await get_user_menu_items(db, current_user.user_id)

@@ -74,25 +74,25 @@ async def seed_menu_system(db: AsyncSession):
         },
         
         # Studio category -> /studio
-        # Agents -> /studio/agents - ALL ROLES
+        # Agents -> /agents - ALL ROLES
         {
             "category_name": "studio",
             "name": "agents",
             "display_name": "Agents",
             "url_pattern": "/api/v1/agents",
-            "route": "/studio/agents",
+            "route": "/agents",
             "icon": "Bot",
             "sort_order": 1,
             "permission_name": "view_agents",
             "allowed_roles": ["platform_admin", "consumer_admin", "workspace_admin", "workspace_user"]  # All roles
         },
-        # Templates -> /studio/templates - ALL ROLES
+        # Templates -> /templates - ALL ROLES
         {
             "category_name": "studio",
             "name": "templates",
             "display_name": "Templates",
             "url_pattern": "/api/v1/templates",
-            "route": "/studio/templates",
+            "route": "/templates",
             "icon": "Library",
             "sort_order": 2,
             "permission_name": "view_templates",
@@ -100,37 +100,37 @@ async def seed_menu_system(db: AsyncSession):
         },
         
         # Developer category -> /developer
-        # DB Config -> /developer/db_config - platform_admin + consumer_admin
+        # DB Config -> /db_config - platform_admin + consumer_admin
         {
             "category_name": "developer",
             "name": "db_config",
             "display_name": "DB Config",
             "url_pattern": "/api/v1/db_config",
-            "route": "/developer/db_config",
+            "route": "/db_config",
             "icon": "Server",
             "sort_order": 1,
             "permission_name": "view_db_config",
             "allowed_roles": ["platform_admin", "consumer_admin"]  # Only platform_admin and consumer_admin
         },
-        # DB Schema -> /developer/db_schema - platform_admin + consumer_admin
+        # DB Schema -> /db_schema - platform_admin + consumer_admin
         {
             "category_name": "developer",
             "name": "db_schema",
             "display_name": "DB Schema",
             "url_pattern": "/api/v1/db_schema",
-            "route": "/developer/db_schema",
+            "route": "/db_schema",
             "icon": "Database",
             "sort_order": 2,
             "permission_name": "view_db_schema",
             "allowed_roles": ["platform_admin", "consumer_admin"]  # Only platform_admin and consumer_admin
         },
-        # API Key -> /developer/api_key - platform_admin + consumer_admin
+        # API Key -> /api_key - platform_admin + consumer_admin
         {
             "category_name": "developer",
             "name": "api_key",
             "display_name": "API Key",
             "url_pattern": "/api/v1/api_key",
-            "route": "/developer/api_key",
+            "route": "/api_key",
             "icon": "Key",
             "sort_order": 3,
             "permission_name": "view_api_key",
@@ -138,37 +138,37 @@ async def seed_menu_system(db: AsyncSession):
         },
         
         # Administration category -> /administration
-        # Consumers -> /administration/consumers - ONLY platform_admin
+        # Consumers -> /consumers - ONLY platform_admin
         {
             "category_name": "administration",
             "name": "consumers",
             "display_name": "Consumers",
             "url_pattern": "/api/v1/consumers",
-            "route": "/administration/consumers",
+            "route": "/consumers",
             "icon": "Building2",
             "sort_order": 1,
             "permission_name": "view_consumers",
             "allowed_roles": ["platform_admin"]  # Only platform_admin
         },
-        # Workspaces -> /administration/workspaces - platform_admin + consumer_admin
+        # Workspaces -> /workspaces - platform_admin + consumer_admin
         {
             "category_name": "administration",
             "name": "workspaces",
             "display_name": "Workspaces",
             "url_pattern": "/api/v1/workspaces",
-            "route": "/administration/workspaces",
+            "route": "/workspaces",
             "icon": "Building2",
             "sort_order": 2,
             "permission_name": "view_workspaces",
             "allowed_roles": ["platform_admin", "consumer_admin"]  # platform_admin and consumer_admin
         },
-        # Users -> /administration/users - platform_admin + consumer_admin + workspace_admin
+        # Users -> /users - platform_admin + consumer_admin + workspace_admin
         {
             "category_name": "administration",
             "name": "users",
             "display_name": "Users",
             "url_pattern": "/api/v1/users",
-            "route": "/administration/users",
+            "route": "/users",
             "icon": "Users",
             "sort_order": 3,
             "permission_name": "view_users",
@@ -176,25 +176,25 @@ async def seed_menu_system(db: AsyncSession):
         },
         
         # Profile category -> /profile
-        # View Profile -> /profile/view - ALL ROLES
+        # View Profile -> /view - ALL ROLES
         {
             "category_name": "profile",
             "name": "view_profile",
             "display_name": "View Profile",
-            "url_pattern": "/api/v1/profile/view",
-            "route": "/profile/view",
+            "url_pattern": "/api/v1/view",
+            "route": "/view",
             "icon": "Users",
             "sort_order": 1,
             "permission_name": "view_profile",
             "allowed_roles": ["platform_admin", "consumer_admin", "workspace_admin", "workspace_user"]  # All roles
         },
-        # Theme -> /profile/theme - platform_admin + consumer_admin
+        # Theme -> /theme - platform_admin + consumer_admin
         {
             "category_name": "profile",
             "name": "theme",
             "display_name": "Theme",
-            "url_pattern": "/api/v1/profile/theme",
-            "route": "/profile/theme",
+            "url_pattern": "/api/v1/theme",
+            "route": "/theme",
             "icon": "Shield",
             "sort_order": 2,
             "permission_name": "manage_theme",
@@ -293,19 +293,19 @@ async def seed_menu_system(db: AsyncSession):
     print("Home:")
     print("  - Dashboard (/dashboard) -> ALL ROLES")
     print("Studio:")
-    print("  - Agents (/studio/agents) -> ALL ROLES")
-    print("  - Templates (/studio/templates) -> ALL ROLES")
+    print("  - Agents (/agents) -> ALL ROLES")
+    print("  - Templates (/templates) -> ALL ROLES")
     print("Developer:")
-    print("  - DB Config (/developer/db_config) -> platform_admin, consumer_admin")
-    print("  - DB Schema (/developer/db_schema) -> platform_admin, consumer_admin")
-    print("  - API Key (/developer/api_key) -> platform_admin, consumer_admin")
+    print("  - DB Config (/db_config) -> platform_admin, consumer_admin")
+    print("  - DB Schema (/db_schema) -> platform_admin, consumer_admin")
+    print("  - API Key (/api_key) -> platform_admin, consumer_admin")
     print("Administration:")
-    print("  - Consumers (/administration/consumers) -> platform_admin")
-    print("  - Workspaces (/administration/workspaces) -> platform_admin, consumer_admin")
-    print("  - Users (/administration/users) -> platform_admin, consumer_admin, workspace_admin")
+    print("  - Consumers (/consumers) -> platform_admin")
+    print("  - Workspaces (/workspaces) -> platform_admin, consumer_admin")
+    print("  - Users (/users) -> platform_admin, consumer_admin, workspace_admin")
     print("Profile:")
-    print("  - View Profile (/profile/view) -> ALL ROLES")
-    print("  - Theme (/profile/theme) -> platform_admin, consumer_admin")
+    print("  - View Profile (/view) -> ALL ROLES")
+    print("  - Theme (/theme) -> platform_admin, consumer_admin")
     print("=" * 60)
 
 

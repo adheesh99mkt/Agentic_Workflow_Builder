@@ -12,19 +12,19 @@ from backend.models import MasterPermissionMenu, MenuItem
 # Correct URL mappings based on actual API structure
 CORRECT_URL_MAPPINGS = {
     # Administration routes
-    "view_users": "/api/v1/administration/users",
-    "view_workspaces": "/api/v1/administration/workspaces", 
-    "view_roles": "/api/v1/administration/roles",
-    "view_consumers": "/api/v1/administration/consumers",
+    "view_users": "/api/v1/users",
+    "view_workspaces": "/api/v1/workspaces", 
+    "view_roles": "/api/v1/roles",
+    "view_consumers": "/api/v1/consumers",
     
     # Developer routes
-    "view_db_config": "/api/v1/developer/db_config",
-    "view_db_schema": "/api/v1/developer/db_schema",
-    "view_api_key": "/api/v1/developer/api_key",
+    "view_db_config": "/api/v1/db_config",
+    "view_db_schema": "/api/v1/db_schema",
+    "view_api_key": "/api/v1/api_key",
     
     # Profile routes
-    "view_profile": "/api/v1/profile/view",
-    "manage_theme": "/api/v1/profile/theme",
+    "view_profile": "/api/v1/view",
+    "manage_theme": "/api/v1/theme",
     
     # Studio routes
     "view_agents": "/api/v1/agents",

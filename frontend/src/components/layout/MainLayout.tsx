@@ -4,10 +4,12 @@ import { Sidebar } from './Sidebar';
 import { TopNav } from './TopNav';
 import { useUIStore } from '../../lib/store';
 import { SchemaWarningBanner } from '../schema/SchemaWarningBanner';
+import { useTheme } from '../../components/theme/ThemeProvider';
 
 export function MainLayout() {
     const location = useLocation();
     const { sidebarOpen, toggleSidebar } = useUIStore();
+    useTheme(); // Ensure theme is applied
 
     // Only show TopNav on Agents/Templates pages where tabs are relevant
     const showTopNav = ['/agents', '/templates'].some(path => location.pathname.startsWith(path));

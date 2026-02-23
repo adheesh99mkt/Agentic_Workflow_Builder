@@ -19,7 +19,7 @@ sample_menu = {
                     "name": "view_dashboard",
                     "display_name": "Dashboard",
                     "url_pattern": "/api/v1/dashboard",
-                    "route": "/home/dashboard",
+                    "route": "/dashboard",
                     "icon": "LayoutDashboard",
                     "parent_id": "cat_home",
                     "display_order": 1,

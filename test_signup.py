@@ -1,7 +1,7 @@
 import requests
 import json
 
-url = "http://localhost:8000/api/v1/administration/onboarding/signup"
+url = "http://localhost:8000/api/v1/onboarding/signup"
 headers = {"Content-Type": "application/json"}
 
 data = {

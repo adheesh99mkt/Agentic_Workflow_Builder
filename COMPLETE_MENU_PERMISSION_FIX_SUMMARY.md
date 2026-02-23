@@ -33,13 +33,13 @@
    - Ensured all API endpoints are properly mounted
 
 3. **Corrected Onboarding Endpoint**:
-   - Fixed frontend service to call `/api/v1/administration/onboarding/signup`
+   - Fixed frontend service to call `/api/v1/onboarding/signup`
    - Ensured proper URL path composition
 
 ### Frontend Changes:
 
 1. **Updated Onboarding Service**:
-   - Fixed API endpoint path from `administration/signup` to `administration/onboarding/signup`
+   - Fixed API endpoint path from `signup` to `onboarding/signup`
 
 2. **Dynamic API Service Framework**:
    - Created foundation for dynamic API calls based on menu permissions
@@ -50,30 +50,30 @@
 
 ### Administration Module:
 - `/api/v1/administration` - Administration overview
-- `/api/v1/administration/users` - User management
-- `/api/v1/administration/workspaces` - Workspace management
-- `/api/v1/administration/roles` - Role management
-- `/api/v1/administration/consumers` - Consumer management
-- `/api/v1/administration/onboarding/signup` - User signup **(FIXED)**
+- `/api/v1/users` - User management
+- `/api/v1/workspaces` - Workspace management
+- `/api/v1/roles` - Role management
+- `/api/v1/consumers` - Consumer management
+- `/api/v1/onboarding/signup` - User signup **(FIXED)**
 
 ### Studio Module:
 - `/api/v1/agents` - Agent management
 - `/api/v1/templates` - Template management
 - `/api/v1/executions` - Execution management
 - `/api/v1/sessions` - Session management
-- `/api/v1/studio/builders` - Builder orchestration
+- `/api/v1/builders` - Builder orchestration
 
 ### Developer Module:
 - `/api/v1/developer` - Developer overview
-- `/api/v1/developer/schema` - Schema management **(RENAMED from db_config)**
-- `/api/v1/developer/schema-intelligence` - Schema intelligence **(RENAMED from db_schema)**
-- `/api/v1/developer/api_key` - API key management
+- `/api/v1/schema` - Schema management **(RENAMED from db_config)**
+- `/api/v1/schema-intelligence` - Schema intelligence **(RENAMED from db_schema)**
+- `/api/v1/api_key` - API key management
 - `/api/v1/validation` - Validation endpoints
 - `/api/v1/webhooks` - Webhook management
 
 ### Profile Module:
-- `/api/v1/profile/view` - View profile
-- `/api/v1/profile/theme` - Theme management
+- `/api/v1/view` - View profile
+- `/api/v1/theme` - Theme management
 
 ### Home/Monitoring Module:
 - `/api/v1/monitoring` - System monitoring

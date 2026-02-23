@@ -78,7 +78,7 @@ except Exception as e:
     # Rollback and error handling...
 ```
 
-#### Invitation Endpoints (`invitations.py`, `administration/invitations.py`)
+#### Invitation Endpoints (`invitations.py`, `invitations.py`)
 Similar mandatory role assignment logic applied to all invitation flows.
 
 ### 3. Setup Scripts

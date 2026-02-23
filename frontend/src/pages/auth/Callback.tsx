@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import axios from 'axios';
 import { useAuthStore } from '../../lib/auth';
 
 export function Callback() {
@@ -28,24 +29,13 @@ export function Callback() {
 
             try {
                 // Send code to backend for token exchange (Relative path for Proxy)
-                const response = await fetch('/api/v1/profile/auth/callback', {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        code,
-                        code_verifier: codeVerifier,
-                        redirect_uri: window.location.origin + '/callback'
-                    })
-                });
+                const response = await axios.post('/api/v1/auth/callback', {
+                    code,
+                    code_verifier: codeVerifier,
+                    redirect_uri: window.location.origin + '/callback'
+                }, { withCredentials: true });
 
-                if (!response.ok) {
-                    const errData = await response.json().catch(() => ({ detail: "Unknown backend error" }));
-                    console.error("Token Exchange Error Detail:", errData);
-                    throw new Error(errData.detail || "Backend token exchange failed");
-                }
-
-                const data = await response.json();
+                const data = response.data;
                 console.log("Saving ID Token for session logout hint");
                 if (data.id_token) {
                     localStorage.setItem('id_token', data.id_token);

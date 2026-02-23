@@ -21,21 +21,21 @@ export interface CreateAgentRequest {
 export const agentService = {
     getAgents: async () => {
         // Current backend route: GET /agents/
-        const { data } = await api.get<Agent[]>('/studio/agents/');
+        const { data } = await api.get<Agent[]>('/agents');
         return data;
     },
 
     getAgent: async (id: string) => {
-        const { data } = await api.get<Agent>(`/studio/agents/${id}`);
+        const { data } = await api.get<Agent>(`/agents/${id}`);
         return data;
     },
 
     createAgent: async (agent: CreateAgentRequest) => {
-        const { data } = await api.post<Agent>('/studio/agents/', agent);
+        const { data } = await api.post<Agent>('/agents', agent);
         return data;
     },
 
     deleteAgent: async (id: string) => {
-        await api.delete(`/studio/agents/${id}`);
+        await api.delete(`/agents/${id}`);
     }
 };

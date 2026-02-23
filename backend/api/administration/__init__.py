@@ -46,7 +46,7 @@ from .platform_admin import platform_admin_router
 from .onboarding import onboarding_router
 
 # Create main administration router
-administration_router = APIRouter(prefix="/administration", tags=["administration"])
+administration_router = APIRouter(prefix="", tags=["administration"])
 
 # Include all sub-routers
 administration_router.include_router(users_router)

@@ -36,6 +36,6 @@ from backend.api.settings.settings import settings_router
 settings_router = APIRouter(prefix="/settings", tags=["settings"])
 
 # Include all sub-routers
-settings_router.include_router(settings_router)
+# No sub-routers to include for settings module
 
 __all__ = ['settings_router']

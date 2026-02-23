@@ -28,17 +28,17 @@ export interface CloneTemplateResponse {
 export const templateService = {
     getTemplates: async (category?: string) => {
         const params = category ? { category } : {};
-        const { data } = await api.get<TemplateListResponse>('/studio/templates/', { params });
+        const { data } = await api.get<TemplateListResponse>('/templates/', { params });
         return data;
     },
 
     getTemplate: async (id: string) => {
-        const { data } = await api.get<Template>(`/studio/templates/${id}`);
+        const { data } = await api.get<Template>(`/templates/${id}`);
         return data;
     },
 
     cloneTemplate: async (id: string, agentName?: string) => {
-        const { data } = await api.post<CloneTemplateResponse>(`/studio/templates/${id}/clone`, { agent_name: agentName });
+        const { data } = await api.post<CloneTemplateResponse>(`/templates/${id}/clone/`, { agent_name: agentName });
         return data;
     }
 };

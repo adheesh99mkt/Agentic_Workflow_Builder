@@ -19,7 +19,7 @@ export interface SignupResponse {
 
 export const onboardingService = {
     signup: async (data: SignupRequest): Promise<SignupResponse> => {
-        const response = await api.post('administration/onboarding/signup', data);
+        const response = await api.post('/onboarding/signup', data);
         return response.data;
     }
 };

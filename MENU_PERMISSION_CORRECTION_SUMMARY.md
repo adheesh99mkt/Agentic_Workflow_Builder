@@ -14,10 +14,10 @@ This document summarizes all corrections made to the menu permission logic and d
 - ✅ Provided comprehensive verification output
 
 **Key Corrections:**
-- `signup` → `/api/v1/administration/onboarding/signup` (was missing `/onboarding/`)
-- All administration endpoints now properly prefixed with `/api/v1/administration/`
-- Studio endpoints correctly use `/api/v1/studio/` prefix
-- Developer endpoints properly routed to `/api/v1/developer/`
+- `signup` → `/api/v1/onboarding/signup` (was missing `/onboarding/`)
+- All administration endpoints now properly prefixed with `/api/v1/`
+- Studio endpoints correctly use `/api/v1/` prefix
+- Developer endpoints properly routed to `/api/v1/`
 
 ### 2. Dynamic API Service Implementation
 
@@ -69,35 +69,35 @@ This document summarizes all corrections made to the menu permission logic and d
 /api/v1/consumers/*     → consumers_router
 /api/v1/agents/*        → agents_router
 /api/v1/templates/*     → templates_router
-/api/v1/studio/*        → studio_router
-/api/v1/developer/*     → developer_router
-/api/v1/administration/* → administration_router
+/api/v1/*        → studio_router
+/api/v1/*     → developer_router
+/api/v1/* → administration_router
 ```
 
 ## Current Menu Permission Structure
 
 ### Administration Category
-- ✅ `view_consumers` → `/api/v1/administration/consumers`
-- ✅ `view_workspaces` → `/api/v1/administration/workspaces`
-- ✅ `view_users` → `/api/v1/administration/users`
-- ✅ `view_roles` → `/api/v1/administration/roles`
-- ✅ `view_invitations` → `/api/v1/administration/invitations`
-- ✅ `signup` → `/api/v1/administration/onboarding/signup`
+- ✅ `view_consumers` → `/api/v1/consumers`
+- ✅ `view_workspaces` → `/api/v1/workspaces`
+- ✅ `view_users` → `/api/v1/users`
+- ✅ `view_roles` → `/api/v1/roles`
+- ✅ `view_invitations` → `/api/v1/invitations`
+- ✅ `signup` → `/api/v1/onboarding/signup`
 
 ### Studio Category
 - ✅ `view_agents` → `/api/v1/agents`
 - ✅ `view_templates` → `/api/v1/templates`
 - ✅ `view_executions` → `/api/v1/executions`
 - ✅ `view_sessions` → `/api/v1/sessions`
-- ✅ `view_builders` → `/api/v1/studio/builders`
+- ✅ `view_builders` → `/api/v1/builders`
 
 ### Developer Category
-- ✅ `view_db_config` → `/api/v1/developer/schema`
-- ✅ `view_db_schema` → `/api/v1/developer/schema-intelligence`
-- ✅ `view_api_key` → `/api/v1/developer/api_key`
+- ✅ `view_db_config` → `/api/v1/schema`
+- ✅ `view_db_schema` → `/api/v1/schema-intelligence`
+- ✅ `view_api_key` → `/api/v1/api_key`
 
 ### Profile Category
-- ✅ `manage_theme` → `/api/v1/profile/theme`
+- ✅ `manage_theme` → `/api/v1/theme`
 
 ### Settings Category
 - ✅ `manage_account` → `/api/v1/settings/account`
@@ -151,8 +151,8 @@ const newAgent = await dynamicApiService.postData('create_agent', agentData);
 python fix_menu_permissions_comprehensive.py
 
 # Test specific endpoints
-curl -X GET "http://localhost:8000/api/v1/administration/users" -H "Authorization: Bearer $TOKEN"
-curl -X POST "http://localhost:8000/api/v1/administration/onboarding/signup" -d '{"email":"test@test.com"}'
+curl -X GET "http://localhost:8000/api/v1/users" -H "Authorization: Bearer $TOKEN"
+curl -X POST "http://localhost:8000/api/v1/onboarding/signup" -d '{"email":"test@test.com"}'
 
 # Frontend development
 npm run dev

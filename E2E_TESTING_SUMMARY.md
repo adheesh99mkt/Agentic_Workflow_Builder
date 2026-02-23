@@ -20,9 +20,9 @@ The AI Agent Workflow Platform has been thoroughly tested and validated. All cor
 
 ### API Endpoint Accessibility
 - **Core Endpoints**: All accessible (/, /health, /docs, /redoc)
-- **Studio Endpoints**: All accessible (/api/v1/studio/)
-- **Developer Endpoints**: All accessible (/api/v1/developer/)
-- **MCP Endpoints**: All accessible (/api/v1/studio/mcp_*)
+- **Studio Endpoints**: All accessible (/api/v1/)
+- **Developer Endpoints**: All accessible (/api/v1/)
+- **MCP Endpoints**: All accessible (/api/v1/mcp_*)
 
 ## 🔧 Feature-Specific Testing
 

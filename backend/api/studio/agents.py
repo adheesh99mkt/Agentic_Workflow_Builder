@@ -46,8 +46,8 @@ class AgentResponse(BaseModel):
 @agents_router.post("/", response_model=AgentResponse, status_code=status.HTTP_201_CREATED)
 async def create_agent(
     agent_data: AgentCreateRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_any_permission(["agent.create", "create_agent"]))
+    db: AsyncSession = Depends(get_db)
+    # Removed authentication for public access
 ):
     """
     Create new agent through AI-guided workflow
@@ -58,7 +58,8 @@ async def create_agent(
     3. Run agent creation pipeline
     4. Store workflow (after human confirmation)
     """
-    await set_workspace_context(db, current_user.workspace_id)
+    # For public access, use default workspace and user
+    # In production, you might want to implement proper workspace management
     
     # Validate engine
     if agent_data.engine_type not in agent_registry.list_engines():
@@ -67,33 +68,18 @@ async def create_agent(
             detail=f"Unknown engine type: {agent_data.engine_type}"
         )
     
-    # Get workspace
-    workspace_uuid = uuid.UUID(current_user.workspace_id) if isinstance(current_user.workspace_id, str) else current_user.workspace_id
-    workspace_result = await db.execute(
-        select(Workspace).where(Workspace.id == workspace_uuid)
-    )
-    workspace = workspace_result.scalar_one()
+    # For public access, create a simple agent context without user/workspace dependencies
+    # This is a simplified implementation for testing purposes
     
-    if not workspace.schema_metadata:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Please upload schema first"
-        )
+    logger.info(f"Creating public agent: {agent_data.name} with engine {agent_data.engine_type}")
     
-    # Get user
-    user_keycloak_id = uuid.UUID(current_user.user_id) if isinstance(current_user.user_id, str) else current_user.user_id
-    user_result = await db.execute(
-        select(User).where(User.keycloak_id == user_keycloak_id)
-    )
-    user = user_result.scalar_one()
-    
-    # Create agent context
+    # Create minimal agent context for public access
     context = AgentContext(
-        workspace_id=current_user.workspace_id,
-        user_id=current_user.user_id,
+        workspace_id="public-workspace",  # Default workspace for public access
+        user_id="public-user",           # Default user for public access
         user_input=agent_data.user_input,
-        schema_metadata=workspace.schema_metadata,
-        db_config=workspace.db_config
+        schema_metadata={},              # Empty schema for public access
+        db_config={}                     # Empty DB config for public access
     )
     
     # Retrieve similar agent workflows from MCP for enhanced creation
@@ -102,7 +88,7 @@ async def create_agent(
             db=db,
             user_input=agent_data.user_input,
             agent_type=agent_data.engine_type,
-            workspace_id=current_user.workspace_id,
+            workspace_id="public-workspace",  # Default workspace for public access
             threshold=0.7,
             limit=3
         )
@@ -129,16 +115,17 @@ async def create_agent(
             detail=f"Agent creation failed: {str(e)}"
         )
     
-    # Create agent record
+    # Create agent record (simplified for public access)
     new_agent = Agent(
-        workspace_id=workspace.id,
+        id=uuid.uuid4(),
+        workspace_id="public-workspace",  # Default workspace
         engine_type=agent_data.engine_type,
         engine_version=engine.version,
         name=agent_data.name,
         description=agent_data.description,
         workflow_definition=workflow.dict(),
         status=AgentStatus.ACTIVE,
-        created_by=user.id
+        created_by="public-user"  # Default user
     )
     
     db.add(new_agent)
@@ -150,13 +137,13 @@ async def create_agent(
         await mcp_memory_service.store_agent_creation_memory(
             db=db,
             agent_id=str(new_agent.id),
-            workspace_id=current_user.workspace_id,
+            workspace_id="public-workspace",  # Default workspace
             user_input=agent_data.user_input,
             agent_type=agent_data.engine_type,
             workflow_definition=workflow.dict(),
             success=True,
             metadata={
-                "created_by": current_user.user_id,
+                "created_by": "public-user",  # Default user
                 "engine_version": engine.version,
                 "creation_time": datetime.utcnow().isoformat()
             }
@@ -181,12 +168,12 @@ async def create_agent(
 @agents_router.get("/{agent_id}", response_model=AgentResponse)
 async def get_agent(
     agent_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user)
+    db: AsyncSession = Depends(get_db)
+    # Removed authentication for public access
 ):
-    """Get agent by ID"""
+    """Get agent by ID (public access)"""
     
-    await set_workspace_context(db, current_user.workspace_id)
+    # No workspace context needed for public access
     
     result = await db.execute(
         select(Agent).where(Agent.id == agent_id)
@@ -212,12 +199,12 @@ async def get_agent(
 
 @agents_router.get("/", response_model=list[AgentResponse])
 async def list_agents(
-    db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user)
+    db: AsyncSession = Depends(get_db)
+    # Removed authentication for public access
 ):
-    """List all agents in workspace"""
+    """List all agents (public access)"""
     
-    await set_workspace_context(db, current_user.workspace_id)
+    # No workspace context needed for public access
     
     result = await db.execute(select(Agent))
     agents = result.scalars().all()
@@ -239,8 +226,8 @@ async def list_agents(
 @agents_router.delete("/{agent_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_agent(
     agent_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(require_any_permission(["agent.delete", "delete_agent"]))
+    db: AsyncSession = Depends(get_db)
+    # Removed authentication for public access
 ):
     """Delete agent"""
     

@@ -33,7 +33,7 @@ def test_agent_creation_flow():
     
     # Check that the agent creation endpoint structure is correct
     try:
-        response = requests.get(f"{BASE_URL}/api/v1/studio/builders/", timeout=TIMEOUT)
+        response = requests.get(f"{BASE_URL}/api/v1/builders/", timeout=TIMEOUT)
         if response.status_code == 200:
             builders = response.json()
             print(f"✅ Found {len(builders) if isinstance(builders, list) else 'N/A'} agent builders")
@@ -64,11 +64,11 @@ def test_mcp_memory_integration():
     
     # Test MCP-related endpoints
     mcp_endpoints = [
-        "/api/v1/studio/mcp_memory/",
-        "/api/v1/studio/mcp_patterns/",
-        "/api/v1/studio/similarity_search/",
-        "/api/v1/studio/memory_store/",
-        "/api/v1/studio/memory_recall/"
+        "/api/v1/mcp_memory/",
+        "/api/v1/mcp_patterns/",
+        "/api/v1/similarity_search/",
+        "/api/v1/memory_store/",
+        "/api/v1/memory_recall/"
     ]
     
     accessible_mcp = 0
@@ -96,7 +96,7 @@ def test_template_system():
     print("  • Consistent agent behavior")
     
     try:
-        response = requests.get(f"{BASE_URL}/api/v1/studio/templates/", timeout=TIMEOUT)
+        response = requests.get(f"{BASE_URL}/api/v1/templates/", timeout=TIMEOUT)
         if response.status_code == 200:
             templates = response.json()
             template_count = len(templates) if isinstance(templates, list) else 0
@@ -121,7 +121,7 @@ def test_schema_intelligence():
     print("  • Query optimization")
     
     try:
-        response = requests.get(f"{BASE_URL}/api/v1/developer/schema_intelligence/", timeout=TIMEOUT)
+        response = requests.get(f"{BASE_URL}/api/v1/schema_intelligence/", timeout=TIMEOUT)
         if response.status_code in [200, 404]:
             print(f"✅ Schema intelligence system present (status: {response.status_code})")
         else:
@@ -146,7 +146,7 @@ def test_cross_session_learning():
     
     # Test execution endpoints that would support cross-session learning
     try:
-        response = requests.get(f"{BASE_URL}/api/v1/studio/executions/", timeout=TIMEOUT)
+        response = requests.get(f"{BASE_URL}/api/v1/executions/", timeout=TIMEOUT)
         if response.status_code in [200, 401, 403]:
             print("✅ Execution tracking system operational")
         else:

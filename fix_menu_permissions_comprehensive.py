@@ -14,34 +14,34 @@ from backend.models import MasterPermissionMenu, MenuItem
 CORRECT_URL_MAPPINGS = {
     # Administration routes
     "view_administration": "/api/v1/administration",
-    "view_users": "/api/v1/administration/users",
-    "view_workspaces": "/api/v1/administration/workspaces",
-    "view_roles": "/api/v1/administration/roles",
-    "view_consumers": "/api/v1/administration/consumers",
-    "view_invitations": "/api/v1/administration/invitations",
+    "view_users": "/api/v1/users",
+    "view_workspaces": "/api/v1/workspaces",
+    "view_roles": "/api/v1/roles",
+    "view_consumers": "/api/v1/consumers",
+    "view_invitations": "/api/v1/invitations",
     "view_platform_admin": "/api/v1/platform",
     
     # Onboarding (special case - needs /onboarding prefix)
-    "signup": "/api/v1/administration/onboarding/signup",
+    "signup": "/api/v1/onboarding/signup",
     
     # Studio routes (root level, no /studio prefix)
     "view_agents": "/api/v1/agents",
     "view_templates": "/api/v1/templates",
     "view_executions": "/api/v1/executions",
     "view_sessions": "/api/v1/sessions",
-    "view_builders": "/api/v1/studio/builders",
+    "view_builders": "/api/v1/builders",
     
     # Developer routes
     "view_developer": "/api/v1/developer",
-    "view_db_config": "/api/v1/developer/schema",
-    "view_db_schema": "/api/v1/developer/schema-intelligence", 
-    "view_api_key": "/api/v1/developer/api_key",
+    "view_db_config": "/api/v1/schema",
+    "view_db_schema": "/api/v1/schema-intelligence", 
+    "view_api_key": "/api/v1/api_key",
     "view_validation": "/api/v1/validation",
     "view_webhooks": "/api/v1/webhooks",
     
     # Profile routes
-    "view_profile": "/api/v1/profile/view",
-    "manage_theme": "/api/v1/profile/theme",
+    "view_profile": "/api/v1/view",
+    "manage_theme": "/api/v1/theme",
     
     # Home/Monitoring routes
     "view_home": "/api/v1/home",

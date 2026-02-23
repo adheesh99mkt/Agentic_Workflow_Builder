@@ -28,22 +28,22 @@ export interface Workspace {
 
 export const workspaceService = {
     listWorkspaces: async (): Promise<Workspace[]> => {
-        const response = await api.get('/administration/workspaces/');
+        const response = await api.get('/workspaces/');
         return response.data;
     },
 
     getWorkspace: async (id: string): Promise<Workspace> => {
-        const response = await api.get(`/administration/workspaces/${id}`);
+        const response = await api.get(`/workspaces/${id}`);
         return response.data;
     },
 
     createWorkspace: async (data: { name: string; slug: string; db_type: DBType; db_config: any }): Promise<Workspace> => {
-        const response = await api.post('/administration/workspaces/', data);
+        const response = await api.post('/workspaces/', data);
         return response.data;
     },
 
     updateWorkspace: async (id: string, data: Partial<Workspace>): Promise<Workspace> => {
-        const response = await api.patch(`/administration/workspaces/${id}`, data);
+        const response = await api.patch(`/workspaces/${id}`, data);
         return response.data;
     }
 };

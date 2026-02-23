@@ -97,7 +97,7 @@ export const schemaIntelligenceService = {
      * Raw schema is NEVER sent to LLM — only the compressed semantic version.
      */
     processSchema: async (): Promise<ProcessSchemaResponse> => {
-        const { data } = await api.post<ProcessSchemaResponse>('/developer/schema-intelligence/process');
+        const { data } = await api.post<ProcessSchemaResponse>('/schema-intelligence/process');
         return data;
     },
 
@@ -106,7 +106,7 @@ export const schemaIntelligenceService = {
      * Reduces token usage by filtering to tables matching the user's intent.
      */
     getRelevantSchema: async (request: RelevantSchemaRequest): Promise<RelevantSchemaResponse> => {
-        const { data } = await api.post<RelevantSchemaResponse>('/developer/schema-intelligence/relevant', request);
+        const { data } = await api.post<RelevantSchemaResponse>('/schema-intelligence/relevant', request);
         return data;
     },
 
@@ -114,7 +114,7 @@ export const schemaIntelligenceService = {
      * List all semantic entities (tables) for the current workspace's schema.
      */
     listEntities: async (): Promise<EntitiesListResponse> => {
-        const { data } = await api.get<EntitiesListResponse>('/developer/schema-intelligence/entities');
+        const { data } = await api.get<EntitiesListResponse>('/schema-intelligence/entities');
         return data;
     },
 
@@ -122,7 +122,7 @@ export const schemaIntelligenceService = {
      * List all inferred and explicit relationships for the workspace's schema.
      */
     listRelationships: async (): Promise<RelationshipsListResponse> => {
-        const { data } = await api.get<RelationshipsListResponse>('/developer/schema-intelligence/relationships');
+        const { data } = await api.get<RelationshipsListResponse>('/schema-intelligence/relationships');
         return data;
     },
 
@@ -131,7 +131,7 @@ export const schemaIntelligenceService = {
      * This is what builders send to LLM instead of raw schema.
      */
     getCompressedSchema: async (): Promise<CompressedSchemaResponse> => {
-        const { data } = await api.get<CompressedSchemaResponse>('/developer/schema-intelligence/compressed');
+        const { data } = await api.get<CompressedSchemaResponse>('/schema-intelligence/compressed');
         return data;
     },
 
@@ -140,7 +140,7 @@ export const schemaIntelligenceService = {
      * Allows admins to correct inferred entity labels, relationships, etc.
      */
     createOverride: async (request: SchemaOverrideRequest): Promise<SchemaOverrideResponse> => {
-        const { data } = await api.post<SchemaOverrideResponse>('/developer/schema-intelligence/overrides', request);
+        const { data } = await api.post<SchemaOverrideResponse>('/schema-intelligence/overrides', request);
         return data;
     }
 };

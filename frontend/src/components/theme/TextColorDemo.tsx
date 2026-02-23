@@ -1,23 +1,19 @@
 
 
-import { useTheme, useThemeSwitcher } from '../../contexts/ThemeContext';
-import useThemeStore from '../../stores/theme-store';
+import { useTheme } from '../../components/theme/ThemeProvider';
 
 const TextColorDemo = () => {
-  // Using Context API
-  const themeContext = useTheme();
-  const { switchTheme: switchThemeFn } = useThemeSwitcher();
-  
-  // Using direct Zustand store
-  const themeStore = useThemeStore();
+  // Using the new ThemeProvider
+  const { currentTheme, setTheme, availableThemes } = useTheme();
   
   // Example of theme switching
   const handleSwitchTheme = (themeId: string) => {
-    switchThemeFn(themeId);
+    setTheme(themeId);
   };
   
-  // Example of getting theme variables
-  const primaryColor = themeContext.getThemeVariable('primary');
+  // Determine if it's a dark theme
+  const isDarkTheme = currentTheme.metadata.id === 'dark' || 
+                     currentTheme.colors.background.l < 50;
   
   return (
     <div className="p-6 space-y-4">
@@ -40,22 +36,22 @@ const TextColorDemo = () => {
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Context-based theme access */}
+        {/* Theme information */}
         <div className="space-y-3 p-4 rounded-lg border border-border">
-          <h3 className="font-medium text-foreground mb-3">Context API Demo</h3>
-          <p className="text-primary">Current theme: {themeContext.currentTheme.metadata.name}</p>
-          <p className="text-secondary">Theme ID: {themeContext.currentTheme.metadata.id}</p>
-          <p className="text-muted">Primary color: {primaryColor}</p>
-          <p className="text-success">Context provides reactive updates</p>
+          <h3 className="font-medium text-foreground mb-3">Current Theme</h3>
+          <p className="text-primary">Name: {currentTheme.metadata.name}</p>
+          <p className="text-secondary">ID: {currentTheme.metadata.id}</p>
+          <p className="text-muted">Available themes: {availableThemes.length}</p>
+          <p className="text-success">Theme system is working correctly</p>
         </div>
         
-        {/* Direct Zustand access */}
+        {/* Theme properties */}
         <div className="space-y-3 p-4 rounded-lg border border-border">
-          <h3 className="font-medium text-foreground mb-3">Direct Zustand Demo</h3>
-          <p className="text-primary">Available themes: {themeStore.availableThemes.length}</p>
-          <p className="text-secondary">Custom themes: {themeStore.customThemes.length}</p>
-          <p className="text-muted">Editor open: {themeStore.isThemeEditorOpen ? 'Yes' : 'No'}</p>
-          <p className="text-info">Direct store access for advanced operations</p>
+          <h3 className="font-medium text-foreground mb-3">Theme Properties</h3>
+          <p className="text-primary">Primary color: {currentTheme.colors.primary.h}° {currentTheme.colors.primary.s}% {currentTheme.colors.primary.l}%</p>
+          <p className="text-secondary">Background: {currentTheme.colors.background.h}° {currentTheme.colors.background.s}% {currentTheme.colors.background.l}%</p>
+          <p className="text-muted">Mode: {isDarkTheme ? 'Dark' : 'Light'}</p>
+          <p className="text-info">Theme values are reactive and update automatically</p>
         </div>
       </div>
       
@@ -94,11 +90,11 @@ const TextColorDemo = () => {
         <h3 className="font-medium text-foreground mb-2">Theme Reactivity</h3>
         <p className="text-muted-foreground text-sm">
           This component automatically updates when themes change, 
-          demonstrating both Context and Zustand reactivity.
+          demonstrating the reactive theme system.
         </p>
         <p className="text-xs text-muted-foreground/70 mt-2">
-          Current theme: {themeContext.currentTheme.metadata.name} 
-          ({themeContext.isDarkTheme ? 'Dark' : 'Light'} mode)
+          Current theme: {currentTheme.metadata.name} 
+          ({isDarkTheme ? 'Dark' : 'Light'} mode)
         </p>
       </div>
     </div>

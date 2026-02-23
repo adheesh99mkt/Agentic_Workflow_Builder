@@ -50,6 +50,12 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     
     if (savedThemeId) {
       useThemeStore.getState().setTheme(savedThemeId);
+    } else {
+      // Apply default theme if none is saved
+      const defaultTheme = useThemeStore.getState().availableThemes.find(t => t.metadata.isDefault);
+      if (defaultTheme) {
+        useThemeStore.getState().setTheme(defaultTheme.metadata.id);
+      }
     }
     
     if (savedLayoutId) {

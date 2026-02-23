@@ -7,34 +7,34 @@
       "base_path": "/api/v1/developer",
       "items": []
     },
-    "/api/v1/developer/db_config": {
+    "/api/v1/db_config": {
       "type": "item",
       "name": "view_db_config",
       "display_name": "DB Config",
       "parent_url": "/api/v1/developer",
-      "full_url": "/api/v1/developer/db_config",
+      "full_url": "/api/v1/db_config",
       "permission_path": [
         "view_developer",
         "view_db_config"
       ]
     },
-    "/api/v1/developer/db_schema": {
+    "/api/v1/db_schema": {
       "type": "item",
       "name": "view_db_schema",
       "display_name": "DB Schema",
       "parent_url": "/api/v1/developer",
-      "full_url": "/api/v1/developer/db_schema",
+      "full_url": "/api/v1/db_schema",
       "permission_path": [
         "view_developer",
         "view_db_schema"
       ]
     },
-    "/api/v1/developer/api_key": {
+    "/api/v1/api_key": {
       "type": "item",
       "name": "view_api_key",
       "display_name": "API Key",
       "parent_url": "/api/v1/developer",
-      "full_url": "/api/v1/developer/api_key",
+      "full_url": "/api/v1/api_key",
       "permission_path": [
         "view_developer",
         "view_api_key"
@@ -43,7 +43,7 @@
   },
   "permission_hierarchy": {},
   "route_mapping": {
-    "/api/v1/developer/db_config": {
+    "/api/v1/db_config": {
       "handler_name": "view_db_config_handler",
       "permissions": [
         "view_developer",
@@ -53,7 +53,7 @@
         "view_developer"
       ]
     },
-    "/api/v1/developer/db_schema": {
+    "/api/v1/db_schema": {
       "handler_name": "view_db_schema_handler",
       "permissions": [
         "view_developer",
@@ -63,7 +63,7 @@
         "view_developer"
       ]
     },
-    "/api/v1/developer/api_key": {
+    "/api/v1/api_key": {
       "handler_name": "view_api_key_handler",
       "permissions": [
         "view_developer",
@@ -76,49 +76,49 @@
   },
   "dynamic_patterns": [
     {
-      "base_pattern": "/api/v1/developer/db_config",
+      "base_pattern": "/api/v1/db_config",
       "allow_sub_routes": true,
       "permission_template": "view_db_config_{action}"
     },
     {
-      "base_pattern": "/api/v1/developer/db_schema",
+      "base_pattern": "/api/v1/db_schema",
       "allow_sub_routes": true,
       "permission_template": "view_db_schema_{action}"
     },
     {
-      "base_pattern": "/api/v1/developer/api_key",
+      "base_pattern": "/api/v1/api_key",
       "allow_sub_routes": true,
       "permission_template": "view_api_key_{action}"
     }
   ],
   "future_expansion": [
     {
-      "parent_url": "/api/v1/developer/db_config",
+      "parent_url": "/api/v1/db_config",
       "possible_children": [
-        "/api/v1/developer/db_config/create",
-        "/api/v1/developer/db_config/edit",
-        "/api/v1/developer/db_config/delete",
-        "/api/v1/developer/db_config/view"
+        "/api/v1/db_config/create",
+        "/api/v1/db_config/edit",
+        "/api/v1/db_config/delete",
+        "/api/v1/db_config/view"
       ],
       "permission_template": "view_db_config_{action}"
     },
     {
-      "parent_url": "/api/v1/developer/db_schema",
+      "parent_url": "/api/v1/db_schema",
       "possible_children": [
-        "/api/v1/developer/db_schema/create",
-        "/api/v1/developer/db_schema/edit",
-        "/api/v1/developer/db_schema/delete",
-        "/api/v1/developer/db_schema/view"
+        "/api/v1/db_schema/create",
+        "/api/v1/db_schema/edit",
+        "/api/v1/db_schema/delete",
+        "/api/v1/db_schema/view"
       ],
       "permission_template": "view_db_schema_{action}"
     },
     {
-      "parent_url": "/api/v1/developer/api_key",
+      "parent_url": "/api/v1/api_key",
       "possible_children": [
-        "/api/v1/developer/api_key/create",
-        "/api/v1/developer/api_key/edit",
-        "/api/v1/developer/api_key/delete",
-        "/api/v1/developer/api_key/view"
+        "/api/v1/api_key/create",
+        "/api/v1/api_key/edit",
+        "/api/v1/api_key/delete",
+        "/api/v1/api_key/view"
       ],
       "permission_template": "view_api_key_{action}"
     }

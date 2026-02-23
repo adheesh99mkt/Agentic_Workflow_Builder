@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../lib/auth';
 import { userService } from '../services/administration/userService';
+import api from '../services/api';
 
 /**
  * Hook to fetch current user information from backend
@@ -28,16 +29,8 @@ export const useUserMenu = () => {
     return useQuery({
         queryKey: ['userMenu', user?.id],
         queryFn: async () => {
-            const response = await fetch('/api/v1/administration/users/me/menu', {
-                credentials: 'include'
-            });
-            
-            if (!response.ok) {
-                throw new Error('Failed to fetch menu');
-            }
-            
-            const data = await response.json();
-            return data.menu || [];
+            const response = await api.get('/users/me/menu');
+            return response.data.menu || [];
         },
         enabled: isAuthenticated && !!user?.id,
         staleTime: 10 * 60 * 1000, // Cache menu for 10 minutes

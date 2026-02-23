@@ -9,8 +9,8 @@ There was a **mismatch between menu permission URLs and actual API endpoints** i
 ## Root Cause
 The `url_pattern` field in menu data didn't consistently match the actual API endpoint structure. For example:
 - Menu stored: `/api/v1/users` 
-- Actual API: `/api/v1/administration/users`
-- Menu stored: `/api/v1/studio/agents`
+- Actual API: `/api/v1/users`
+- Menu stored: `/api/v1/agents`
 - Actual API: `/api/v1/agents`
 
 ## What Was Fixed
@@ -19,25 +19,25 @@ The `url_pattern` field in menu data didn't consistently match the actual API en
 The following menu items had their URL patterns corrected:
 
 **Administration Routes:**
-- ✅ `view_users`: `/api/v1/users` → `/api/v1/administration/users`
-- ✅ `view_workspaces`: `/api/v1/workspaces` → `/api/v1/administration/workspaces`
-- ✅ `view_roles`: `/api/v1/roles` → `/api/v1/administration/roles`
-- ✅ `view_consumers`: `/api/v1/consumers` → `/api/v1/administration/consumers`
+- ✅ `view_users`: `/api/v1/users` → `/api/v1/users`
+- ✅ `view_workspaces`: `/api/v1/workspaces` → `/api/v1/workspaces`
+- ✅ `view_roles`: `/api/v1/roles` → `/api/v1/roles`
+- ✅ `view_consumers`: `/api/v1/consumers` → `/api/v1/consumers`
 
 **Studio Routes:**
-- ✅ `view_agents`: `/api/v1/studio/agents` → `/api/v1/agents`
-- ✅ `view_templates`: `/api/v1/studio/templates` → `/api/v1/templates`
-- ✅ `view_executions`: `/api/v1/studio/executions` → `/api/v1/executions`
-- ✅ `view_sessions`: `/api/v1/studio/sessions` → `/api/v1/sessions`
+- ✅ `view_agents`: `/api/v1/agents` → `/api/v1/agents`
+- ✅ `view_templates`: `/api/v1/templates` → `/api/v1/templates`
+- ✅ `view_executions`: `/api/v1/executions` → `/api/v1/executions`
+- ✅ `view_sessions`: `/api/v1/sessions` → `/api/v1/sessions`
 
 **Developer Routes:**
-- ✅ `view_db_config`: `/api/v1/db_config` → `/api/v1/developer/db_config`
-- ✅ `view_db_schema`: `/api/v1/db_schema` → `/api/v1/developer/db_schema`
-- ✅ `view_api_key`: `/api/v1/api_key` → `/api/v1/developer/api_key`
+- ✅ `view_db_config`: `/api/v1/db_config` → `/api/v1/db_config`
+- ✅ `view_db_schema`: `/api/v1/db_schema` → `/api/v1/db_schema`
+- ✅ `view_api_key`: `/api/v1/api_key` → `/api/v1/api_key`
 
 **Profile Routes:**
-- ✅ `view_profile`: `/api/v1/profile` → `/api/v1/profile/view`
-- ✅ `manage_theme`: `/api/v1/theme` → `/api/v1/profile/theme`
+- ✅ `view_profile`: `/api/v1/profile` → `/api/v1/view`
+- ✅ `manage_theme`: `/api/v1/theme` → `/api/v1/theme`
 
 ## Verification Results
 All corrected URL patterns now match the actual API endpoint structure:

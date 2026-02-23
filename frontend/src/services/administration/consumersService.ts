@@ -64,7 +64,7 @@ export const consumersService = {
      * List all consumers
      */
     listConsumers: async (): Promise<Consumer[]> => {
-        const response = await api.get('/administration/consumers');
+        const response = await api.get('/consumers');
         return response.data;
     },
 
@@ -72,7 +72,7 @@ export const consumersService = {
      * Get consumer details with workspaces
      */
     getConsumer: async (consumerId: string): Promise<ConsumerDetail> => {
-        const response = await api.get(`/administration/consumers/${consumerId}`);
+        const response = await api.get(`/consumers/${consumerId}`);
         return response.data;
     },
 
@@ -80,7 +80,7 @@ export const consumersService = {
      * Create a new consumer
      */
     createConsumer: async (data: CreateConsumerRequest): Promise<Consumer> => {
-        const response = await api.post('/administration/consumers', data);
+        const response = await api.post('/consumers', data);
         return response.data;
     },
 
@@ -92,7 +92,7 @@ export const consumersService = {
         data: UpdateWorkspaceConfigRequest
     ): Promise<Consumer> => {
         const response = await api.put(
-            `/administration/consumers/${consumerId}/workspace-config`,
+            `/consumers/${consumerId}/workspace-config`,
             data
         );
         return response.data;
@@ -105,7 +105,7 @@ export const consumersService = {
         consumerId: string
     ): Promise<WorkspaceSummary[]> => {
         const response = await api.get(
-            `/administration/consumers/${consumerId}/workspaces`
+            `/consumers/${consumerId}/workspaces`
         );
         return response.data;
     }

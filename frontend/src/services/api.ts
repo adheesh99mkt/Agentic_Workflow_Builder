@@ -22,7 +22,7 @@ api.interceptors.request.use(async (config) => {
     const user = useAuthStore.getState().user;
     const workspaceId = user?.workspaceId;
 
-    if (workspaceId && !config.url?.includes('/administration/users/me') && !config.url?.includes('/onboarding')) {
+    if (workspaceId && !config.url?.includes('/users/me') && !config.url?.includes('/onboarding')) {
         config.headers['X-Workspace-ID'] = workspaceId;
     }
 
@@ -37,7 +37,7 @@ api.interceptors.response.use(
         // If we get a 401 and haven't already tried to refresh
         if (error.response?.status === 401 && !originalRequest._retry) {
             // Avoid infinite loop if /me or /refresh specifically fails
-            if (originalRequest.url?.includes('/administration/users/me') || originalRequest.url?.includes('/profile/auth/refresh')) {
+            if (originalRequest.url?.includes('/users/me') || originalRequest.url?.includes('/auth/refresh')) {
                 useAuthStore.getState().logout();
                 return Promise.reject(error);
             }
@@ -45,11 +45,8 @@ api.interceptors.response.use(
             originalRequest._retry = true;
 
             try {
-                // Attempt to refresh the token
-                await fetch('/api/v1/profile/auth/refresh', {
-                    method: 'POST',
-                    credentials: 'include'
-                });
+                // Attempt to refresh the token (use base axios to avoid interceptor loop)
+                await axios.post('/api/v1/auth/refresh', {}, { withCredentials: true });
 
                 // Retry the original request
                 return api(originalRequest);

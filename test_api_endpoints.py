@@ -107,10 +107,10 @@ class APITester:
         """Test studio-related endpoints"""
         print("\n🎨 Testing Studio Endpoints...")
         endpoints = [
-            ("/api/v1/studio/agents/", "GET"),
-            ("/api/v1/studio/executions/", "GET"),
-            ("/api/v1/studio/templates/", "GET"),
-            ("/api/v1/studio/builders/", "GET")
+            ("/api/v1/agents/", "GET"),
+            ("/api/v1/executions/", "GET"),
+            ("/api/v1/templates/", "GET"),
+            ("/api/v1/builders/", "GET")
         ]
         
         all_tested = True
@@ -128,9 +128,9 @@ class APITester:
         """Test developer-related endpoints"""
         print("\n💻 Testing Developer Endpoints...")
         endpoints = [
-            ("/api/v1/developer/schema/", "GET"),
-            ("/api/v1/developer/validation/", "GET"),
-            ("/api/v1/developer/schema_intelligence/", "GET")
+            ("/api/v1/schema/", "GET"),
+            ("/api/v1/validation/", "GET"),
+            ("/api/v1/schema_intelligence/", "GET")
         ]
         
         all_tested = True
@@ -148,8 +148,8 @@ class APITester:
         """Test profile-related endpoints"""
         print("\n👤 Testing Profile Endpoints...")
         endpoints = [
-            ("/api/v1/profile/auth/", "GET"),
-            ("/api/v1/profile/settings/", "GET")
+            ("/api/v1/auth/", "GET"),
+            ("/api/v1/settings/", "GET")
         ]
         
         all_tested = True
@@ -184,12 +184,12 @@ class APITester:
         """Test administration endpoints"""
         print("\n🛡️  Testing Administration Endpoints...")
         endpoints = [
-            ("/api/v1/administration/platform_admin/", "GET"),
-            ("/api/v1/administration/consumers/", "GET"),
-            ("/api/v1/administration/workspaces/", "GET"),
-            ("/api/v1/administration/users/", "GET"),
-            ("/api/v1/administration/roles/", "GET"),
-            ("/api/v1/administration/invitations/", "GET")
+            ("/api/v1/platform_admin/", "GET"),
+            ("/api/v1/consumers/", "GET"),
+            ("/api/v1/workspaces/", "GET"),
+            ("/api/v1/users/", "GET"),
+            ("/api/v1/roles/", "GET"),
+            ("/api/v1/invitations/", "GET")
         ]
         
         all_tested = True

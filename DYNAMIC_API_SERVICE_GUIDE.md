@@ -83,27 +83,27 @@ await deleteItem();
 ### Current Menu Items and URLs
 
 **Administration Category:**
-- `view_consumers` → `/api/v1/administration/consumers`
-- `view_workspaces` → `/api/v1/administration/workspaces`
-- `view_users` → `/api/v1/administration/users`
-- `view_roles` → `/api/v1/administration/roles`
-- `view_invitations` → `/api/v1/administration/invitations`
-- `signup` → `/api/v1/administration/onboarding/signup`
+- `view_consumers` → `/api/v1/consumers`
+- `view_workspaces` → `/api/v1/workspaces`
+- `view_users` → `/api/v1/users`
+- `view_roles` → `/api/v1/roles`
+- `view_invitations` → `/api/v1/invitations`
+- `signup` → `/api/v1/onboarding/signup`
 
 **Studio Category:**
 - `view_agents` → `/api/v1/agents`
 - `view_templates` → `/api/v1/templates`
 - `view_executions` → `/api/v1/executions`
 - `view_sessions` → `/api/v1/sessions`
-- `view_builders` → `/api/v1/studio/builders`
+- `view_builders` → `/api/v1/builders`
 
 **Developer Category:**
-- `view_db_config` → `/api/v1/developer/schema`
-- `view_db_schema` → `/api/v1/developer/schema-intelligence`
-- `view_api_key` → `/api/v1/developer/api_key`
+- `view_db_config` → `/api/v1/schema`
+- `view_db_schema` → `/api/v1/schema-intelligence`
+- `view_api_key` → `/api/v1/api_key`
 
 **Profile Category:**
-- `manage_theme` → `/api/v1/profile/theme`
+- `manage_theme` → `/api/v1/theme`
 
 **Settings Category:**
 - `manage_account` → `/api/v1/settings/account`
@@ -259,7 +259,7 @@ The service provides comprehensive error handling:
 python test_api_menu.py
 
 # Test specific endpoints
-curl -X GET "http://localhost:8000/api/v1/administration/users" -H "Authorization: Bearer $TOKEN"
+curl -X GET "http://localhost:8000/api/v1/users" -H "Authorization: Bearer $TOKEN"
 ```
 
 ### Frontend Testing
@@ -269,7 +269,7 @@ import { dynamicApiService } from '../services/dynamic-api-service';
 
 // Mock menu data
 localStorage.setItem('userMenu', JSON.stringify([
-  { name: 'view_users', url_pattern: '/api/v1/administration/users' }
+  { name: 'view_users', url_pattern: '/api/v1/users' }
 ]));
 
 // Test API call

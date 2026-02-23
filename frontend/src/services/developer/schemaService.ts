@@ -3,17 +3,17 @@ import { SchemaMetadata, SchemaResponse } from '../../types/schema'
 
 export const schemaService = {
     getCurrentSchema: async (): Promise<SchemaResponse> => {
-        const { data } = await api.get('/developer/schema/current');
+        const { data } = await api.get('/schema/current');
         return data;
     },
 
     introspectSchema: async () => {
-        const { data } = await api.post('/developer/schema/introspect');
+        const { data } = await api.post('/schema/introspect');
         return data;
     },
 
     scanSchema: async (): Promise<SchemaMetadata> => {
-        const { data } = await api.post('/developer/schema/scan');
+        const { data } = await api.post('/schema/scan');
         return data;
     },
 
@@ -22,7 +22,7 @@ export const schemaService = {
         const formData = new FormData();
         formData.append('file', file);
 
-        const { data } = await api.post('/developer/schema/upload', formData, {
+        const { data } = await api.post('/schema/upload', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
             },
@@ -31,7 +31,7 @@ export const schemaService = {
     },
 
     downloadTemplate: async () => {
-        const response = await api.get('/developer/schema/template', { responseType: 'blob' });
+        const response = await api.get('/schema/template', { responseType: 'blob' });
         const url = window.URL.createObjectURL(new Blob([response.data]));
         const link = document.createElement('a');
         link.href = url;
@@ -42,7 +42,7 @@ export const schemaService = {
     },
 
     updateSchemaManual: async (metadata: SchemaMetadata) => {
-        const { data } = await api.post('/developer/schema/manual', { schema_metadata: metadata });
+        const { data } = await api.post('/schema/manual', { schema_metadata: metadata });
         return data;
     }
 };

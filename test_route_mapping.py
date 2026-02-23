@@ -9,16 +9,16 @@ def map_menu_route_to_app_route(menu_route: str) -> str:
     # Map category-based routes to actual app routes
     # Note: We map to existing routes in App.tsx, not the full category structure
     route_map = {
-        'home/dashboard': '/',
-        'studio/agents': '/agents',
-        'studio/templates': '/templates',
-        'developer/db_config': '/database',      # Maps to existing /database route
-        'developer/db_schema': '/database',      # Maps to existing /database route
-        'developer/api_key': '/api-keys',        # Maps to existing /api-keys route
-        'administration/workspaces': '/workspaces',
-        'administration/users': '/users',
-        'profile/view': '/',  # Redirect profile to dashboard for now
-        'profile/theme': '/'   # Redirect theme to dashboard for now
+        'dashboard': '/',
+        'agents': '/agents',
+        'templates': '/templates',
+        'db_config': '/database',      # Maps to existing /database route
+        'db_schema': '/database',      # Maps to existing /database route
+        'api_key': '/api-keys',        # Maps to existing /api-keys route
+        'workspaces': '/workspaces',
+        'users': '/users',
+        'view': '/',  # Redirect profile to dashboard for now
+        'theme': '/'   # Redirect theme to dashboard for now
     }
     
     # Return mapped route or strip category prefix for unmatched routes
@@ -27,7 +27,7 @@ def map_menu_route_to_app_route(menu_route: str) -> str:
         return mapped_route
     
     # For unmapped routes, strip the category prefix and use the last part
-    # e.g., /developer/something -> /something
+    # e.g., /something -> /something
     parts = clean_route.split('/')
     if len(parts) > 1:
         return f'/{parts[-1]}'
@@ -36,16 +36,16 @@ def map_menu_route_to_app_route(menu_route: str) -> str:
 
 # Test the mapping with sample menu routes
 test_routes = [
-    '/home/dashboard',
-    '/studio/agents',
-    '/studio/templates',
-    '/developer/db_config',
-    '/developer/db_schema',
-    '/developer/api_key',
-    '/administration/workspaces',
-    '/administration/users',
-    '/profile/view',
-    '/profile/theme'
+    '/dashboard',
+    '/agents',
+    '/templates',
+    '/db_config',
+    '/db_schema',
+    '/api_key',
+    '/workspaces',
+    '/users',
+    '/view',
+    '/theme'
 ]
 
 print("=== ROUTE MAPPING TEST ===")

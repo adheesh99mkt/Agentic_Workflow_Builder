@@ -57,42 +57,42 @@ export interface CustomRoleResponse {
 export const rolesService = {
     // Legacy role endpoints (string-based permissions)
     listRoles: async (): Promise<Role[]> => {
-        const response = await api.get('/administration/roles/');
+        const response = await api.get('/roles/');
         return response.data;
     },
 
     listWorkspaceRoles: async (): Promise<WorkspaceRole[]> => {
-        const response = await api.get('/administration/roles/workspace');
+        const response = await api.get('/roles/workspace');
         return response.data;
     },
 
     createRole: async (data: Omit<Role, 'id'>): Promise<Role> => {
-        const response = await api.post('/administration/roles/', data);
+        const response = await api.post('/roles/', data);
         return response.data;
     },
 
     updateRole: async (id: string, data: Partial<Role>): Promise<Role> => {
-        const response = await api.patch(`/administration/roles/${id}`, data);
+        const response = await api.patch(`/roles/${id}`, data);
         return response.data;
     },
 
     deleteRole: async (id: string): Promise<void> => {
-        await api.delete(`/administration/roles/${id}`);
+        await api.delete(`/roles/${id}`);
     },
 
     // UUID-based endpoints (recommended)
     listPermissions: async (): Promise<Permission[]> => {
-        const response = await api.get('/administration/roles/permissions');
+        const response = await api.get('/roles/permissions');
         return response.data;
     },
 
     listMasterRoles: async (): Promise<MasterRole[]> => {
-        const response = await api.get('/administration/roles/master-roles');
+        const response = await api.get('/roles/master-roles');
         return response.data;
     },
 
     createCustomRole: async (data: CustomRoleCreate): Promise<CustomRoleResponse> => {
-        const response = await api.post('/administration/roles/custom', data);
+        const response = await api.post('/roles/custom', data);
         return response.data;
     }
 };

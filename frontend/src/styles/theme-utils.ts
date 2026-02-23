@@ -24,9 +24,15 @@ export const generateThemeVariables = (theme: ThemeConfig): CSSVariables => {
     variables[cssVarName as keyof CSSVariables] = hslToCssVar(color);
   });
   
+  // Ensure ring color matches primary color for consistent focus styling
+  if (theme.colors.primary) {
+    variables['--ring'] = hslToCssVar(theme.colors.primary);
+  }
+  
   // Add theme-specific variables
   variables['--theme-border-radius'] = theme.borderRadius || '0.5rem';
   variables['--theme-font-size'] = theme.fontSize || '1rem';
+  variables['--theme-class'] = `theme-${theme.metadata.id}`;
   
   // Add shadow variables if defined
   if (theme.shadows) {
@@ -41,15 +47,21 @@ export const generateThemeVariables = (theme: ThemeConfig): CSSVariables => {
 // Apply theme variables to document root
 export const applyThemeVariables = (variables: CSSVariables): void => {
   const root = document.documentElement;
-  
+
   Object.entries(variables).forEach(([key, value]) => {
     root.style.setProperty(key, value);
   });
-  
+
   // Add theme class for specific overrides
   const themeClass = Array.from(root.classList).find(cls => cls.startsWith('theme-'));
   if (themeClass) {
     root.classList.remove(themeClass);
+  }
+  
+  // Add the new theme class (assuming it's passed in the variables)
+  const newThemeClass = variables['--theme-class'] as string;
+  if (newThemeClass) {
+    root.classList.add(newThemeClass);
   }
 };
 

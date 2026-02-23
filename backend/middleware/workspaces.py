@@ -54,10 +54,10 @@ class workspaceIsolationMiddleware:
         logger.info(f"Checking path: {full_path}")
         
         is_public_endpoint = (
-            full_path.endswith("/administration/workspaces/public") or 
-            "/administration/roles/public/" in full_path or
-            full_path == "/api/v1/administration/workspaces/public" or
-            "/api/v1/administration/roles/public/" in full_path
+            full_path.endswith("/workspaces/public") or 
+            "/roles/public/" in full_path or
+            full_path == "/api/v1/workspaces/public" or
+            "/api/v1/roles/public/" in full_path
         )
         
         if is_public_endpoint:

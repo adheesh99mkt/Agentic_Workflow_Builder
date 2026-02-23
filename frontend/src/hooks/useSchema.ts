@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { schemaService } from '../services/developer/schemaService';
+import { schemaService } from '../services/developer/schemaService.ts';
 import { useAuthStore } from '../lib/auth';
 
 export const useSchema = () => {

@@ -115,27 +115,27 @@ def _seed_menu_system(session):
         },
         {
             "name": "view_agents", "display_name": "Agents", 
-            "url_pattern": "/api/v1/agents", "route": "/studio/agents", 
+            "url_pattern": "/api/v1/agents", "route": "/agents", 
             "icon": "BotIcon", "sort_order": 1, "category": "studio"
         },
         {
             "name": "view_templates", "display_name": "Templates", 
-            "url_pattern": "/api/v1/templates", "route": "/studio/templates", 
+            "url_pattern": "/api/v1/templates", "route": "/templates", 
             "icon": "TemplateIcon", "sort_order": 2, "category": "studio"
         },
         {
             "name": "view_db_config", "display_name": "DB Config", 
-            "url_pattern": "/api/v1/developer/db_config", "route": "/developer/db_config", 
+            "url_pattern": "/api/v1/db_config", "route": "/db_config", 
             "icon": "MonitorCog", "sort_order": 1, "category": "developer"
         },
         {
             "name": "view_db_schema", "display_name": "DB Schema", 
-            "url_pattern": "/api/v1/developer/db_schema", "route": "/developer/db_schema", 
+            "url_pattern": "/api/v1/db_schema", "route": "/db_schema", 
             "icon": "Database", "sort_order": 2, "category": "developer"
         },
         {
             "name": "view_api_key", "display_name": "API Key", 
-            "url_pattern": "/api/v1/developer/api_key", "route": "/developer/api_key", 
+            "url_pattern": "/api/v1/api_key", "route": "/api_key", 
             "icon": "Key", "sort_order": 3, "category": "developer"
         },
         {
@@ -145,22 +145,22 @@ def _seed_menu_system(session):
         },
         {
             "name": "view_workspaces", "display_name": "Workspaces", 
-            "url_pattern": "/api/v1/administration/workspaces", "route": "/administration/workspaces", 
+            "url_pattern": "/api/v1/workspaces", "route": "/workspaces", 
             "icon": "Building", "sort_order": 2, "category": "administration"
         },
         {
             "name": "view_users", "display_name": "Users", 
-            "url_pattern": "/api/v1/administration/users", "route": "/administration/users", 
+            "url_pattern": "/api/v1/users", "route": "/users", 
             "icon": "Users", "sort_order": 3, "category": "administration"
         },
         {
             "name": "view_profile", "display_name": "View Profile", 
-            "url_pattern": "/api/v1/profile/view", "route": "/profile/view", 
+            "url_pattern": "/api/v1/view", "route": "/view", 
             "icon": "UserIcon", "sort_order": 1, "category": "profile"
         },
         {
             "name": "manage_theme", "display_name": "Theme", 
-            "url_pattern": "/api/v1/profile/theme", "route": "/profile/theme", 
+            "url_pattern": "/api/v1/theme", "route": "/theme", 
             "icon": "Palette", "sort_order": 2, "category": "profile"
         },
         {

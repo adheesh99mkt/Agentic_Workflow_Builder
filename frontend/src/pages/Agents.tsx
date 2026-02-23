@@ -12,7 +12,7 @@ export function Agents() {
     const [deletingId, setDeletingId] = useState<string | null>(null);
     
     // Determine which tab is active based on the current route
-    const isCreateTab = location.pathname === '/studio/agents/create';
+    const isCreateTab = location.pathname === '/agents/create';
 
     if (isLoading) {
         return (
@@ -45,26 +45,6 @@ export function Agents() {
 
     return (
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-            {/* Tab Navigation */}
-            <div className="flex border-b border-border mb-8">
-                <button
-                    onClick={() => navigate('/studio/agents')}
-                    className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${!isCreateTab 
-                        ? 'border-primary text-primary' 
-                        : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-                >
-                    My Agents
-                </button>
-                <button
-                    onClick={() => navigate('/studio/agents/create')}
-                    className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${isCreateTab 
-                        ? 'border-primary text-primary' 
-                        : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-                >
-                    Create Agent
-                </button>
-            </div>
-
             {/* Tab Content */}
             {!isCreateTab ? (
                 // My Agents Tab Content

@@ -7,8 +7,8 @@ import { ThemeConfig } from '../config/theme-types';
 const PROFESSIONAL_PALETTE = {
   // Primary blues (trust, professionalism)
   primary: [
-    { name: 'Corporate Blue', h: 217, s: 91, l: 60 }, // #2563eb
-    { name: 'Navy Blue', h: 220, s: 80, l: 50 },     // #1e40af
+    { name: 'Corporate Blue', h: 221, s: 83, l: 53 }, // Tailwind blue-600 #2563eb
+    { name: 'Navy Blue', h: 221, s: 83, l: 43 },     // Tailwind blue-700 #1d4ed8
     { name: 'Steel Blue', h: 207, s: 90, l: 54 },    // #0ea5e9
     { name: 'Slate Blue', h: 230, s: 85, l: 65 }     // #60a5fa
   ],

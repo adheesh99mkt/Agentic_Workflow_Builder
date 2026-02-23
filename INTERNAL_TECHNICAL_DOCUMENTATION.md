@@ -87,12 +87,12 @@ backend/
 │   ├── analysis_agent.py    # Data analysis agent
 │   └── domain_expert.py     # Domain-specific intelligence agent
 ├── api/                     # API routers and endpoints
-│   ├── administration/      # Administrative APIs
-│   ├── developer/          # Developer tools APIs
-│   ├── home/               # Dashboard and monitoring APIs
-│   ├── profile/            # User profile and authentication APIs
+│   ├──       # Administrative APIs
+│   ├──           # Developer tools APIs
+│   ├──                # Dashboard and monitoring APIs
+│   ├──             # User profile and authentication APIs
 │   ├── settings/           # System configuration APIs
-│   ├── studio/             # Agent studio and workflow APIs
+│   ├──              # Agent studio and workflow APIs
 │   └── __init__.py         # API router aggregation
 ├── middleware/              # Custom middleware components
 │   ├── auth.py             # Authentication middleware
@@ -113,11 +113,11 @@ backend/
 │   ├── setup_menu.py       # Menu system initialization
 │   └── migrate.py          # Migration execution tools
 ├── services/                # Business logic services
-│   ├── administration/     # Administrative services
-│   ├── developer/          # Developer tool services
-│   ├── profile/            # User profile services
+│   ├──      # Administrative services
+│   ├──           # Developer tool services
+│   ├──             # User profile services
 │   ├── shared/             # Shared utility services
-│   └── studio/             # Studio-related services
+│   └──              # Studio-related services
 ├── utils/                   # Utility functions and helpers
 │   ├── db_helpers.py       # Database utility functions
 │   ├── menu_based_router.py # Dynamic menu-based routing

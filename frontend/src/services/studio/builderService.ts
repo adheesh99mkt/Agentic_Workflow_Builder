@@ -49,7 +49,7 @@ export const builderService = {
      * List all available builder engines
      */
     getBuilders: async (): Promise<BuilderListResponse> => {
-        const { data } = await api.get<BuilderListResponse>('/studio/builders/');
+        const { data } = await api.get<BuilderListResponse>('/builders');
         return data;
     },
 
@@ -58,7 +58,7 @@ export const builderService = {
      * Implements the Hybrid Auto-Detect Mode with scoring matrix.
      */
     classifyInstruction: async (request: ClassifyInstructionRequest): Promise<ClassifyInstructionResponse> => {
-        const { data } = await api.post<ClassifyInstructionResponse>('/studio/builders/classify', request);
+        const { data } = await api.post<ClassifyInstructionResponse>('/builders/classify', request);
         return data;
     },
 
@@ -66,7 +66,7 @@ export const builderService = {
      * List supported industry domains for the Domain Expert Builder
      */
     getDomains: async (): Promise<DomainsResponse> => {
-        const { data } = await api.get<DomainsResponse>('/studio/builders/domains');
+        const { data } = await api.get<DomainsResponse>('/builders/domains');
         return data;
     },
 
@@ -74,7 +74,7 @@ export const builderService = {
      * Get detailed info about a specific builder engine
      */
     getBuilderInfo: async (builderType: string) => {
-        const { data } = await api.get(`/studio/builders/${builderType}/info`);
+        const { data } = await api.get(`/builders/${builderType}/info`);
         return data;
     }
 };

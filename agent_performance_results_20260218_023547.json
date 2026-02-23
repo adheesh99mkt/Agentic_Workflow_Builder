@@ -1,0 +1,70 @@
+{
+  "overall_success": false,
+  "health_ok": true,
+  "builders_ok": true,
+  "creation_results": {
+    "total_tests": 3,
+    "successful_creations": 0,
+    "failed_creations": 3,
+    "performance_data": [
+      {
+        "agent_type": "report",
+        "response_time": 0.018,
+        "status_code": 500,
+        "success": false,
+        "agent_id": null
+      },
+      {
+        "agent_type": "analysis",
+        "response_time": 2.054,
+        "status_code": 500,
+        "success": false,
+        "agent_id": null
+      },
+      {
+        "agent_type": "domain",
+        "response_time": 2.047,
+        "status_code": 500,
+        "success": false,
+        "agent_id": null
+      }
+    ],
+    "details": {
+      "report": {
+        "agent_type": "report",
+        "response_time": 0.018,
+        "status_code": 500,
+        "success": false,
+        "agent_id": null
+      },
+      "analysis": {
+        "agent_type": "analysis",
+        "response_time": 2.054,
+        "status_code": 500,
+        "success": false,
+        "agent_id": null
+      },
+      "domain": {
+        "agent_type": "domain",
+        "response_time": 2.047,
+        "status_code": 500,
+        "success": false,
+        "agent_id": null
+      }
+    }
+  },
+  "execution_results": {
+    "total_tests": 0,
+    "successful_executions": 0,
+    "failed_executions": 0,
+    "performance_data": []
+  },
+  "list_results": {
+    "response_time": 2.053,
+    "status_code": 200,
+    "success": true,
+    "agent_count": 0
+  },
+  "avg_creation_time": 1.373,
+  "avg_execution_time": 0
+}

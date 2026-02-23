@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   Mail, Lock, Loader2, User, Building2, AlertCircle, CheckCircle2, 
   Eye, EyeOff, Users, Building, Globe, ChevronsRight, ChevronsLeft  
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useAuthStore } from '../../lib/auth';
+import api from '../../services/api';
 import { AuthLayout } from './AuthLayout';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -66,6 +68,22 @@ export function EnhancedSignup() {
     workspace_id: ''
   });
 
+  // Step mapping for progress indicator
+  const getStepNumber = (step: 'purpose' | 'details' | 'workspace' | 'success'): number => {
+    switch (step) {
+      case 'purpose': return 1;
+      case 'details': return 2;
+      case 'workspace': return 2; // Workspace selection is part of step 2
+      case 'success': return 3;
+      default: return 1;
+    }
+  };
+
+  const getTotalSteps = (): number => {
+    // All flows have 3 main steps: purpose -> details/workspace -> success
+    return 3;
+  };
+
   const [error, setError] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
@@ -78,19 +96,16 @@ export function EnhancedSignup() {
 
   const fetchWorkspaces = async () => {
     try {
-      const response = await fetch('/api/v1/administration/workspaces/public');
-      if (!response.ok) {
-        throw new Error('Failed to fetch workspaces');
-      }
-      const data: WorkspaceApiResponse[] = await response.json();
-      
+      const response = await api.get<WorkspaceApiResponse[]>('/workspaces/public');
+      const data = response.data;
+
       // Transform API response to match our Workspace interface
       const workspaceData: Workspace[] = data.map((ws) => ({
         id: ws.id,
         name: ws.name,
         slug: ws.slug
       }));
-      
+
       setWorkspaces(workspaceData);
     } catch (err) {
       console.error('Failed to fetch workspaces:', err);
@@ -100,13 +115,10 @@ export function EnhancedSignup() {
 
   const fetchCustomRoles = async () => {
     if (!selectedWorkspace) return;
-    
+
     try {
-      const response = await fetch(`/api/v1/administration/roles/public/workspace/${selectedWorkspace.id}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch workspace roles');
-      }
-      const data: WorkspaceRoleApiResponse[] = await response.json();
+      const response = await api.get<WorkspaceRoleApiResponse[]>(`/roles/public/workspace/${selectedWorkspace.id}`);
+      const data = response.data;
       
       // Transform API response to match our CustomRole interface
       // Filter out system roles and only show custom roles
@@ -218,121 +230,243 @@ export function EnhancedSignup() {
 
   // Purpose Selection Step
   if (step === 'purpose') {
-    return (
-      <AuthLayout
-        title="Welcome to Agentic Workflow Builder"
-        subtitle="Let's get started with your journey"
-      >
-        <div className="space-y-3">
-          <div className="text-center">
-            <p className="text-primary font-normal mb-5 text-xs leading-relaxed opacity-75">
-              What brings you here today? Help us set up your account properly.
-            </p>
-          </div>
+  return (
+    <AuthLayout
+      title="Welcome to Agentic Workflow Builder"
+      subtitle="Let's get started with your journey"
+      currentStep={getStepNumber(step)}
+      totalSteps={getTotalSteps()}
+    >
+      <div className="space-y-5">
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="text-center"
+        >
+          <p className="text-gray-600 font-normal text-sm leading-relaxed max-w-md mx-auto">
+            What brings you here today? Help us set up your account properly.
+          </p>
+        </motion.div>
 
-        <div className="grid gap-2">
-           
-        <div onClick={() => handlePurposeSelect('own_organization')}
-              className="group w-full p-3 rounded-md text-left transition-all cursor-pointer 
-              shadow-md border border-primary/10 flex items-center justify-center"
-            >
-                <div className="flex items-start gap-3 w-full">
-                    <div className="w-10 h-10 rounded-md bg-primary/80 flex items-center justify-center 
-                        flex-shrink-0 transition-colors
-                        group-hover:bg-primary group-hover:text-primary-foreground ">
-                        <Building className="w-4 h-4 text-primary-foreground  rounded-md transition-colors group-hover:text-white group-hover:bg-primary-foreground" />
-                    </div>                   
-                    <div className="flex-1">
-                        <h3 className="font-semibold text-primary mb-2 transition-colors">
-Run my organization                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                    Set up your own workspace and manage your team. Perfect for business owners and team leaders.
-                        </p>
-                    </div>
-                    <ChevronsRight className="w-5 h-5 text-muted-foreground transition-colors group-hover:text-primary" />
+        <div className="space-y-4">
+          {/* Run Organization */}
+          <motion.div
+            initial={{ opacity: 0, x: -15 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            onClick={() => handlePurposeSelect('own_organization')}
+            className="
+              group w-full p-4 rounded-xl cursor-pointer
+              bg-white border border-gray-200
+              hover:bg-gray-50 hover:border-blue-300
+              shadow-sm hover:shadow-md
+              transition-all duration-300
+              relative overflow-hidden
+            "
+          >
+            <div className="flex flex-col sm:flex-row items-start gap-3">
+              <div className="relative flex-shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                  <Building className="w-5 h-5 text-blue-600 group-hover:text-blue-700 transition-colors" />
                 </div>
-            </div>
-        
-            <div onClick={() => handlePurposeSelect('join_team')}
-              className="group w-full p-3 rounded-md text-left transition-all cursor-pointer 
-              hover:bg-blue-100 shadow-md flex items-center justify-center"
-            >
-                <div className="flex items-start gap-3 w-full">
-                    <div className="w-11 h-11 rounded-md bg-accent flex items-center justify-center 
-                        flex-shrink-0 transition-colors
-                        group-hover:bg-blue-200 group-hover:text-blue-500">
-                        <Users className="w-5 h-5 transition-colors group-hover:text-white group-hover:bg-blue-500" />
-                    </div>                   
-                    <div className="flex-1">
-                        <h3 className="font-semibold text-primary/80 mb-2 transition-colors group-hover:text-blue-500">
-                            Join my team
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                    Become part of an existing organization. You'll need to select which team to join.
-                        </p>
-                    </div>
-                    <ChevronsRight className="w-5 h-5 text-muted-foreground transition-colors group-hover:text-blue-500" />
-                </div>
-            </div>
+                <motion.div 
+                  className="absolute inset-0 bg-blue-100 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                  initial={false}
+                  animate={{ scale: 0 }}
+                  whileHover={{ scale: 1 }}
+                />
+              </div>
 
-            
-            <div onClick={() => handlePurposeSelect("integrate_app")}
-              className="group w-full p-5 rounded-md text-left transition-all cursor-pointer 
-              hover:bg-blue-100 shadow-md flex items-center justify-center"
-            >
-                <div className="flex items-start gap-3 w-full">
-                    <div className="w-11 h-11 rounded-md bg-accent flex items-center justify-center 
-                        flex-shrink-0 transition-colors
-                        group-hover:bg-blue-200 group-hover:text-blue-500">
-                        <Globe className="w-5 h-5 transition-colors group-hover:text-white group-hover:bg-blue-500" />
-                    </div>
-                    <div className="flex-1">
-                        <h3 className="font-semibold text-primary/80 mb-2 transition-colors group-hover:text-blue-500">
-                            Integrate with my application
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                            Connect Agentic Workflow Builder to your existing application or service.
-                        </p>
-                    </div>
-                    <ChevronsRight className="w-5 h-5 text-muted-foreground transition-colors group-hover:text-blue-500" />
-                </div>
+              <div className="flex-1 pt-0.5">
+                <h3 className="font-semibold text-gray-900 text-base mb-1">
+                  Run my organization
+                </h3>
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  Set up your own workspace and manage your team. Perfect for business owners and team leaders.
+                </p>
+              </div>
+              
+              <div className="flex items-center justify-center w-7 h-7 rounded-full bg-gray-100 group-hover:bg-blue-50 transition-colors mt-2 sm:mt-0">
+                <ChevronsRight
+                  className="
+                    w-4 h-4
+                    text-gray-400
+                    group-hover:text-blue-600
+                    transition-colors
+                  "
+                />
+              </div>
             </div>
+          </motion.div>
+
+          {/* Join Team */}
+          <motion.div
+            initial={{ opacity: 0, x: -15 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 }}
+            onClick={() => handlePurposeSelect('join_team')}
+            className="
+              group w-full p-4 rounded-xl cursor-pointer
+              bg-white border border-gray-200
+              hover:bg-gray-50 hover:border-blue-300
+              shadow-sm hover:shadow-md
+              transition-all duration-300
+              relative overflow-hidden
+            "
+          >
+            <div className="flex flex-col sm:flex-row items-start gap-3">
+              <div className="relative flex-shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                  <Users className="w-5 h-5 text-blue-600 group-hover:text-blue-700 transition-colors" />
+                </div>
+                <motion.div 
+                  className="absolute inset-0 bg-blue-100 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                  initial={false}
+                  animate={{ scale: 0 }}
+                  whileHover={{ scale: 1 }}
+                />
+              </div>
+
+              <div className="flex-1 pt-0.5">
+                <h3 className="font-semibold text-gray-900 text-base mb-1">
+                  Join my team
+                </h3>
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  Become part of an existing organization. You'll need to select which team to join.
+                </p>
+              </div>
+              
+              <div className="flex items-center justify-center w-7 h-7 rounded-full bg-gray-100 group-hover:bg-blue-50 transition-colors mt-2 sm:mt-0">
+                <ChevronsRight
+                  className="
+                    w-4 h-4
+                    text-gray-400
+                    group-hover:text-blue-600
+                    transition-colors
+                  "
+                />
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Integrate App */}
+          <motion.div
+            initial={{ opacity: 0, x: -15 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.4 }}
+            onClick={() => handlePurposeSelect("integrate_app")}
+            className="
+              group w-full p-4 rounded-xl cursor-pointer
+              bg-white border border-gray-200
+              hover:bg-gray-50 hover:border-blue-300
+              shadow-sm hover:shadow-md
+              transition-all duration-300
+              relative overflow-hidden
+            "
+          >
+            <div className="flex flex-col sm:flex-row items-start gap-3">
+              <div className="relative flex-shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                  <Globe className="w-5 h-5 text-blue-600 group-hover:text-blue-700 transition-colors" />
+                </div>
+                <motion.div 
+                  className="absolute inset-0 bg-blue-100 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                  initial={false}
+                  animate={{ scale: 0 }}
+                  whileHover={{ scale: 1 }}
+                />
+              </div>
+
+              <div className="flex-1 pt-0.5">
+                <h3 className="font-semibold text-gray-900 text-base mb-1">
+                  Integrate with my application
+                </h3>
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  Connect Agentic Workflow Builder to your existing application or service.
+                </p>
+              </div>
+              
+              <div className="flex items-center justify-center w-7 h-7 rounded-full bg-gray-100 group-hover:bg-blue-50 transition-colors mt-2 sm:mt-0">
+                <ChevronsRight
+                  className="
+                    w-4 h-4
+                    text-gray-400
+                    group-hover:text-blue-600
+                    transition-colors
+                  "
+                />
+              </div>
+            </div>
+          </motion.div>
         </div>
 
-          <div className="text-center text-sm pt-4">
-            <span className="text-muted-foreground">Already have an account? </span>
-            <Button
-              variant="link"
-              onClick={() => navigate('/login')}
-              className="text-primary text-balance hover:text-blue-500 font-semibold p-0 h-auto"
+        <motion.div 
+          className="flex flex-col items-center gap-3 pt-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+        >
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-gray-600">
+              Already have an account?
+            </span>
+            <Link
+              to="/login"
+              className="
+                text-blue-600 font-semibold
+                hover:text-blue-700
+                transition-colors
+              "
             >
-                Sign in
-            </Button>
+              Sign in
+            </Link>
           </div>
-        </div>
-
-      </AuthLayout>
-    );
-  }
+        </motion.div>
+      </div>
+    </AuthLayout>
+  );
+}
 
   if (step === 'workspace') {
     return (
       <AuthLayout
         title="Join an Existing Team"
         subtitle="Select the organization you want to join"
+        currentStep={getStepNumber(step)}
+        totalSteps={getTotalSteps()}
       >
-        <div className="space-y-6">
-          <Button
-            variant="link"
-            onClick={() => setStep('purpose')}
-              className="text-primary text-balance hover:text-pretty font-semibold p-0 h-auto justify-center w-full"
+        <motion.div 
+          className="flex flex-col gap-8"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          <motion.div
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
+          >
+            <Button
+              variant="ghost"
+              onClick={() => setStep('purpose')}
+              className="text-primary hover:text-primary/80 font-medium p-0 h-auto -ml-2 text-base"
             >
-            <ChevronsLeft  className="w-5 h-5 group-hover:text-primary text-primary transition-colors" />
-            Back to purpose selection
-          </Button>
+              <ChevronsLeft className="w-6 h-6 mr-1" />
+              Back to purpose selection
+            </Button>
+          </motion.div>
 
-          <div className="space-y-4">
-            <h3 className="font-medium">Available Workspaces</h3>
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.2 }}
+            className="bg-card border border-border/50 rounded-2xl p-6"
+          >
+            <h3 className="font-semibold text-foreground text-lg mb-4 flex items-center gap-2">
+              <Building className="w-5 h-5 text-primary" />
+              Available Workspaces
+            </h3>
             <SearchSelect
               options={workspaces.map(w => ({ value: w.id, label: w.name, icon: <Building className="w-4 h-4" /> }))}
               value={selectedWorkspace?.id}
@@ -345,11 +479,19 @@ Run my organization                        </h3>
               placeholder="Search and select a workspace..."
               searchable={true}
             />
-          </div>
+          </motion.div>
 
           {selectedWorkspace && (
-            <div className="space-y-4">
-              <h3 className="font-medium">Select Your Role</h3>
+            <motion.div 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.3 }}
+              className="bg-card border border-border/50 rounded-2xl p-6"
+            >
+              <h3 className="font-semibold text-foreground text-lg mb-4 flex items-center gap-2">
+                <Users className="w-5 h-5 text-primary" />
+                Select Your Role
+              </h3>
               <SearchSelect
                 options={[
                   { value: 'workspace_user', label: 'Team Member', description: 'Standard user permissions' },
@@ -360,17 +502,23 @@ Run my organization                        </h3>
                 placeholder="Search and select a role..."
                 searchable={true}
               />
-            </div>
+            </motion.div>
           )}
 
-          <Button
-            onClick={() => setStep('details')}
-            disabled={!selectedWorkspace}
-            className="w-full"
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.4 }}
           >
-            Continue to Account Details
-          </Button>
-        </div>
+            <Button
+              onClick={() => setStep('details')}
+              disabled={!selectedWorkspace}
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 py-6 text-base font-semibold rounded-xl"
+            >
+              Continue to Account Details
+            </Button>
+          </motion.div>
+        </motion.div>
       </AuthLayout>
     );
   }
@@ -380,23 +528,63 @@ Run my organization                        </h3>
       <AuthLayout
         title="Verify your email"
         subtitle="We've sent a verification link to your inbox"
+        currentStep={getStepNumber(step)}
+        totalSteps={getTotalSteps()}
       >
-        <div className="text-center space-y-6 py-4">
-          <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-10 h-10" />
-          </div>
-          <div className="space-y-2">
-            <p className="text-muted-foreground">
-              Account created for <strong>{formData.email}</strong>.
+        <motion.div 
+          className="flex flex-col items-center text-center gap-8 py-8"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3 }}
+        >
+          <motion.div 
+            className="relative"
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ 
+              type: "spring", 
+              stiffness: 200, 
+              damping: 15,
+              delay: 0.1
+            }}
+          >
+            <div className="w-24 h-24 bg-green-500 text-white rounded-full flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-12 h-12" />
+            </div>
+            <div className="absolute inset-0 w-24 h-24 bg-green-500/20 rounded-full animate-ping"></div>
+          </motion.div>
+          
+          <motion.div 
+            className="space-y-4 max-w-md"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <h3 className="text-2xl font-bold text-foreground">
+              Account Created Successfully!
+            </h3>
+            <p className="text-foreground font-medium">
+              We've sent a verification link to <strong className="text-primary">{formData.email}</strong>
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground">
               Please check your email and click the verification link to activate your account.
             </p>
-          </div>
-          <Button variant="outline" className="w-full" onClick={() => navigate('/login')}>
-            Go to Login
-          </Button>
-        </div>
+          </motion.div>
+          
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Button 
+              variant="default" 
+              className="bg-primary text-primary-foreground hover:bg-primary/90 py-6 px-8 text-base font-semibold rounded-xl" 
+              onClick={() => navigate('/login')}
+            >
+              Go to Login
+            </Button>
+          </motion.div>
+        </motion.div>
       </AuthLayout>
     );
   }
@@ -408,132 +596,210 @@ Run my organization                        </h3>
              "Create your account"}
       subtitle="Tell us about yourself"
     >
-      <div className="space-y-6">
+      <motion.div 
+        className="flex flex-col gap-5"
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
         {purpose && (
-          <Button
-            variant="link"
-            onClick={() => setStep('purpose')}
-              className="text-primary text-balance hover:text-blue-500 font-semibold p-0 h-auto"
+          <motion.div
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
           >
-            <ChevronsLeft  className="w-5 h-5 text-muted-foreground group-hover:text-blue-500 transition-colors" />
-            Change purpose
-          </Button>
+            <Button
+              variant="ghost"
+              onClick={() => setStep('purpose')}
+              className="text-blue-600 hover:text-blue-700 font-medium p-0 h-auto -ml-2 text-sm"
+            >
+              <ChevronsLeft className="w-6 h-6 mr-1" />
+              Change purpose
+            </Button>
+          </motion.div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              name="first_name"
-              type="text"
-              required
-              label="First Name"
-              labelClassName="text-xs font-semibold tracking-wider"
-              placeholder="Enter your first name"
-              value={formData.first_name}
-              onChange={handleChange}
-              iconLeft={<User className="h-4 w-4" />}
-            />
-            <Input
-              name="last_name"
-              type="text"
-              required
-              label="Last Name"
-              labelClassName="text-xs font-semibold tracking-wider"
-              placeholder="Enter your last name"
-              value={formData.last_name}
-              onChange={handleChange}
-              iconLeft={<User className="h-4 w-4" />}
-            />
-          </div>
-
-          <Input
-            name="email"
-            type="email"
-            required
-            label="Email"
-            labelClassName="text-xs font-semibold tracking-wider"
-            placeholder="Enter your email address"
-            value={formData.email}
-            onChange={handleChange}
-            iconLeft={<Mail className="h-4 w-4" />}
-            error={touched.email && !validateEmail(formData.email) ? 'Please enter a valid email address.' : undefined}
-            onBlur={() => setTouched(prev => ({ ...prev, email: true }))}
-          />
-
-          {(purpose === 'own_organization' || purpose === 'integrate_app') && (
-            <Input
-              name="workspace_name"
-              type="text"
-              required={purpose === 'own_organization'}
-              label={purpose === 'own_organization' ? 'Organization Name' : 'Application Name'}
-              labelClassName="text-sm font-normal tracking-wider"
-              placeholder={purpose === 'own_organization' ? 'Enter your organization name' : 'Enter your application name'}
-              value={formData.workspace_name}
-              onChange={handleChange}
-              iconLeft={<Building2 className="h-4 w-4" />}
-            />
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="relative">
-              <Input
-                name="password"
-                type={showPassword ? "text" : "password"}
-                required
-                label="Password"
-                labelClassName="text-sm font-normal tracking-wider"   
-                placeholder="••••••••"
-                value={formData.password}
-                onChange={handleChange}
-                iconLeft={<Lock className="h-4 w-4" />}
-                iconRight={showPassword ? <EyeOff onClick={() => setShowPassword(!showPassword)} className="h-4 w-4" /> : <Eye onClick={() => setShowPassword(!showPassword)} className="h-4 w-4" />}
-                error={touched.password && formData.password.length < 8 ? 'Password must be at least 8 characters long' : undefined}
-                onBlur={() => setTouched(prev => ({ ...prev, password: true }))}
-              />
-            </div>
-            <div className="relative">
-              <Input
-                name="confirm_password"
-                type={showConfirmPassword ? "text" : "password"}
-                required
-                label="Confirm Password"
-                labelClassName="text-sm font-normal tracking-wider"
-                placeholder="••••••••"
-                value={formData.confirm_password}
-                onChange={handleChange}
-                iconLeft={<Lock className="h-4 w-4" />}
-                iconRight={showConfirmPassword ? <EyeOff onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="h-4 w-4" /> : <Eye onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="h-4 w-4" />}
-                error={touched.confirm_password && formData.password !== formData.confirm_password ? 'Passwords do not match. Please verify your entries.' : undefined}
-                onBlur={() => setTouched(prev => ({ ...prev, confirm_password: true }))}
-              />
-            </div>
-          </div>
-
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs rounded-md flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              {error}
-            </div>
-          )}
-
-          <Button
-            type="submit"
-            disabled={isLoading}
-            className="w-full bg-accent-foreground text-accent font-normal hover:bg-accent hover:text-accent-foreground hover:border border-accent-foreground transition-colors"
+        <motion.form 
+          onSubmit={handleSubmit} 
+          className="space-y-4"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.2 }}
+        >
+          {/* Name Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="bg-white border border-gray-200 rounded-xl p-4"
           >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                Creating Account...
-              </>
-            ) : (
-              purpose === 'own_organization' ? 'Create Organization' :
-              purpose === 'integrate_app' ? 'Integrate Application' :
-              'Create Account'
-            )}
-          </Button>
-        </form>
-      </div>
+            <h3 className="font-semibold text-gray-900 text-base mb-3 flex items-center gap-1.5">
+              <User className="w-4 h-4 text-blue-600" />
+              Personal Information
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                name="first_name"
+                type="text"
+                required
+                label="First Name"
+                labelClassName="text-xs font-medium text-gray-700"
+                placeholder="Enter your first name"
+                value={formData.first_name}
+                onChange={handleChange}
+                iconLeft={<User className="h-3.5 w-3.5" />}
+              />
+              <Input
+                name="last_name"
+                type="text"
+                required
+                label="Last Name"
+                labelClassName="text-xs font-medium text-gray-700"
+                placeholder="Enter your last name"
+                value={formData.last_name}
+                onChange={handleChange}
+                iconLeft={<User className="h-3.5 w-3.5" />}
+              />
+            </div>
+          </motion.div>
+
+          {/* Email Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="bg-white border border-gray-200 rounded-xl p-4"
+          >
+            <h3 className="font-semibold text-gray-900 text-base mb-3 flex items-center gap-1.5">
+              <Mail className="w-4 h-4 text-blue-600" />
+              Account Details
+            </h3>
+            <Input
+              name="email"
+              type="email"
+              required
+              label="Email Address"
+              labelClassName="text-xs font-medium text-gray-700"
+              placeholder="Enter your email address"
+              value={formData.email}
+              onChange={handleChange}
+              iconLeft={<Mail className="h-3.5 w-3.5" />}
+              error={touched.email && !validateEmail(formData.email) ? 'Please enter a valid email address.' : undefined}
+              onBlur={() => setTouched(prev => ({ ...prev, email: true }))}
+            />
+          </motion.div>
+
+          {/* Workspace Section */}
+          {(purpose === 'own_organization' || purpose === 'integrate_app') && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="bg-white border border-gray-200 rounded-xl p-4"
+            >
+              <h3 className="font-semibold text-gray-900 text-base mb-3 flex items-center gap-1.5">
+                <Building2 className="w-4 h-4 text-blue-600" />
+                {purpose === 'own_organization' ? 'Organization' : 'Application'} Details
+              </h3>
+              <Input
+                name="workspace_name"
+                type="text"
+                required={purpose === 'own_organization'}
+                label={purpose === 'own_organization' ? 'Organization Name' : 'Application Name'}
+                labelClassName="text-xs font-medium text-gray-700"
+                placeholder={purpose === 'own_organization' ? 'Enter your organization name' : 'Enter your application name'}
+                value={formData.workspace_name}
+                onChange={handleChange}
+                iconLeft={<Building2 className="h-3.5 w-3.5" />}
+              />
+            </motion.div>
+          )}
+
+          {/* Password Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+            className="bg-white border border-gray-200 rounded-xl p-4"
+          >
+            <h3 className="font-semibold text-gray-900 text-base mb-3 flex items-center gap-1.5">
+              <Lock className="w-4 h-4 text-blue-600" />
+              Security
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="relative">
+                <Input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  label="Password"
+                  labelClassName="text-xs font-medium text-gray-700"
+                  placeholder="Create a strong password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  iconLeft={<Lock className="h-3.5 w-3.5" />}
+                  iconRight={showPassword ? <EyeOff onClick={() => setShowPassword(!showPassword)} className="h-3.5 w-3.5" /> : <Eye onClick={() => setShowPassword(!showPassword)} className="h-3.5 w-3.5" />}
+                  error={touched.password && formData.password.length < 8 ? 'Password must be at least 8 characters long' : undefined}
+                  onBlur={() => setTouched(prev => ({ ...prev, password: true }))}
+                />
+              </div>
+              <div className="relative">
+                <Input
+                  name="confirm_password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  label="Confirm Password"
+                  labelClassName="text-xs font-medium text-gray-700"
+                  placeholder="Confirm your password"
+                  value={formData.confirm_password}
+                  onChange={handleChange}
+                  iconLeft={<Lock className="h-3.5 w-3.5" />}
+                  iconRight={showConfirmPassword ? <EyeOff onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="h-3.5 w-3.5" /> : <Eye onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="h-3.5 w-3.5" />}
+                  error={touched.confirm_password && formData.password !== formData.confirm_password ? 'Passwords do not match. Please verify your entries.' : undefined}
+                  onBlur={() => setTouched(prev => ({ ...prev, confirm_password: true }))}
+                />
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Error Message */}
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span className="text-xs">{error}</span>
+            </motion.div>
+          )}
+
+          {/* Submit Button */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 }}
+            className="pt-1"
+          >
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-blue-600 text-white hover:bg-blue-700 py-3 text-sm font-semibold rounded-xl"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Creating Account...
+                </>
+              ) : (
+                purpose === 'own_organization' ? 'Create Organization' :
+                purpose === 'integrate_app' ? 'Integrate Application' :
+                'Create Account'
+              )}
+            </Button>
+          </motion.div>
+        </motion.form>
+      </motion.div>
     </AuthLayout>
   );
 }

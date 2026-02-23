@@ -25,7 +25,7 @@ DEVELOPER_ROUTES = {
     },
     
     # Menu item routes
-    "/api/v1/developer/db_config": {
+    "/api/v1/db_config": {
         "name": "view_db_config", 
         "display_name": "DB Config",
         "permissions": ["view_developer", "view_db_config"],
@@ -33,7 +33,7 @@ DEVELOPER_ROUTES = {
         "handler": "db_config_handler"
     },
     
-    "/api/v1/developer/db_schema": {
+    "/api/v1/db_schema": {
         "name": "view_db_schema",
         "display_name": "DB Schema", 
         "permissions": ["view_developer", "view_db_schema"],
@@ -41,7 +41,7 @@ DEVELOPER_ROUTES = {
         "handler": "db_schema_handler"
     },
     
-    "/api/v1/developer/api_key": {
+    "/api/v1/api_key": {
         "name": "view_api_key",
         "display_name": "API Key",
         "permissions": ["view_developer", "view_api_key"], 
@@ -53,17 +53,17 @@ DEVELOPER_ROUTES = {
 # Future expansion templates (as you mentioned)
 FUTURE_ROUTE_TEMPLATES = {
     "db_config": {
-        "base_url": "/api/v1/developer/db_config",
+        "base_url": "/api/v1/db_config",
         "actions": ["create", "edit", "delete", "view"],
         "permissions": ["view_developer", "view_db_config", "db_config_{action}"]
     },
     "db_schema": {
-        "base_url": "/api/v1/developer/db_schema", 
+        "base_url": "/api/v1/db_schema", 
         "actions": ["create", "edit", "delete", "view"],
         "permissions": ["view_developer", "view_db_schema", "db_schema_{action}"]
     },
     "api_key": {
-        "base_url": "/api/v1/developer/api_key",
+        "base_url": "/api/v1/api_key",
         "actions": ["create", "edit", "delete", "view"], 
         "permissions": ["view_developer", "view_api_key", "api_key_{action}"]
     }

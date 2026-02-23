@@ -74,7 +74,7 @@ class FullWorkflowTester:
         endpoints_to_check = [
             "/docs",
             "/redoc",
-            "/api/v1/studio/builders/"
+            "/api/v1/builders/"
         ]
         
         for endpoint in endpoints_to_check:
@@ -91,7 +91,7 @@ class FullWorkflowTester:
         print("\n🏗️  Testing Agent Builder Endpoints...")
         
         # Test getting builders info
-        result = self.make_request("GET", "/api/v1/studio/builders/")
+        result = self.make_request("GET", "/api/v1/builders/")
         print(f"  Builders endpoint: {result['status_code']}")
         
         if result["status_code"] == 200:
@@ -116,7 +116,7 @@ class FullWorkflowTester:
         print("\n📋 Testing Template Functionality...")
         
         # Get available templates
-        result = self.make_request("GET", "/api/v1/studio/templates/")
+        result = self.make_request("GET", "/api/v1/templates/")
         print(f"  Templates endpoint: {result['status_code']}")
         
         if result["status_code"] == 200:
@@ -151,7 +151,7 @@ class FullWorkflowTester:
                 "template_id": None  # Optional template
             }
             
-            result = self.make_request("POST", "/api/v1/studio/agents/", json=agent_data)
+            result = self.make_request("POST", "/api/v1/agents/", json=agent_data)
             print(f"    {agent_type} agent creation: {result['status_code']}")
             
             # Accept various expected responses (auth errors are OK)
@@ -169,7 +169,7 @@ class FullWorkflowTester:
         print("\n📋 Testing Agent List and Management...")
         
         # Get list of agents
-        result = self.make_request("GET", "/api/v1/studio/agents/")
+        result = self.make_request("GET", "/api/v1/agents/")
         print(f"  Agents list endpoint: {result['status_code']}")
         
         if result["status_code"] == 200:
@@ -194,7 +194,7 @@ class FullWorkflowTester:
         print("\n⚙️  Testing Agent Execution Workflow...")
         
         # Get executions
-        result = self.make_request("GET", "/api/v1/studio/executions/")
+        result = self.make_request("GET", "/api/v1/executions/")
         print(f"  Executions endpoint: {result['status_code']}")
         
         if result["status_code"] == 200:
@@ -220,11 +220,11 @@ class FullWorkflowTester:
         
         # Test MCP-related endpoints
         mcp_endpoints = [
-            "/api/v1/studio/mcp_memory/",
-            "/api/v1/studio/mcp_patterns/",
-            "/api/v1/studio/similarity_search/",
-            "/api/v1/studio/memory_store/",
-            "/api/v1/studio/memory_recall/"
+            "/api/v1/mcp_memory/",
+            "/api/v1/mcp_patterns/",
+            "/api/v1/similarity_search/",
+            "/api/v1/memory_store/",
+            "/api/v1/memory_recall/"
         ]
         
         accessible_endpoints = 0
@@ -247,9 +247,9 @@ class FullWorkflowTester:
         
         # Test schema endpoints
         schema_endpoints = [
-            "/api/v1/developer/schema/",
-            "/api/v1/developer/schema_intelligence/",
-            "/api/v1/developer/validation/"
+            "/api/v1/schema/",
+            "/api/v1/schema_intelligence/",
+            "/api/v1/validation/"
         ]
         
         accessible_endpoints = 0

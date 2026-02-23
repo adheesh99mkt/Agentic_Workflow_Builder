@@ -50,40 +50,40 @@ PERMISSIONS_DATA = [
     
     # Studio Section
     ("view_studio", "Studio", "View studio", "studio", "/api/v1/studio", "GET", True, "BotIcon", 2, "studio.read", "studio", "read"),
-    ("view_agents", "Agents", "View AI agents", "studio", "/api/v1/studio/agents", "GET", True, "BotIcon", 3, "agent.read", "agent", "read"),
-    ("create_agent", "Create Agent", "Create new AI agent", "studio", "/api/v1/studio/agents", "POST", False, None, 4, "agent.create", "agent", "create"),
-    ("update_agent", "Update Agent", "Update existing AI agent", "studio", "/api/v1/studio/agents/*", "PUT", False, None, 5, "agent.update", "agent", "update"),
-    ("delete_agent", "Delete Agent", "Delete AI agent", "studio", "/api/v1/studio/agents/*", "DELETE", False, None, 6, "agent.delete", "agent", "delete"),
-    ("execute_agent", "Execute Agent", "Execute/run AI agent", "studio", "/api/v1/studio/agents/*/execute", "POST", False, None, 7, "agent.execute", "agent", "execute"),
-    ("view_templates", "Templates", "View agent templates", "studio", "/api/v1/studio/templates", "GET", True, "TemplateIcon", 8, "template.read", "template", "read"),
-    ("manage_templates", "Manage Templates", "Create, update, delete templates", "studio", "/api/v1/studio/templates/*", "ALL", False, None, 9, "template.manage", "template", "manage"),
-    ("clone_template", "Clone Template", "Clone template to create agent", "studio", "/api/v1/studio/templates/*/clone", "POST", False, None, 10, "template.clone", "template", "clone"),
+    ("view_agents", "Agents", "View AI agents", "studio", "/api/v1/agents", "GET", True, "BotIcon", 3, "agent.read", "agent", "read"),
+    ("create_agent", "Create Agent", "Create new AI agent", "studio", "/api/v1/agents", "POST", False, None, 4, "agent.create", "agent", "create"),
+    ("update_agent", "Update Agent", "Update existing AI agent", "studio", "/api/v1/agents/*", "PUT", False, None, 5, "agent.update", "agent", "update"),
+    ("delete_agent", "Delete Agent", "Delete AI agent", "studio", "/api/v1/agents/*", "DELETE", False, None, 6, "agent.delete", "agent", "delete"),
+    ("execute_agent", "Execute Agent", "Execute/run AI agent", "studio", "/api/v1/agents/*/execute", "POST", False, None, 7, "agent.execute", "agent", "execute"),
+    ("view_templates", "Templates", "View agent templates", "studio", "/api/v1/templates", "GET", True, "TemplateIcon", 8, "template.read", "template", "read"),
+    ("manage_templates", "Manage Templates", "Create, update, delete templates", "studio", "/api/v1/templates/*", "ALL", False, None, 9, "template.manage", "template", "manage"),
+    ("clone_template", "Clone Template", "Clone template to create agent", "studio", "/api/v1/templates/*/clone", "POST", False, None, 10, "template.clone", "template", "clone"),
     
     # Developer Section
     ("view_developer", "Developer", "View developer tools", "developer", "/api/v1/developer", "GET", True, "Server", 11, "developer.read", "developer", "read"),
-    ("view_db_config", "DB Config", "View database configuration", "developer", "/api/v1/developer/db_config", "GET", True, "Database", 12, "db_config.read", "db_config", "read"),
-    ("manage_db_config", "Manage DB Config", "Create, update, delete database config", "developer", "/api/v1/developer/db_config/*", "ALL", False, None, 13, "db_config.manage", "db_config", "manage"),
-    ("view_db_schema", "DB Schema", "View database schema", "developer", "/api/v1/developer/db_schema", "GET", True, "Database", 14, "db_schema.read", "db_schema", "read"),
-    ("analyze_schema", "Analyze Schema", "Analyze and introspect schema", "developer", "/api/v1/developer/db_schema/analyze", "POST", False, None, 15, "db_schema.analyze", "db_schema", "analyze"),
-    ("view_api_key", "API Key", "View API keys", "developer", "/api/v1/developer/api_key", "GET", True, "Key", 16, "api_key.read", "api_key", "read"),
-    ("manage_api_key", "Manage API Key", "Create, update, delete API keys", "developer", "/api/v1/developer/api_key/*", "ALL", False, None, 17, "api_key.manage", "api_key", "manage"),
+    ("view_db_config", "DB Config", "View database configuration", "developer", "/api/v1/db_config", "GET", True, "Database", 12, "db_config.read", "db_config", "read"),
+    ("manage_db_config", "Manage DB Config", "Create, update, delete database config", "developer", "/api/v1/db_config/*", "ALL", False, None, 13, "db_config.manage", "db_config", "manage"),
+    ("view_db_schema", "DB Schema", "View database schema", "developer", "/api/v1/db_schema", "GET", True, "Database", 14, "db_schema.read", "db_schema", "read"),
+    ("analyze_schema", "Analyze Schema", "Analyze and introspect schema", "developer", "/api/v1/db_schema/analyze", "POST", False, None, 15, "db_schema.analyze", "db_schema", "analyze"),
+    ("view_api_key", "API Key", "View API keys", "developer", "/api/v1/api_key", "GET", True, "Key", 16, "api_key.read", "api_key", "read"),
+    ("manage_api_key", "Manage API Key", "Create, update, delete API keys", "developer", "/api/v1/api_key/*", "ALL", False, None, 17, "api_key.manage", "api_key", "manage"),
     
     # Administration Section
     ("view_administration", "Administration", "View administration", "administration", "/api/v1/administration", "GET", True, "Building2", 18, "administration.read", "administration", "read"),
-    ("view_consumers", "Consumers", "View list of all consumers", "administration", "/api/v1/administration/consumers", "GET", True, "UsersIcon", 19, "consumer.read", "consumer", "read"),
-    ("manage_consumers", "Manage Consumers", "Create, update, delete consumers", "administration", "/api/v1/administration/consumers/*", "ALL", False, None, 20, "consumer.manage", "consumer", "manage"),
-    ("view_workspaces", "Workspaces", "View list of workspaces", "administration", "/api/v1/administration/workspaces", "GET", True, "BuildingIcon", 21, "workspace.read", "workspace", "read"),
-    ("manage_workspaces", "Manage Workspaces", "Create, update, delete workspaces", "administration", "/api/v1/administration/workspaces/*", "ALL", False, None, 22, "workspace.manage", "workspace", "manage"),
-    ("view_users", "Users", "View users", "administration", "/api/v1/administration/users", "GET", True, "UserIcon", 23, "user.read", "user", "read"),
-    ("manage_users", "Manage Users", "Invite, update, remove users", "administration", "/api/v1/administration/users/*", "ALL", False, None, 24, "user.manage", "user", "manage"),
-    ("manage_user_permissions", "Manage User Permissions", "Assign custom permissions", "administration", "/api/v1/administration/users/*/permissions", "PUT", False, None, 25, "user.assign_permission", "user", "assign_permission"),
-    ("invite_consumer", "Invite Consumer", "Invite new consumer admin", "administration", "/api/v1/administration/invitations/consumer", "POST", False, None, 26, "consumer.invite", "consumer", "invite"),
-    ("invite_workspace_admin", "Invite Workspace Admin", "Invite new workspace admin", "administration", "/api/v1/administration/invitations/workspace", "POST", False, None, 27, "workspace.invite_admin", "workspace", "invite_admin"),
-    ("invite_workspace_user", "Invite Workspace User", "Invite new workspace user", "administration", "/api/v1/administration/invitations/user", "POST", False, None, 28, "user.invite", "user", "invite"),
+    ("view_consumers", "Consumers", "View list of all consumers", "administration", "/api/v1/consumers", "GET", True, "UsersIcon", 19, "consumer.read", "consumer", "read"),
+    ("manage_consumers", "Manage Consumers", "Create, update, delete consumers", "administration", "/api/v1/consumers/*", "ALL", False, None, 20, "consumer.manage", "consumer", "manage"),
+    ("view_workspaces", "Workspaces", "View list of workspaces", "administration", "/api/v1/workspaces", "GET", True, "BuildingIcon", 21, "workspace.read", "workspace", "read"),
+    ("manage_workspaces", "Manage Workspaces", "Create, update, delete workspaces", "administration", "/api/v1/workspaces/*", "ALL", False, None, 22, "workspace.manage", "workspace", "manage"),
+    ("view_users", "Users", "View users", "administration", "/api/v1/users", "GET", True, "UserIcon", 23, "user.read", "user", "read"),
+    ("manage_users", "Manage Users", "Invite, update, remove users", "administration", "/api/v1/users/*", "ALL", False, None, 24, "user.manage", "user", "manage"),
+    ("manage_user_permissions", "Manage User Permissions", "Assign custom permissions", "administration", "/api/v1/users/*/permissions", "PUT", False, None, 25, "user.assign_permission", "user", "assign_permission"),
+    ("invite_consumer", "Invite Consumer", "Invite new consumer admin", "administration", "/api/v1/invitations/consumer", "POST", False, None, 26, "consumer.invite", "consumer", "invite"),
+    ("invite_workspace_admin", "Invite Workspace Admin", "Invite new workspace admin", "administration", "/api/v1/invitations/workspace", "POST", False, None, 27, "workspace.invite_admin", "workspace", "invite_admin"),
+    ("invite_workspace_user", "Invite Workspace User", "Invite new workspace user", "administration", "/api/v1/invitations/user", "POST", False, None, 28, "user.invite", "user", "invite"),
     
     # Profile Section
-    ("view_profile", "View Profile", "View personal profile", "profile", "/api/v1/profile/view", "GET", True, "UserIcon", 29, "profile.read", "profile", "read"),
-    ("manage_theme", "Theme", "Manage theme and layout settings", "profile", "/api/v1/profile/theme", "GET", True, "Palette", 30, "theme.manage", "theme", "manage"),
+    ("view_profile", "View Profile", "View personal profile", "profile", "/api/v1/view", "GET", True, "UserIcon", 29, "profile.read", "profile", "read"),
+    ("manage_theme", "Theme", "Manage theme and layout settings", "profile", "/api/v1/theme", "GET", True, "Palette", 30, "theme.manage", "theme", "manage"),
 ]
 
 # Role-specific permissions
@@ -124,21 +124,21 @@ MENU_ITEMS = [
     ("home", "view_dashboard", "Dashboard", "/api/v1/dashboard", "/dashboard", "LayoutDashboard", 1),
     # Studio
     ("studio", "view_studio", "Studio", "/api/v1/studio", "/studio", "BotIcon", 1),
-    ("studio", "view_agents", "Agents", "/api/v1/studio/agents", "/studio/agents", "BotIcon", 2),
-    ("studio", "view_templates", "Templates", "/api/v1/studio/templates", "/studio/templates", "TemplateIcon", 3),
+    ("studio", "view_agents", "Agents", "/api/v1/agents", "/agents", "BotIcon", 2),
+    ("studio", "view_templates", "Templates", "/api/v1/templates", "/templates", "TemplateIcon", 3),
     # Developer
     ("developer", "view_developer", "Developer", "/api/v1/developer", "/developer", "Server", 1),
-    ("developer", "view_db_config", "DB Config", "/api/v1/developer/db_config", "/developer/db_config", "Database", 2),
-    ("developer", "view_db_schema", "DB Schema", "/api/v1/developer/db_schema", "/developer/db_schema", "Database", 3),
-    ("developer", "view_api_key", "API Key", "/api/v1/developer/api_key", "/developer/api_key", "Key", 4),
+    ("developer", "view_db_config", "DB Config", "/api/v1/db_config", "/db_config", "Database", 2),
+    ("developer", "view_db_schema", "DB Schema", "/api/v1/db_schema", "/db_schema", "Database", 3),
+    ("developer", "view_api_key", "API Key", "/api/v1/api_key", "/api_key", "Key", 4),
     # Administration
     ("administration", "view_administration", "Administration", "/api/v1/administration", "/administration", "Building2", 1),
-    ("administration", "view_consumers", "Consumers", "/api/v1/administration/consumers", "/administration/consumers", "UsersIcon", 2),
-    ("administration", "view_workspaces", "Workspaces", "/api/v1/administration/workspaces", "/administration/workspaces", "BuildingIcon", 3),
-    ("administration", "view_users", "Users", "/api/v1/administration/users", "/administration/users", "UserIcon", 4),
+    ("administration", "view_consumers", "Consumers", "/api/v1/consumers", "/consumers", "UsersIcon", 2),
+    ("administration", "view_workspaces", "Workspaces", "/api/v1/workspaces", "/workspaces", "BuildingIcon", 3),
+    ("administration", "view_users", "Users", "/api/v1/users", "/users", "UserIcon", 4),
     # Profile
-    ("profile", "view_profile", "View Profile", "/api/v1/profile/view", "/profile/view", "UserIcon", 1),
-    ("profile", "manage_theme", "Theme", "/api/v1/profile/theme", "/profile/theme", "Palette", 2),
+    ("profile", "view_profile", "View Profile", "/api/v1/view", "/view", "UserIcon", 1),
+    ("profile", "manage_theme", "Theme", "/api/v1/theme", "/theme", "Palette", 2),
 ]
 
 # Theme Variants

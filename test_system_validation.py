@@ -95,10 +95,10 @@ def test_studio_endpoints():
     print("=" * 40)
     
     endpoints = [
-        ("/api/v1/studio/builders/", "Builders"),
-        ("/api/v1/studio/agents/", "Agents"),
-        ("/api/v1/studio/executions/", "Executions"),
-        ("/api/v1/studio/templates/", "Templates"),
+        ("/api/v1/builders/", "Builders"),
+        ("/api/v1/agents/", "Agents"),
+        ("/api/v1/executions/", "Executions"),
+        ("/api/v1/templates/", "Templates"),
     ]
     
     accessible_count = 0
@@ -131,9 +131,9 @@ def test_developer_endpoints():
     print("=" * 40)
     
     endpoints = [
-        ("/api/v1/developer/schema/", "Schema"),
-        ("/api/v1/developer/validation/", "Validation"),
-        ("/api/v1/developer/schema_intelligence/", "Schema Intelligence"),
+        ("/api/v1/schema/", "Schema"),
+        ("/api/v1/validation/", "Validation"),
+        ("/api/v1/schema_intelligence/", "Schema Intelligence"),
     ]
     
     accessible_count = 0
@@ -164,9 +164,9 @@ def test_mcp_endpoints():
     print("=" * 40)
     
     endpoints = [
-        ("/api/v1/studio/mcp_memory/", "MCP Memory"),
-        ("/api/v1/studio/mcp_patterns/", "MCP Patterns"),
-        ("/api/v1/studio/similarity_search/", "Similarity Search"),
+        ("/api/v1/mcp_memory/", "MCP Memory"),
+        ("/api/v1/mcp_patterns/", "MCP Patterns"),
+        ("/api/v1/similarity_search/", "Similarity Search"),
     ]
     
     accessible_count = 0

@@ -112,22 +112,22 @@ async def ensure_menu_items(session: AsyncSession, categories):
     """Ensure all menu items exist"""
     items_config = [
         # Home
-        ('home', 'view_dashboard', 'Dashboard', '/api/v1/home/dashboard', '/home/dashboard', 'LayoutDashboard', 1),
+        ('home', 'view_dashboard', 'Dashboard', '/api/v1/dashboard', '/dashboard', 'LayoutDashboard', 1),
         # Studio
-        ('studio', 'view_agents', 'Agents', '/api/v1/studio/agents', '/studio/agents', 'Bot', 1),
-        ('studio', 'view_templates', 'Templates', '/api/v1/studio/templates', '/studio/templates', 'Library', 2),
+        ('studio', 'view_agents', 'Agents', '/api/v1/agents', '/agents', 'Bot', 1),
+        ('studio', 'view_templates', 'Templates', '/api/v1/templates', '/templates', 'Library', 2),
         # Developer
-        ('developer', 'view_db_config', 'DB Config', '/api/v1/developer/db_config', '/developer/db_config', 'Database', 1),
-        ('developer', 'view_db_schema', 'DB Schema', '/api/v1/developer/db_schema', '/developer/db_schema', 'Table', 2),
-        ('developer', 'view_api_key', 'API Key', '/api/v1/developer/api_key', '/developer/api_key', 'Key', 3),
+        ('developer', 'view_db_config', 'DB Config', '/api/v1/db_config', '/db_config', 'Database', 1),
+        ('developer', 'view_db_schema', 'DB Schema', '/api/v1/db_schema', '/db_schema', 'Table', 2),
+        ('developer', 'view_api_key', 'API Key', '/api/v1/api_key', '/api_key', 'Key', 3),
         # Administration
-        ('administration', 'view_consumers', 'Consumers', '/api/v1/administration/consumers', '/administration/consumers', 'Building2', 1),
-        ('administration', 'view_workspaces', 'Workspaces', '/api/v1/administration/workspaces', '/administration/workspaces', 'Building2', 2),
-        ('administration', 'view_users', 'Users', '/api/v1/administration/users', '/administration/users', 'Users', 3),
-        ('administration', 'view_roles', 'Roles', '/api/v1/administration/roles', '/administration/roles', 'Shield', 4),
+        ('administration', 'view_consumers', 'Consumers', '/api/v1/consumers', '/consumers', 'Building2', 1),
+        ('administration', 'view_workspaces', 'Workspaces', '/api/v1/workspaces', '/workspaces', 'Building2', 2),
+        ('administration', 'view_users', 'Users', '/api/v1/users', '/users', 'Users', 3),
+        ('administration', 'view_roles', 'Roles', '/api/v1/roles', '/roles', 'Shield', 4),
         # Settings
-        ('settings', 'profile', 'Profile', '/api/v1/profile/view', '/profile/view', 'User', 1),
-        ('settings', 'manage_theme', 'Theme', '/api/v1/profile/theme', '/profile/theme', 'Palette', 2)
+        ('settings', 'profile', 'Profile', '/api/v1/view', '/view', 'User', 1),
+        ('settings', 'manage_theme', 'Theme', '/api/v1/theme', '/theme', 'Palette', 2)
     ]
     
     menu_items = {}

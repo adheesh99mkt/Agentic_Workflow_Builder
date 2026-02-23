@@ -1,13 +1,14 @@
 /**
  * Dynamic API Service that uses menu-based URL patterns
  * Eliminates hardcoded API URLs by using the user's menu permissions
- * 
+ *
  * This service provides:
  * - Dynamic URL resolution based on menu permissions
  * - Automatic authentication handling
  * - Consistent error handling
  * - Fallback mechanisms for development
  */
+import axios from 'axios';
 
 // Define types for menu items
 interface MenuItem {
@@ -123,25 +124,16 @@ class DynamicApiService {
     ).toString();
     const fullUrl = queryString ? `${url}?${queryString}` : url;
 
-    const options: RequestInit = {
-      method,
-      headers: this.getHeaders(),
-    };
-
-    if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
-      options.body = JSON.stringify(data);
-    }
-
     try {
-      const response = await fetch(fullUrl, options);
-      
-      const responseData: ApiResponse<T> = await response.json();
+      const response = await axios({
+        method,
+        url: fullUrl,
+        headers: this.getHeaders(),
+        ...(data && (method === 'POST' || method === 'PUT' || method === 'PATCH') ? { data } : {}),
+      });
+
+      const responseData: ApiResponse<T> = response.data;
       responseData.status = response.status;
-      
-      if (!response.ok) {
-        throw new Error(responseData.error || responseData.message || `API call failed: ${response.status}`);
-      }
-      
       return responseData;
     } catch (error) {
       console.error(`Error calling API for ${menuItemName}:`, error);

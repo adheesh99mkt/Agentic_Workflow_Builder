@@ -3,7 +3,7 @@ Main FastAPI Application
 AI Platform - Multi-Workspace Agentic Workflow Builder
 """
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, status, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
@@ -128,6 +128,17 @@ async def root():
     }
 
 
+# HTTP Exception handler (must be before global exception handler)
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    """Handle HTTP exceptions (like 401, 404, etc.)"""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "detail": exc.detail
+        }
+    )
+
 # Global exception handler
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -143,14 +154,42 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-# Import routers
-from backend.api import api_router
-from backend.api.administration import workspaces_router, users_router, platform_admin_router, consumers_router, roles_router, invitations_router
-from backend.api.studio import agents_router, executions_router, templates_router, builders_router
-from backend.api.developer import schema_intelligence_router, validation_router, schema_router, webhooks_router
-from backend.api.home import sessions_router, monitoring_router, usage_router
-from backend.api.profile import auth_router
-from backend.api.settings import settings_router
+# Import routers directly from individual files (no circular imports)
+
+# Administration routers
+from backend.api.administration.users import users_router
+from backend.api.administration.platform_admin import platform_admin_router
+
+from backend.api.administration.consumers import consumers_router
+from backend.api.administration.roles import roles_router
+from backend.api.administration.invitations import invitations_router
+
+from backend.api.administration.onboarding import onboarding_router
+from backend.api.administration.workspaces import workspaces_router 
+
+# Studio routers
+from backend.api.studio.agents import agents_router
+from backend.api.studio.builders import builders_router
+from backend.api.studio.executions import executions_router
+from backend.api.studio.templates import templates_router
+
+# Developer routers
+from backend.api.developer.schema_intelligence import schema_intelligence_router
+from backend.api.developer.validation import validation_router
+from backend.api.developer.schema import schema_router
+from backend.api.developer.webhooks import webhooks_router
+
+# Home routers
+from backend.api.home.sessions import sessions_router
+from backend.api.home.monitoring import monitoring_router
+from backend.api.home.usage import usage_router
+
+# Profile routers
+from backend.api.profile.auth import auth_router
+
+# Settings routers
+from backend.api.settings.settings import settings_router
+from backend.api.settings.theme import theme_router
 
 # Setup menu system automatically
 from backend.scripts.setup_menu_system import setup_menu_system_sync
@@ -173,8 +212,49 @@ async def setup_dynamic_routing():
     except Exception as e:
         pass
 
-app.include_router(api_router)
-print(app.routes)
+from fastapi import Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+from backend.database import get_db
+
+
+
+# Include all routers with correct full paths
+# Using the direct import approach that avoids circular imports
+# Each router knows its base path, we just add the API version prefix
+
+# Administration endpoints (full path: /api/v1/...)
+app.include_router(workspaces_router, prefix="/api/v1")
+app.include_router(users_router, prefix="/api/v1")
+app.include_router(platform_admin_router, prefix="/api/v1")
+app.include_router(consumers_router, prefix="/api/v1")
+app.include_router(roles_router, prefix="/api/v1")
+app.include_router(invitations_router, prefix="/api/v1")
+app.include_router(onboarding_router, prefix="/api/v1")
+
+# Studio endpoints (full path: /api/v1/...)
+app.include_router(agents_router, prefix="/api/v1")
+app.include_router(builders_router, prefix="/api/v1")
+app.include_router(executions_router, prefix="/api/v1")
+app.include_router(templates_router, prefix="/api/v1")
+
+# Developer endpoints (full path: /api/v1/...)
+app.include_router(schema_intelligence_router, prefix="/api/v1")
+app.include_router(validation_router, prefix="/api/v1")
+app.include_router(schema_router, prefix="/api/v1")
+app.include_router(webhooks_router, prefix="/api/v1")
+
+# Home endpoints (full path: /api/v1/...)
+app.include_router(sessions_router, prefix="/api/v1")
+app.include_router(monitoring_router, prefix="/api/v1")
+app.include_router(usage_router, prefix="/api/v1")
+
+# Profile endpoints (full path: /api/v1/...)
+app.include_router(auth_router, prefix="/api/v1")
+
+# Settings endpoints (full path: /api/v1/...)
+app.include_router(settings_router, prefix="/api/v1")
+app.include_router(theme_router, prefix="/api/v1")
+
 
 
 if __name__ == "__main__":

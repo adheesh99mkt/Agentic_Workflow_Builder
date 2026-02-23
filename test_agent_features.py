@@ -96,7 +96,7 @@ class AgentFeatureTester:
         print("\n📋 Testing Template Endpoints...")
         
         # Test getting available templates
-        result = self.make_request("GET", "/api/v1/studio/templates/")
+        result = self.make_request("GET", "/api/v1/templates/")
         print(f"  Templates endpoint: {result['status_code']}")
         
         if result["status_code"] in [200, 401, 403]:  # Auth errors are expected without tokens
@@ -115,7 +115,7 @@ class AgentFeatureTester:
         """Test schema intelligence functionality"""
         print("\n🔍 Testing Schema Intelligence...")
         
-        result = self.make_request("GET", "/api/v1/developer/schema_intelligence/")
+        result = self.make_request("GET", "/api/v1/schema_intelligence/")
         print(f"  Schema intelligence endpoint: {result['status_code']}")
         
         if result["status_code"] in [200, 401, 403, 404, 405]:  # Various expected statuses
@@ -138,7 +138,7 @@ class AgentFeatureTester:
             "workspace_id": "test-workspace-id"  # This will likely fail without proper auth
         }
         
-        result = self.make_request("POST", "/api/v1/studio/agents/", json=agent_data)
+        result = self.make_request("POST", "/api/v1/agents/", json=agent_data)
         print(f"  Report agent creation: {result['status_code']}")
         
         # We expect either success or proper validation/auth errors
@@ -161,7 +161,7 @@ class AgentFeatureTester:
             "workspace_id": "test-workspace-id"
         }
         
-        result = self.make_request("POST", "/api/v1/studio/agents/", json=agent_data)
+        result = self.make_request("POST", "/api/v1/agents/", json=agent_data)
         print(f"  Analysis agent creation: {result['status_code']}")
         
         if result["status_code"] in [200, 201, 400, 401, 403, 422]:
@@ -183,7 +183,7 @@ class AgentFeatureTester:
             "workspace_id": "test-workspace-id"
         }
         
-        result = self.make_request("POST", "/api/v1/studio/agents/", json=agent_data)
+        result = self.make_request("POST", "/api/v1/agents/", json=agent_data)
         print(f"  Domain expert agent creation: {result['status_code']}")
         
         if result["status_code"] in [200, 201, 400, 401, 403, 422]:
@@ -197,7 +197,7 @@ class AgentFeatureTester:
         """Test retrieving list of agents"""
         print("\n📋 Testing Agents List Retrieval...")
         
-        result = self.make_request("GET", "/api/v1/studio/agents/")
+        result = self.make_request("GET", "/api/v1/agents/")
         print(f"  Agents list endpoint: {result['status_code']}")
         
         if result["status_code"] in [200, 401, 403]:
@@ -221,9 +221,9 @@ class AgentFeatureTester:
         print("\n🧠 Testing MCP Memory Endpoints...")
         
         endpoints = [
-            "/api/v1/studio/mcp_memory/",
-            "/api/v1/studio/mcp_patterns/",
-            "/api/v1/studio/similarity_search/"
+            "/api/v1/mcp_memory/",
+            "/api/v1/mcp_patterns/",
+            "/api/v1/similarity_search/"
         ]
         
         all_good = True
@@ -243,7 +243,7 @@ class AgentFeatureTester:
         """Test agent execution endpoints"""
         print("\n⚙️  Testing Agent Execution Endpoints...")
         
-        result = self.make_request("GET", "/api/v1/studio/executions/")
+        result = self.make_request("GET", "/api/v1/executions/")
         print(f"  Executions endpoint: {result['status_code']}")
         
         if result["status_code"] in [200, 401, 403]:

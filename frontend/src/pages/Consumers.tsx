@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useConsumers } from '../hooks/useConsumers';
 import { Table, Badge, Button } from '../components/ui';
 import { ColumnDef } from '@tanstack/react-table';
-import { Consumer } from '../services/administration/consumersService';
+import { Consumer } from '../services/consumersService';
 import {
     Building2,
     Plus,

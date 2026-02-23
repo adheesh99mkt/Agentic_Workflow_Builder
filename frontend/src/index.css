@@ -2,104 +2,113 @@
 @tailwind components;
 @tailwind utilities;
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
+
 @layer base {
   :root {
+    /* Core Foundation: Pure White & Slate Black */
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 222.2 47.4% 11.2%; /* Slate Black */
 
+    /* Cards & Popovers: Clean White */
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-
+    --card-foreground: 222.2 47.4% 11.2%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 222.2 47.4% 11.2%;
 
-    --primary: 222.2 47.4% 11.2%;
+    /* Primary: The "New" Lighter Navy Blue */
+    --primary: 221 83% 53%; 
     --primary-foreground: 210 40% 98%;
 
+    /* Secondary: Soft Cool Gray */
     --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary-foreground: 222.2 47.1% 20%;
 
+    /* Muted & Accents: Subtle Blue-Grays */
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-
     --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent-foreground: 222.2 47.1% 20%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-
+    /* Borders & Inputs */
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --ring: 221 83% 53%;
 
     --radius: 0.5rem;
 
-    --info: 221.2 83.2% 53.3%;      /* blue-600 */
-    --info-foreground: 0 0% 100%;   /* white */
-    --warning: 24.6 95% 53.1%;     /* orange */
-    --warning-foreground: 0 0% 100%; /* white */
-    --success: 142.1 76.2% 36.3%;   /* green */
-    --success-foreground: 0 0% 100%; /* white */
-    --violate: 262.1 83.3% 57.8%;   /* purple */
-    --violate-foreground: 0 0% 100%; /* white */
-    --earth: 25 30% 40%;           /* brown */
-    --earth-foreground: 0 0% 100%;  /* white */
-    --vintage: 40 30% 95%;         /* cream */
-    --vintage-foreground: 222.2 84% 4.9%; /* dark text */
+    /* Font Family */
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    --font-mono: 'JetBrains Mono', SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace;
+
+    /* Semantic Colors (Maintained for UI logic) */
+    --info: 221.2 83.2% 53.3%;
+    --info-foreground: 0 0% 100%;
+    --warning: 24.6 95% 53.1%;
+    --warning-foreground: 0 0% 100%;
+    --success: 142.1 76.2% 36.3%;
+    --success-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    
+    /* Custom Utilities */
+    --violet: 262.1 83.3% 57.8%;
+    --violet-foreground: 0 0% 100%;
     --ocean: 199 89% 48%; 
     --ocean-foreground: 0 0% 100%;
   }
 
-  .ocean {
-    --background: 199 89% 48%; 
-    --foreground: 0 0% 100%;
-    --primary: 200 100% 60%;
-    --primary-foreground: 0 0% 0%;
-  }
-
   .dark {
-    --background: 222.2 84% 4.9%;
+    /* Background: Deep Midnight Blue-Black */
+    --background: 222.2 47.4% 6%;
     --foreground: 210 40% 98%;
 
-    --card: 222.2 84% 4.9%;
+    --card: 222.2 47.4% 8%;
     --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
+    --popover: 222.2 47.4% 8%;
     --popover-foreground: 210 40% 98%;
 
+    /* Primary: Shifting to a lighter Blue-Gray for readability */
     --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
 
-    --secondary: 217.2 32.6% 17.5%;
+    /* Secondary/Muted: Deep Charcoal Blue */
+    --secondary: 217.2 32.6% 15%;
     --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
+    --muted: 217.2 32.6% 15%;
     --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
+    --accent: 217.2 32.6% 15%;
     --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 212.7 26.8% 83.9%;
 
+    /* Font Family */
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    --font-mono: 'JetBrains Mono', SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace;
+
+    /* Semantic — dark overrides */
     --info: 217.2 91.2% 59.8%;
     --info-foreground: 0 0% 100%;
-    --warning: 20.5 90.2% 48.2%;
+    --warning: 24.6 95% 53.1%;
     --warning-foreground: 0 0% 100%;
     --success: 142.1 70.6% 45.3%;
     --success-foreground: 0 0% 100%;
-    --violate: 263.4 70% 50.4%;
-    --violate-foreground: 0 0% 100%;
-    --earth: 25 20% 50%;
-    --earth-foreground: 0 0% 100%;
-    --vintage: 40 10% 20%;
-    --vintage-foreground: 210 40% 98%;  
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
   }
-
+  
+  /* Theme overrides will be added dynamically by JavaScript */
+  /* Additional theme classes can be defined here for specific theme variations */
+  .theme-ocean {
+    /* Ocean theme specific styles */
+  }
+  
+  .theme-dark {
+    /* Dark theme specific styles */
+  }
+}
   
 
   html,
@@ -111,6 +120,7 @@
 
   body {
     @apply bg-background text-foreground overflow-x-hidden antialiased;
+    font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scroll-behavior: auto;
@@ -128,7 +138,6 @@
   svg {
     max-width: 100%;
   }
-}
 
 
 .custom-scroll {
@@ -182,4 +191,33 @@
 * {
   scrollbar-width: thin;
   scrollbar-color: hsl(var(--border)) transparent;
+}
+
+/* Global focus styling for blue theme */
+*:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
+/* Remove default browser focus styles */
+*:focus {
+  outline: none;
+}
+
+/* Ensure input elements use theme colors for focus rings */
+input:focus, 
+textarea:focus, 
+select:focus,
+button:focus {
+  @apply ring-2 ring-primary ring-offset-2;
+}
+
+/* Search input specific styling */
+input[type="search"]:focus {
+  @apply ring-2 ring-primary ring-offset-2;
+}
+
+/* Search-select component styling */
+.search-select:focus-within {
+  @apply ring-2 ring-primary ring-offset-2;
 }

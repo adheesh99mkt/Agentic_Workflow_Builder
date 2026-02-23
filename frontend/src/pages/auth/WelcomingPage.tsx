@@ -31,9 +31,8 @@ export function WelcomingPage() {
         title="Welcome to Your AI Workspace"
         subtitle="Where intelligent agents help you move faster and smarter"
     >
-        <div className="relative space-y-4 sm:space-y-6">
+        <div className="relative space-y-2 sm:space-y-4">
 
-            {/* Soft Background Glow */}
             <div className="absolute inset-0 -z-10 flex justify-center">
                 <div className="w-[320px] h-[320px] sm:w-[500px] sm:h-[500px] bg-primary/10 blur-3xl rounded-md"></div>
             </div>
@@ -87,6 +86,7 @@ export function WelcomingPage() {
                 <div className="flex flex-col items-center gap-2">
 
                     <div className="flex items-center gap-2 text-sm">
+
                         <span className="text-muted-foreground">New here?</span>
                         <Link 
                             to="/signup" 
@@ -109,6 +109,4 @@ export function WelcomingPage() {
         </div>
     </AuthLayout>
 );
-
 }
-

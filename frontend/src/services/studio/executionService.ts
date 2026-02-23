@@ -16,17 +16,17 @@ export interface Execution {
 export const executionService = {
     getExecutions: async (agentId?: string) => {
         const params = agentId ? { agent_id: agentId } : {};
-        const { data } = await api.get<Execution[]>('/studio/executions/', { params });
+        const { data } = await api.get<Execution[]>('/executions/', { params });
         return data;
     },
 
     getExecution: async (id: string) => {
-        const { data } = await api.get<Execution>(`/studio/executions/${id}`);
+        const { data } = await api.get<Execution>(`/executions/${id}`);
         return data;
     },
 
     runAgent: async (agentId: string) => {
-        const { data } = await api.post<Execution>('/studio/executions/', { agent_id: agentId });
+        const { data } = await api.post<Execution>('/executions/', { agent_id: agentId });
         return data;
     }
 };

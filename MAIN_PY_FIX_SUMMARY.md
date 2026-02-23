@@ -36,11 +36,11 @@ app.include_router(consumers_router, prefix="/api/v1/consumers", tags=["Consumer
 - `/api/v1/sessions/*` - Session management
 - `/api/v1/executions/*` - Execution management
 - `/api/v1/templates/*` - Template management
-- `/api/v1/studio/builders/*` - Builder orchestration
+- `/api/v1/builders/*` - Builder orchestration
 
 ### Developer APIs:
-- `/api/v1/developer/schema/*` - Schema management
-- `/api/v1/developer/schema-intelligence/*` - Schema intelligence
+- `/api/v1/schema/*` - Schema management
+- `/api/v1/schema-intelligence/*` - Schema intelligence
 - `/api/v1/validation/*` - Validation endpoints
 
 ### Platform APIs:
@@ -51,7 +51,7 @@ app.include_router(consumers_router, prefix="/api/v1/consumers", tags=["Consumer
 - `/api/v1/settings/*` - Settings endpoints
 
 ## Why Studio Routers Don't Have /studio Prefix
-The studio-related APIs (agents, sessions, executions, templates) use direct prefixes like `/api/v1/agents` instead of `/api/v1/studio/agents` because:
+The studio-related APIs (agents, sessions, executions, templates) use direct prefixes like `/api/v1/agents` instead of `/api/v1/agents` because:
 
 1. **Cleaner URL design** - Shorter, more intuitive paths
 2. **Consistency** - Following common REST API patterns

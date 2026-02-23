@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTheme } from '../../contexts/ThemeContext';
+import { useTheme } from '../../components/theme/ThemeProvider';
 import { themeCategories, getThemesByCategory } from '../../config/themes';
 import { layoutTemplates } from '../../config/layout-types';
 import { LayoutTemplate } from '../../config/theme-types';

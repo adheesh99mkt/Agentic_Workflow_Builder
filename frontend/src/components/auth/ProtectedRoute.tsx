@@ -48,7 +48,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     // Helper function to check if path matches any menu item
     const hasPermission = () => {
         // Always allow root/dashboard access
-        if (currentPath === '/' || currentPath === '/dashboard' || currentPath === '/home/dashboard') {
+        if (currentPath === '/' || currentPath === '/dashboard' || currentPath === '/dashboard') {
             return true;
         }
 
@@ -78,7 +78,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
             }
             
             // Special case for root path matching dashboard
-            if (route === '/' && (currentPath === '/' || currentPath === '/dashboard' || currentPath === '/home/dashboard')) {
+            if (route === '/' && (currentPath === '/' || currentPath === '/dashboard' || currentPath === '/dashboard')) {
                 return true;
             }
             

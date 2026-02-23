@@ -372,24 +372,60 @@ def _url_to_frontend_route(url_pattern: str) -> str:
     return f"/{s}" if s else "/"
 
 
+# Menu items that should never appear in navigation (stale/phantom DB entries)
+_EXCLUDED_MENU_ITEMS = {"view_administration"}
+
+# Canonical (url_pattern, frontend route) per menu item name.
+# Overrides whatever the DB has stored, enforcing the "no category prefix" URL strategy.
+_MENU_URL_CORRECTIONS: dict = {
+    "view_dashboard":  ("/api/v1/dashboard",  "/dashboard"),
+    "view_agents":     ("/api/v1/agents",     "/agents"),
+    "view_templates":  ("/api/v1/templates",  "/templates"),
+    "view_db_config":  ("/api/v1/db_config",  "/db_config"),
+    "view_db_schema":  ("/api/v1/db_schema",  "/db_schema"),
+    "view_api_key":    ("/api/v1/api_key",    "/api_key"),
+    "view_consumers":  ("/api/v1/consumers",  "/consumers"),
+    "view_workspaces": ("/api/v1/workspaces", "/workspaces"),
+    "view_users":      ("/api/v1/users",      "/users"),
+    "view_profile":    ("/api/v1/view",       "/view"),
+    "manage_theme":    ("/api/v1/theme",      "/theme"),
+}
+
+
 async def get_user_menu_items(db: AsyncSession, user_id: str) -> List[dict]:
     """
     Get navigation menu items for user based on their workspace_role permissions.
     Returns FLAT structure with database-driven categories and items.
     """
     try:
+        logger.info(f"Fetching menu items for user_id: {user_id}")
+
         # Use the menu service to get user menu items
         menu_items = await MenuService.get_user_menu_items(db, user_id)
-        
+        logger.info(f"MenuService returned {len(menu_items)} raw items for user: {user_id}")
+
         # Convert to the expected format
         flat_items = []
         for item in menu_items:
+            name = item.get("name")
+
+            # Drop phantom / stale items that should not appear in navigation
+            if name in _EXCLUDED_MENU_ITEMS:
+                continue
+
+            # Apply canonical URL corrections (no category prefix strategy)
+            if name in _MENU_URL_CORRECTIONS:
+                url_pattern, route = _MENU_URL_CORRECTIONS[name]
+            else:
+                url_pattern = item.get("url_pattern")
+                route = item.get("route") or _url_to_frontend_route(url_pattern)
+
             flat_items.append({
                 "id": item.get("id"),
-                "name": item.get("name"),
-                "display_name": item.get("display_name") or item.get("name", "").replace("_", " ").title(),
-                "url_pattern": item.get("url_pattern"),
-                "route": item.get("route") or _url_to_frontend_route(item.get("url_pattern")),
+                "name": name,
+                "display_name": item.get("display_name") or (name or "").replace("_", " ").title(),
+                "url_pattern": url_pattern,
+                "route": route,
                 "icon": item.get("icon"),
                 "parent_id": item.get("parent_id"),
                 "display_order": item.get("sort_order"),
@@ -400,10 +436,12 @@ async def get_user_menu_items(db: AsyncSession, user_id: str) -> List[dict]:
                 "children": [],  # Will be populated in nested structure
             })
 
-        logger.info(f"Retrieved {len(flat_items)} menu items for user: {user_id}")
+        logger.info(f"Converted to {len(flat_items)} flat items for user: {user_id}")
+        logger.info(f"Sample flat items: {[{'name': item['name'], 'category': item['category']} for item in flat_items[:5]]}")
+
         return flat_items
     except Exception as e:
-        logger.error(f"Error fetching user menu items: {e}", exc_info=True)
+        logger.error(f"Error fetching user menu items for user_id {user_id}: {e}", exc_info=True)
         return []
 
 
@@ -415,15 +453,24 @@ def build_nested_menu_tree(flat_items: List[dict]) -> List[dict]:
     # Group items by category
     by_category: dict = {}
     for item in flat_items:
-        cat_key = item["category"]
+        # Defensive: Check if required keys exist
+        cat_key = item.get("category")
+        if cat_key is None:
+            continue  # Skip items without category
+            
         if cat_key not in by_category:
+            # Get category details defensively
+            display_name = item.get("category_display_name", cat_key.title())
+            icon = item.get("category_icon")
+            sort_order = item.get("category_sort_order", 999)
+            
             by_category[cat_key] = {
                 "id": f"cat_{cat_key}",
                 "name": cat_key,
-                "display_name": item["category_display_name"],
+                "display_name": display_name,
                 "route": f"/{cat_key}",
-                "icon": item["category_icon"],
-                "sort_order": item["category_sort_order"],
+                "icon": icon,
+                "sort_order": sort_order,
                 "children": [],
             }
         

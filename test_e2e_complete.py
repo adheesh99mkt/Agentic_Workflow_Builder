@@ -104,7 +104,7 @@ class E2ETestClient:
         """Create a test agent"""
         try:
             resp = await self.session.post(
-                f"{BASE_URL}/api/v1/studio/agents/",
+                f"{BASE_URL}/api/v1/agents/",
                 json=agent_data
             )
             
@@ -122,7 +122,7 @@ class E2ETestClient:
         """Execute an agent"""
         try:
             resp = await self.session.post(
-                f"{BASE_URL}/api/v1/studio/executions/",
+                f"{BASE_URL}/api/v1/executions/",
                 json={
                     **execution_data,
                     "agent_id": agent_id
@@ -142,7 +142,7 @@ class E2ETestClient:
     async def get_agents(self):
         """Get all agents"""
         try:
-            resp = await self.session.get(f"{BASE_URL}/api/v1/studio/agents/")
+            resp = await self.session.get(f"{BASE_URL}/api/v1/agents/")
             if resp.status == 200:
                 return await resp.json()
             return []
@@ -153,7 +153,7 @@ class E2ETestClient:
     async def get_execution_history(self, agent_id: str):
         """Get execution history for an agent"""
         try:
-            resp = await self.session.get(f"{BASE_URL}/api/v1/studio/executions/?agent_id={agent_id}")
+            resp = await self.session.get(f"{BASE_URL}/api/v1/executions/?agent_id={agent_id}")
             if resp.status == 200:
                 return await resp.json()
             return []
@@ -318,7 +318,7 @@ class E2ETestSuite:
                     })
                 
                 # Try to access MCP-related endpoints
-                resp = await session.get(f"{BASE_URL}/api/v1/studio/agents/")
+                resp = await session.get(f"{BASE_URL}/api/v1/agents/")
                 
                 if resp.status in [200, 403]:  # 403 is acceptable if auth is required
                     print("  ✅ MCP integration endpoints accessible")
@@ -326,7 +326,7 @@ class E2ETestSuite:
                     # Test if we can get agent data that might include MCP patterns
                     if self.test_agents:
                         agent_id = self.test_agents[0][1].get('id')
-                        resp = await session.get(f"{BASE_URL}/api/v1/studio/executions/?agent_id={agent_id}")
+                        resp = await session.get(f"{BASE_URL}/api/v1/executions/?agent_id={agent_id}")
                         
                         if resp.status == 200:
                             execution_data = await resp.json()
@@ -359,13 +359,13 @@ class E2ETestSuite:
                     })
                 
                 # Test schema intelligence endpoints
-                resp = await session.get(f"{BASE_URL}/api/v1/developer/schema_intelligence/")
+                resp = await session.get(f"{BASE_URL}/api/v1/schema_intelligence/")
                 
                 if resp.status in [200, 404, 405]:  # Different endpoints may exist
                     print("  ✅ Schema intelligence endpoints accessible")
                     
                     # Try to scan schema if endpoint exists
-                    schema_resp = await session.get(f"{BASE_URL}/api/v1/developer/schema/")
+                    schema_resp = await session.get(f"{BASE_URL}/api/v1/schema/")
                     if schema_resp.status == 200:
                         schema_data = await schema_resp.json()
                         print(f"  ✅ Retrieved schema data: {len(schema_data.get('tables', []))} tables")
@@ -392,7 +392,7 @@ class E2ETestSuite:
                     })
                 
                 # Check if visualization endpoints exist
-                resp = await session.get(f"{BASE_URL}/api/v1/studio/agents/")
+                resp = await session.get(f"{BASE_URL}/api/v1/agents/")
                 
                 if resp.status == 200:
                     agents_data = await resp.json()
@@ -420,7 +420,7 @@ class E2ETestSuite:
             async with aiohttp.ClientSession() as session:
                 # Test invalid request
                 resp = await session.post(
-                    f"{BASE_URL}/api/v1/studio/agents/",
+                    f"{BASE_URL}/api/v1/agents/",
                     json={"invalid": "data"}
                 )
                 

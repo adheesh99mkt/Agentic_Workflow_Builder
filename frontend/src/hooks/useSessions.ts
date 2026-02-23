@@ -17,6 +17,7 @@ export interface SessionResponse {
     status: string;
     session_type: string;
     messages: SessionMessage[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     context: any;
 }
 

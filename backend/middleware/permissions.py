@@ -87,16 +87,15 @@ EXCLUDED_PATHS = [
     "/openapi.json",
     "/redoc",
     "/api/v1/auth/login",
-    "/api/v1/auth/callback",
     "/api/v1/auth/signup",
-    "/api/v1/administration/onboarding/signup",
     "/api/v1/auth/logout",
     "/api/v1/auth/token",
     "/api/v1/auth/refresh",
-    "/api/v1/administration/users/me",
-    "/api/v1/profile/auth/callback",
-    "/api/v1/administration/workspaces/public",
-    "/api/v1/administration/roles/public/workspace/",
+    "/api/v1/auth/callback",
+    "/api/v1/users/me",
+    "/api/v1/users/me/menu",
+    "/api/v1/workspaces/public",
+    "/api/v1/onboarding/signup",
     # Note: Authenticated endpoints like /api/v1/users/me require JWT tokens
     # They are handled by auth dependencies, not excluded from permission checks
 ]

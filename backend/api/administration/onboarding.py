@@ -131,7 +131,7 @@ async def signup(
         
         # Determine the appropriate role to assign
         # Default to consumer_admin, but allow override via role_id
-        selected_role_name = "consumer_admin"  # default
+        selected_role_name = request.desired_role  # default
         is_realm_role = False
         
         # Get role information from database if role_id is provided

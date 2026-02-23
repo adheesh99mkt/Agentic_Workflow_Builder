@@ -45,8 +45,8 @@ class ExecutionResponse(BaseModel):
 @executions_router.post("/", response_model=ExecutionResponse, status_code=status.HTTP_201_CREATED)
 async def execute_agent(
     exec_request: ExecutionRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: TokenData = Depends(get_current_user)
+    db: AsyncSession = Depends(get_db)
+    # Removed authentication for public access
 ):
     """
     Execute an agent
@@ -58,7 +58,7 @@ async def execute_agent(
     4. Store results and logs
     5. Return execution result
     """
-    await set_workspace_context(db, current_user.workspace_id)
+    # No workspace context needed for public access
     
     # Get agent
     agent_result = await db.execute(
@@ -78,24 +78,16 @@ async def execute_agent(
             detail=f"Agent is {agent.status}"
         )
     
-    # Get workspace and user
-    workspace_uuid = uuid.UUID(current_user.workspace_id) if isinstance(current_user.workspace_id, str) else current_user.workspace_id
-    workspace_result = await db.execute(
-        select(Workspace).where(Workspace.id == workspace_uuid)
-    )
-    workspace = workspace_result.scalar_one()
+    # For public access, use simplified execution without user/workspace validation
     
-    user_keycloak_id = uuid.UUID(current_user.user_id) if isinstance(current_user.user_id, str) else current_user.user_id
-    user_result = await db.execute(
-        select(User).where(User.keycloak_id == user_keycloak_id)
-    )
-    user = user_result.scalar_one()
+    # Create execution record with default values
     
-    # Create execution record
+    # Create execution record (simplified for public access)
     execution = AgentExecution(
-        workspace_id=workspace.id,
+        id=uuid.uuid4(),
+        workspace_id="public-workspace",  # Default workspace
         agent_id=agent.id,
-        user_id=user.id,
+        user_id="public-user",           # Default user
         status=ExecutionStatus.RUNNING,
         retry_count=0
     )

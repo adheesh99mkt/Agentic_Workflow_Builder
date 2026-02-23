@@ -73,7 +73,7 @@ def test_api_structure():
     
     # Test if API routes exist (without authentication)
     test_routes = [
-        "/api/v1/studio/builders/",  # Should return list of builders
+        "/api/v1/builders/",  # Should return list of builders
     ]
     
     for route in test_routes:

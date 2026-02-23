@@ -24,32 +24,32 @@ export interface User {
 export const userService = {
     listUsers: async (roleFilter?: string): Promise<User[]> => {
         const params = roleFilter ? { role_filter: roleFilter } : {};
-        const response = await api.get('/administration/users/', { params });
+        const response = await api.get('/users/', { params });
         return response.data;
     },
 
     getCurrentUserInfo: async (): Promise<User> => {
-        const response = await api.get('/administration/users/me');
+        const response = await api.get('/users/me');
         return response.data;
     },
 
     createUser: async (userData: { email: string; keycloak_id?: string; role?: string; workspace_role_id?: string }): Promise<User> => {
-        const response = await api.post('/administration/users/', userData);
+        const response = await api.post('/users/', userData);
         return response.data;
     },
 
     inviteUser: async (inviteData: { email: string; workspace_role_id: string }): Promise<{ message: string; user: User }> => {
-        const response = await api.post('/administration/users/invite', inviteData);
+        const response = await api.post('/users/invite', inviteData);
         return response.data;
     },
 
     updateUser: async (userId: string, updateData: { workspace_role_id?: string }): Promise<User> => {
-        const response = await api.patch(`/administration/users/${userId}`, updateData);
+        const response = await api.patch(`/users/${userId}`, updateData);
         return response.data;
     },
 
     resendInvitation: async (userId: string): Promise<{ message: string }> => {
-        const response = await api.post(`/administration/users/${userId}/resend-invitation`);
+        const response = await api.post(`/users/${userId}/resend-invitation`);
         return response.data;
     }
 };

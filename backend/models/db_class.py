@@ -1436,7 +1436,7 @@ class MenuItem(Base):
     name = Column(String(100), nullable=False)  # 'view_dashboard', 'view_agents', etc.
     display_name = Column(String(100), nullable=False)  # 'Dashboard', 'Agents', etc.
     url_pattern = Column(Text, nullable=True)  # '/api/v1/dashboard', '/api/v1/agents', etc.
-    route = Column(Text, nullable=True)  # '/dashboard', '/studio/agents', etc.
+    route = Column(Text, nullable=True)  # '/dashboard', '/agents', etc.
     icon = Column(String(50), nullable=True)  # Icon name for frontend
     sort_order = Column(Integer, nullable=False, default=0)
     is_menu_item = Column(Boolean, default=True)  # Whether this item appears in navigation
