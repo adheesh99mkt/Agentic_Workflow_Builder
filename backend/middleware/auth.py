@@ -228,7 +228,8 @@ async def get_current_user(
     except Exception as e:
         logger.error(f"Error fetching user from DB: {e}")
         # Rollback transaction so session is clean for subsequent use
-        await db.rollback()
+        if db:  # Check if db session exists before trying to rollback
+            await db.rollback()
         # We don't fail hard here to allow /onboarding endpoints to work for new users
 
     return token_data

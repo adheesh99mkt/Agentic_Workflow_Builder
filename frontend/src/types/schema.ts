@@ -24,6 +24,25 @@ export interface SchemaResponse {
     schema_metadata: SchemaMetadata;
 }
 
+// ========== FK Relationship Management Types ==========
+
+export interface RelationshipItem {
+    from_table: string;
+    from_column: string;
+    to_table: string;
+    to_column: string;
+    source: 'introspected' | 'user_defined';
+    join_note: string;
+}
+
+export interface RelationshipCreate {
+    from_table: string;
+    from_column: string;
+    to_table: string;
+    to_column: string;
+    join_note?: string;
+}
+
 // ========== Builder & Orchestration Types ==========
 
 export type BuilderType = 'report' | 'analysis' | 'domain';

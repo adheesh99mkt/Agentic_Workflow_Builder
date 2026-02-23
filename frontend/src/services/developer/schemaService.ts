@@ -1,5 +1,5 @@
 import api from '../api';
-import { SchemaMetadata, SchemaResponse } from '../../types/schema'
+import { SchemaMetadata, SchemaResponse, RelationshipItem, RelationshipCreate } from '../../types/schema'
 
 export const schemaService = {
     getCurrentSchema: async (): Promise<SchemaResponse> => {
@@ -44,5 +44,19 @@ export const schemaService = {
     updateSchemaManual: async (metadata: SchemaMetadata) => {
         const { data } = await api.post('/schema/manual', { schema_metadata: metadata });
         return data;
-    }
+    },
+
+    // FK Relationship management
+    listRelationships: async (): Promise<{ relationships: RelationshipItem[] }> => {
+        const { data } = await api.get('/schema/relationships');
+        return data;
+    },
+
+    addRelationship: async (rel: RelationshipCreate): Promise<void> => {
+        await api.post('/schema/relationships', rel);
+    },
+
+    deleteRelationship: async (fromTable: string, fromColumn: string): Promise<void> => {
+        await api.delete(`/schema/relationships/${fromTable}/${fromColumn}`);
+    },
 };

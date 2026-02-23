@@ -23,6 +23,24 @@ logger = logging.getLogger(__name__)
 agents_router = APIRouter(prefix="/agents", tags=["agents"])
 
 
+async def _resolve_workspace_id(current_user: TokenData, db: AsyncSession) -> str | None:
+    """Return the workspace UUID string for the current user.
+
+    Tries the JWT claim first; falls back to a DB lookup so the header
+    being absent never causes a silent data leak.
+    """
+    if current_user.workspace_id:
+        return current_user.workspace_id
+    if current_user.user_id:
+        user_result = await db.execute(
+            select(User).where(User.keycloak_id == current_user.user_id)
+        )
+        user = user_result.scalar_one_or_none()
+        if user and user.workspace_id:
+            return str(user.workspace_id)
+    return None
+
+
 class AgentCreateRequest(BaseModel):
     engine_type: str
     name: str
@@ -174,13 +192,20 @@ async def create_agent(
 async def get_agent(
     agent_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: TokenData = Depends(get_current_user),
 ):
-    """Get agent by ID"""
+    """Get agent by ID — restricted to the caller's workspace."""
     result = await db.execute(select(Agent).where(Agent.id == agent_id))
     agent = result.scalar_one_or_none()
 
     if not agent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
+
+    is_platform_admin = "platform_admin" in current_user.roles
+    if not is_platform_admin:
+        workspace_id = await _resolve_workspace_id(current_user, db)
+        if not workspace_id or str(agent.workspace_id) != workspace_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
     return AgentResponse(
         id=agent.id,
@@ -196,10 +221,22 @@ async def get_agent(
 @agents_router.get("/", response_model=list[AgentResponse])
 async def list_agents(
     db: AsyncSession = Depends(get_db),
+    current_user: TokenData = Depends(get_current_user),
 ):
-    """List all agents"""
-    result = await db.execute(select(Agent))
-    agents = result.scalars().all()
+    """List agents — scoped to the caller's workspace (platform_admin sees all)."""
+    is_platform_admin = "platform_admin" in current_user.roles
+
+    if is_platform_admin:
+        result = await db.execute(select(Agent))
+        agents = result.scalars().all()
+    else:
+        workspace_id = await _resolve_workspace_id(current_user, db)
+        if not workspace_id:
+            return []
+        result = await db.execute(
+            select(Agent).where(Agent.workspace_id == uuid.UUID(workspace_id))
+        )
+        agents = result.scalars().all()
 
     return [
         AgentResponse(
@@ -219,13 +256,20 @@ async def list_agents(
 async def delete_agent(
     agent_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: TokenData = Depends(get_current_user),
 ):
-    """Delete agent"""
+    """Delete agent — only allowed for agents in the caller's workspace."""
     result = await db.execute(select(Agent).where(Agent.id == agent_id))
     agent = result.scalar_one_or_none()
 
     if not agent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
+
+    is_platform_admin = "platform_admin" in current_user.roles
+    if not is_platform_admin:
+        workspace_id = await _resolve_workspace_id(current_user, db)
+        if not workspace_id or str(agent.workspace_id) != workspace_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
     await db.delete(agent)
     await db.commit()

@@ -28,6 +28,7 @@ from backend.config import settings
 from backend.agents.visualization_planner import get_visualization_planner
 from backend.services.developer.openai_client import get_openai_client
 from backend.services.studio.mcp_memory import mcp_memory_service
+from decimal import Decimal
 import json
 import logging
 import time
@@ -192,10 +193,13 @@ class AnalysisAgentEngine(AgentEngine):
                     # Chart suggestions
                     planner = get_visualization_planner()
                     chart_suggestions = planner.suggest_visualizations(
-                        data=result.rows,
+                        data=rows_safe,
                         columns=result.columns,
                         intent=workflow.intent,
                     )
+
+                    # Convert rows to JSON-serializable types (e.g. Decimal -> float)
+                    rows_safe = self._make_json_safe_rows(result.rows)
 
                     return AgentExecutionResult(
                         success=True,
@@ -203,7 +207,7 @@ class AnalysisAgentEngine(AgentEngine):
                         data={
                             "query_results": {
                                 "columns": result.columns,
-                                "rows": result.rows,
+                                "rows": rows_safe,
                                 "row_count": result.row_count,
                             },
                             "analysis": analysis_results,
@@ -246,8 +250,12 @@ class AnalysisAgentEngine(AgentEngine):
                         extra_context = ""
                         error_str = str(e)
 
-                        # If the error is specifically about date format, try both common formats
+                        # If the error is specifically about date format, try both common formats.
+                        # Only skip to the next retry if we actually modified the SQL; otherwise
+                        # fall through to the generic LLM-based fixer so we don't get stuck
+                        # retrying the same broken query.
                         if "date/time field value out of range" in error_str.lower() or "invalid input syntax for type" in error_str.lower():
+                            date_fix_applied = False
                             # Try with YYYY-MM-DD format first (more common)
                             date_formats = ['YYYY-MM-DD', 'MM/DD/YYYY']
                             for date_format in date_formats:
@@ -268,10 +276,25 @@ class AnalysisAgentEngine(AgentEngine):
                                 if fixed_sql != original_sql:
                                     logger.info(f"Trying date format: {date_format}")
                                     workflow.sql_query = fixed_sql
+                                    date_fix_applied = True
                                     break
                             
-                            # Continue with the rest of the error handling
-                            continue
+                            # If we applied a concrete date-format fix, retry with the updated SQL.
+                            # If not, continue into the generic LLM correction path below.
+                            if date_fix_applied:
+                                continue
+
+                        # If the database complains about empty-string timestamps, give the LLM
+                        # an explicit hint to treat "" as NULL before casting.
+                        if 'invalid input syntax for type timestamp: ""' in error_str.lower():
+                            extra_context += (
+                                "\nIMPORTANT — The error shows an empty string being cast to a timestamp "
+                                '(invalid input syntax for type timestamp: ""). '
+                                "When fixing the SQL, ensure that any timestamp casts safely handle empty "
+                                "strings by using patterns like NULLIF(column, '')::timestamp or by "
+                                "filtering out column = '' before casting. Do NOT cast empty strings "
+                                "directly to timestamp.\n"
+                            )
 
                         # Detect nested JSONB structure from the error message
                         jsonb_key_hint = self._detect_jsonb_nested_key(error_str)
@@ -414,10 +437,17 @@ Intent:
 Available Schema:
 {schema_summary}
 
+CRITICAL RULES — read carefully before generating joins:
+- Only use tables and columns that are EXPLICITLY listed in the Available Schema above.
+- For JOIN conditions, only use columns that are visible in the schema as foreign keys (marked FK or ↳ Relationships) or as clearly matching primary keys between tables.
+- Do NOT invent, guess, or assume join columns (e.g., tenant_id, customer_id, workspace_id) if they are not shown in the schema summary above.
+- If two tables have no visible FK relationship in the schema, do NOT join them. Query only the table that has the required data.
+- When in doubt, omit a join rather than invent a column.
+
 Provide JSON with:
-1. tables: List of tables to use, each with relevant columns
-2. metric_columns: Actual column names to use for the metrics
-3. joins: Required join conditions between tables
+1. tables: List of tables to use, each with relevant columns (only real columns from schema)
+2. metric_columns: Actual column names to use for the metrics (only real columns)
+3. joins: Required join conditions (ONLY using columns explicitly shown in schema above)
 4. filters: Column-level filter conditions
 5. time_column: Column to use for time-series (if applicable, else null)
 
@@ -459,12 +489,13 @@ Matched Schema:
 Requirements:
 1. Include all metric columns needed for analysis
 2. Include time column if time_column is specified (for trend analysis)
-3. Use appropriate JOINs from matched_schema.joins
+3. Use appropriate JOINs from matched_schema.joins — ONLY on columns explicitly listed there
 4. Apply only the filters from matched_schema.filters — do NOT invent extra WHERE conditions
 5. DO NOT add LIMIT (added automatically at execution)
 6. Order by time column if present, else by primary key
 7. Use table aliases for readability
 8. Apply type casts shown in "Column Type Notes" above (if any)
+9. CRITICAL: Do NOT invent or assume join columns. If a join condition uses a column not listed in the schema, remove that join entirely and restructure the query to only use tables you can actually join on real columns.
 
 Return ONLY the SQL query with no explanation, no markdown, no JSON:
 """
@@ -541,7 +572,26 @@ Return ONLY the SQL query with no explanation, no markdown, no JSON:
         """
         Step 4b: Regenerate SQL incorporating validation error feedback.
         """
+        import re as _re
         type_hints = self._build_column_type_hints(matched_schema, schema_metadata or {}, db_type)
+
+        # Extract non-existent columns from error messages to explicitly prohibit them
+        nonexistent_cols: list[str] = []
+        for err in errors:
+            m = _re.search(r'column [\w."]*?(\w+)["\s]* does not exist', err, _re.IGNORECASE)
+            if m:
+                nonexistent_cols.append(m.group(1))
+
+        col_prohibition = ""
+        if nonexistent_cols:
+            cols_list = ", ".join(f"`{c}`" for c in set(nonexistent_cols))
+            col_prohibition = (
+                f"\nCRITICAL — the following columns DO NOT EXIST in the database: {cols_list}. "
+                f"Do NOT use these columns anywhere in the query. "
+                f"Remove any JOINs, WHERE clauses, or SELECT expressions that reference them. "
+                f"If a table cannot be joined without a non-existent column, drop that table from the query entirely.\n"
+            )
+
         prompt = f"""
 The previous {db_type.upper()} SQL query for data analysis had errors. Generate a corrected version.
 
@@ -550,12 +600,13 @@ Analysis Intent:
 
 Matched Schema:
 {json.dumps(matched_schema, indent=2)}
-{type_hints}
+{type_hints}{col_prohibition}
 Errors from previous attempt:
 {json.dumps(errors, indent=2)}
 
 IMPORTANT: Fix ONLY the errors listed above. Do NOT add WHERE conditions or filters not in the original intent.
 Apply column type casts from "Column Type Notes" (if any).
+Only JOIN tables using columns that are explicitly listed in the Matched Schema above.
 
 Return ONLY the corrected SQL query, no explanation, no markdown, no JSON:
 """
@@ -878,6 +929,22 @@ Provide a brief executive summary:
         else:
             db_specific_hints = "2. Use standard SQL type casting appropriate for this database."
 
+        import re as _re_analysis_fix
+        # Extract non-existent column from error like "column i.tenant_id does not exist"
+        missing_col_hint = ""
+        col_match = _re_analysis_fix.search(
+            r'column [\w."]*?(\w+)["\s]* does not exist', error_message, _re_analysis_fix.IGNORECASE
+        )
+        if col_match:
+            missing_col = col_match.group(1)
+            missing_col_hint = (
+                f"\nCRITICAL: The column `{missing_col}` does NOT exist in the database. "
+                f"Do NOT use `{missing_col}` anywhere in the corrected query. "
+                f"Remove any JOIN, WHERE, or SELECT that references `{missing_col}`. "
+                f"If a table cannot be joined without this column, remove that table from the query. "
+                f"Only use columns that are explicitly listed in the Available Schema below.\n"
+            )
+
         prompt = f"""
 The following {db_type.upper()} SQL failed. Fix the specific error and return corrected SQL.
 
@@ -888,7 +955,7 @@ Original SQL:
 
 Error Message:
 {error_message}
-
+{missing_col_hint}
 Available Schema (with column types):
 {schema_summary}
 {extra_context}
@@ -900,7 +967,9 @@ Instructions:
 {db_specific_hints}
 4. Fix ONLY the broken part — do NOT add, remove, or change WHERE clauses that were not in the original SQL
 5. Do NOT add new filter conditions or status filters that were not in the original SQL
-6. Return ONLY the corrected SQL query — no explanation, no JSON, no markdown
+6. Only use columns and tables that are explicitly listed in the Available Schema above — do NOT invent column names
+7. Only JOIN tables using actual FK relationships shown in the schema — do NOT invent join columns
+8. Return ONLY the corrected SQL query — no explanation, no JSON, no markdown
 
 Corrected SQL:
 """
@@ -963,8 +1032,11 @@ Corrected SQL:
         condition = rule.get("condition")
         threshold = rule.get("threshold")
         violations = []
-
-        for row in result.rows:
+        
+        # Convert rows to JSON-safe format to handle Decimal values
+        safe_rows = self._make_json_safe_rows(result.rows)
+        
+        for row in safe_rows:
             value = row.get(column)
             if value is None:
                 continue
@@ -992,13 +1064,16 @@ Corrected SQL:
         if not result.rows:
             return anomalies
 
+        # Convert rows to JSON-safe format to handle Decimal values
+        safe_rows = self._make_json_safe_rows(result.rows)
+        
         numeric_columns = [
             col for col in result.columns
-            if isinstance(result.rows[0].get(col), (int, float))
+            if isinstance(safe_rows[0].get(col), (int, float))
         ]
 
         for column in numeric_columns:
-            values = [row.get(column) for row in result.rows if row.get(column) is not None]
+            values = [row.get(column) for row in safe_rows if row.get(column) is not None]
             if len(values) < 3:
                 continue
 
@@ -1007,7 +1082,7 @@ Corrected SQL:
             if stdev == 0:
                 continue
 
-            for i, row in enumerate(result.rows):
+            for i, row in enumerate(safe_rows):
                 value = row.get(column)
                 if value is None:
                     continue
@@ -1030,8 +1105,11 @@ Corrected SQL:
         if not result.rows:
             return stats
 
+        # Convert rows to JSON-safe format to handle Decimal values
+        safe_rows = self._make_json_safe_rows(result.rows)
+        
         for column in result.columns:
-            values = [row.get(column) for row in result.rows if row.get(column) is not None]
+            values = [row.get(column) for row in safe_rows if row.get(column) is not None]
             col_stats: Dict[str, Any] = {
                 "non_null_count": len(values),
                 "null_count": result.row_count - len(values),
@@ -1058,9 +1136,12 @@ Corrected SQL:
         quality: Dict[str, Any] = {"issues": [], "score": 100.0}
         if not result.rows:
             return quality
-
+        
+        # Convert rows to JSON-safe format to handle Decimal values
+        safe_rows = self._make_json_safe_rows(result.rows)
+                
         for column in result.columns:
-            null_count = sum(1 for row in result.rows if row.get(column) is None)
+            null_count = sum(1 for row in safe_rows if row.get(column) is None)
             null_pct = (null_count / result.row_count) * 100
             if null_pct > 50:
                 quality["issues"].append({
@@ -1070,13 +1151,13 @@ Corrected SQL:
                     "severity": "high",
                 })
                 quality["score"] -= 10
-
-        for id_col in [col for col in result.columns if "id" in col.lower()]:
-            values = [row.get(id_col) for row in result.rows if row.get(id_col) is not None]
+        
+        for id_col in [col for col in result.columns if "id" in col.lower()] :
+            values = [row.get(id_col) for row in safe_rows if row.get(id_col) is not None]
             if len(values) != len(set(str(v) for v in values)):
                 quality["issues"].append({"type": "duplicate_ids", "column": id_col, "severity": "high"})
                 quality["score"] -= 15
-
+        
         quality["score"] = max(0.0, quality["score"])
         return quality
 
@@ -1085,6 +1166,9 @@ Corrected SQL:
         if len(result.rows) < 3:
             return trends
 
+        # Convert rows to JSON-safe format to handle Decimal values
+        safe_rows = self._make_json_safe_rows(result.rows)
+        
         date_columns = [
             col for col in result.columns
             if any(k in col.lower() for k in ("date", "time", "created", "updated"))
@@ -1094,11 +1178,11 @@ Corrected SQL:
 
         numeric_columns = [
             col for col in result.columns
-            if result.rows and isinstance(result.rows[0].get(col), (int, float))
+            if safe_rows and isinstance(safe_rows[0].get(col), (int, float))
         ]
 
         for num_col in numeric_columns:
-            values = [row.get(num_col) for row in result.rows if row.get(num_col) is not None]
+            values = [row.get(num_col) for row in safe_rows if row.get(num_col) is not None]
             if len(values) < 3:
                 continue
             first_half = statistics.mean(values[: len(values) // 2])
@@ -1533,6 +1617,17 @@ Corrected SQL:
                 summary += f" ... +{len(columns) - 15} more"
             if fk_info:
                 summary += f"\n  ↳ Relationships: {', '.join(fk_info)}"
+
+            # Include user-defined relationships for this table
+            user_rels = schema_metadata.get("_user_relationships", [])
+            user_rel_strs = [
+                f"{r['from_column']}→{r['to_table']}.{r['to_column']}"
+                for r in user_rels
+                if r.get("from_table") == table_name
+            ]
+            if user_rel_strs:
+                summary += f"\n  ↳ User-defined FK: {', '.join(user_rel_strs)}"
+
             lines.append(summary)
 
         return "\n".join(lines)
@@ -1540,6 +1635,21 @@ Corrected SQL:
     async def _async_sleep(self, seconds: float) -> None:
         import asyncio
         await asyncio.sleep(seconds)
+
+    @staticmethod
+    def _make_json_safe_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Ensure all row values are JSON-serializable (convert Decimal -> float, etc.).
+        """
+        def convert(value: Any) -> Any:
+            if isinstance(value, Decimal):
+                return float(value)
+            return value
+
+        return [
+            {key: convert(val) for key, val in row.items()}
+            for row in rows
+        ]
 
 
 # Alias for import compatibility

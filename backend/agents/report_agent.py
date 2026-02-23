@@ -14,6 +14,7 @@ from backend.agents.visualization_planner import get_visualization_planner
 from backend.services.developer.openai_client import get_openai_client
 from backend.services.studio.mcp_memory import mcp_memory_service
 from typing import Dict, Any, List, Optional
+from decimal import Decimal
 import json
 import logging
 import time
@@ -189,8 +190,11 @@ class ReportAgentEngine(AgentEngine):
                     except Exception as e:
                         logger.error(f"Failed to store successful execution in MCP: {e}")
                     
+                    # Convert rows to JSON-serializable types (e.g. Decimal -> float)
+                    rows_safe = self._make_json_safe_rows(result.rows)
+
                     # Compute basic stats for numeric columns
-                    stats = self._compute_basic_stats(result.columns, result.rows)
+                    stats = self._compute_basic_stats(result.columns, rows_safe)
 
                     # Return success
                     return AgentExecutionResult(
@@ -200,10 +204,10 @@ class ReportAgentEngine(AgentEngine):
                             "summary": summary,
                             "query_results": {
                                 "columns": result.columns,
-                                "rows": result.rows,
+                                "rows": rows_safe,
                                 "row_count": result.row_count,
                             },
-                            "stats": stats,
+                            "stats": self._make_json_safe_rows([stats])[0] if stats else {},
                             "row_count": result.row_count,
                             "execution_time_ms": execution_time,
                             "chart_suggestions": workflow.metadata.get("chart_suggestions", [])
@@ -380,9 +384,16 @@ Intent:
 Schema (summary):
 {schema_summary}
 
+CRITICAL RULES — read carefully before generating joins:
+- Only use tables and columns that are EXPLICITLY listed in the schema above.
+- For JOIN conditions, only use columns that are visible in the schema as foreign keys (marked FK) or as clearly matching primary keys between tables.
+- Do NOT invent, guess, or assume join columns (e.g., tenant_id, customer_id, workspace_id) if they are not shown in the schema summary above.
+- If two tables have no visible FK relationship in the schema, do NOT join them. Query only the tables that have the required data.
+- When in doubt, omit a join rather than invent a column.
+
 Provide JSON with:
-1. tables: List of tables to use with their columns
-2. joins: Required join conditions
+1. tables: List of tables to use with their columns (only real columns from schema)
+2. joins: Required join conditions (ONLY using columns explicitly shown in schema above)
 3. filters: Column-level filters
 4. aggregations: Grouping and calculations
 
@@ -420,7 +431,7 @@ Matched Schema:
 {json.dumps(matched_schema, indent=2)}
 {type_hints}
 Requirements:
-1. Use proper JOINs
+1. Use proper JOINs — only on columns that are explicitly listed in the Matched Schema joins section
 2. Add only WHERE clauses that match the user's intent — do NOT invent extra filters
 3. Use efficient aggregations
 4. Include ORDER BY if relevant
@@ -428,6 +439,7 @@ Requirements:
 6. Use table aliases for readability
 7. Handle NULL values appropriately
 8. Apply type casts shown in "Column Type Notes" above (if any)
+9. CRITICAL: Do NOT invent or assume join columns. If a join condition uses a column not listed in the schema, remove that join entirely and restructure the query to only use tables you can actually join.
 
 Return ONLY the SQL query, no explanation, no markdown, no JSON:
 """
@@ -505,7 +517,26 @@ Return ONLY the SQL query, no explanation, no markdown, no JSON:
         """
         Regenerate SQL with error feedback.
         """
+        import re as _re
         type_hints = self._build_column_type_hints(matched_schema, full_schema or {}, db_type)
+
+        # Extract non-existent columns from error messages to explicitly prohibit them
+        nonexistent_cols: list[str] = []
+        for err in errors:
+            m = _re.search(r'column [\w."]*?(\w+)["\s]* does not exist', err, _re.IGNORECASE)
+            if m:
+                nonexistent_cols.append(m.group(1))
+
+        col_prohibition = ""
+        if nonexistent_cols:
+            cols_list = ", ".join(f"`{c}`" for c in set(nonexistent_cols))
+            col_prohibition = (
+                f"\nCRITICAL — the following columns DO NOT EXIST in the database: {cols_list}. "
+                f"Do NOT use these columns anywhere in the query. "
+                f"Remove any JOINs, WHERE clauses, or SELECT expressions that reference them. "
+                f"If a table cannot be joined without a non-existent column, drop that table from the query entirely.\n"
+            )
+
         prompt = f"""
 The previous {db_type.upper()} SQL query had errors. Generate a corrected version.
 
@@ -514,12 +545,13 @@ Intent:
 
 Schema:
 {json.dumps(matched_schema, indent=2)}
-{type_hints}
+{type_hints}{col_prohibition}
 Errors from previous attempt:
 {json.dumps(errors, indent=2)}
 
 IMPORTANT: Fix ONLY the errors above. Do NOT add WHERE conditions or filters not in the original intent.
 Apply column type casts from "Column Type Notes" (if any).
+Only JOIN tables using columns that are explicitly listed in the Schema above.
 
 Return ONLY the corrected SQL query, no explanation, no markdown, no JSON:
 """
@@ -585,6 +617,9 @@ Provide a 2-3 sentence explanation of what this query does and what results it r
         """
         Generate summary of results
         """
+        # Convert rows to JSON-safe format to handle Decimal values
+        safe_rows = self._make_json_safe_rows(result.rows)
+        
         prompt = f"""
 Summarize these query results for a business user.
 
@@ -593,7 +628,7 @@ User's Goal: {intent.get('objective')}
 Results: {result.row_count} rows returned
 
 Sample Data:
-{json.dumps(result.rows[:3], indent=2)}
+{json.dumps(safe_rows[:3], indent=2)}
 
 Provide a brief 1-2 sentence summary:
 """
@@ -1023,52 +1058,96 @@ Provide a brief 1-2 sentence summary:
             # Add foreign key relationships on separate line for clarity
             if fk_info:
                 table_line += f"\n  ↳ Relationships: {', '.join(fk_info)}"
-            
+
+            # Include user-defined relationships for this table
+            user_rels = schema_metadata.get("_user_relationships", [])
+            user_rel_strs = [
+                f"{r['from_column']}→{r['to_table']}.{r['to_column']}"
+                for r in user_rels
+                if r.get("from_table") == table_name
+            ]
+            if user_rel_strs:
+                table_line += f"\n  ↳ User-defined FK: {', '.join(user_rel_strs)}"
+
             summary_lines.append(table_line)
-        
+
         return "\n".join(summary_lines)
 
     def _categorize_error(self, error_message: str) -> str:
         """
         Categorize error type for smart retry strategy.
 
-        Args:
-            error_message: Error message string
-
-        Returns:
-            Error category: 'syntax', 'timeout', 'connection', 'permission', 'other'
+        Returns one of: 'syntax', 'timeout', 'connection', 'permission', 'other'.
+        Broader than before to ensure that type/cast errors like
+        "invalid input syntax for type timestamp: \"\"" are treated as syntax
+        so the LLM-based SQL fixer is invoked.
         """
         error_lower = error_message.lower()
 
-        # Syntax errors
-        if any(keyword in error_lower for keyword in [
-            'syntax error', 'invalid syntax', 'column', 'does not exist',
-            'relation', 'does not exist', 'ambiguous', 'unknown column',
-            'invalid identifier', 'must appear in the group by'
-        ]):
-            return 'syntax'
+        # Syntax / semantic SQL errors (missing columns, bad casts, enums, json, etc.)
+        if any(
+            keyword in error_lower
+            for keyword in [
+                "syntax error",
+                "invalid syntax",
+                "column",
+                "does not exist",
+                "relation",
+                "ambiguous",
+                "unknown column",
+                "invalid identifier",
+                "must appear in the group by",
+                "invalid input value for enum",
+                "operator does not exist",
+                "function",
+                "type",
+                "cannot cast",
+                "invalid input syntax for type",
+                "jsonb",
+                "json",
+            ]
+        ):
+            return "syntax"
 
         # Timeout errors
-        if any(keyword in error_lower for keyword in [
-            'timeout', 'timed out', 'connection timeout', 'query timeout'
-        ]):
-            return 'timeout'
+        if any(
+            keyword in error_lower
+            for keyword in [
+                "timeout",
+                "timed out",
+                "connection timeout",
+                "query timeout",
+            ]
+        ):
+            return "timeout"
 
         # Connection errors
-        if any(keyword in error_lower for keyword in [
-            'connection refused', 'could not connect', 'connection lost',
-            'connection error', 'connection closed'
-        ]):
-            return 'connection'
+        if any(
+            keyword in error_lower
+            for keyword in [
+                "connection refused",
+                "could not connect",
+                "connection lost",
+                "connection error",
+                "connection closed",
+            ]
+        ):
+            return "connection"
 
         # Permission errors
-        if any(keyword in error_lower for keyword in [
-            'permission denied', 'access denied', 'insufficient privileges',
-            'authorization', 'not authorized'
-        ]):
-            return 'permission'
+        if any(
+            keyword in error_lower
+            for keyword in [
+                "permission denied",
+                "access denied",
+                "insufficient privileges",
+                "authorization",
+                "not authorized",
+            ]
+        ):
+            return "permission"
 
-        return 'other'
+        return "other"
 
     async def _fix_sql_with_llm(
         self,
@@ -1079,16 +1158,72 @@ Provide a brief 1-2 sentence summary:
     ) -> str:
         """
         Use LLM to fix SQL query based on error message.
-
+        
         Args:
             original_sql: The SQL that failed
             error_message: Database error message
             schema_summary: Schema context
             intent: Original user intent
-
+        
         Returns:
             Fixed SQL query
         """
+        import re as _re_fix
+        error_lower = error_message.lower()
+        # Extract missing column name from error message like "column i.tenant_id does not exist"
+        missing_col_hint = ""
+        col_match = _re_fix.search(
+            r'column [\w."]*?(\w+)["\s]* does not exist', error_message, _re_fix.IGNORECASE
+        )
+        if col_match:
+            missing_col = col_match.group(1)
+            missing_col_hint = (
+                f"\nCRITICAL: The column `{missing_col}` does NOT exist in the database. "
+                f"Do NOT use `{missing_col}` anywhere in the corrected query. "
+                f"Remove any JOIN, WHERE, or SELECT that references `{missing_col}`. "
+                f"If a table cannot be joined without this column, remove that table from the query. "
+                f"Only use columns that are explicitly listed in the Available Schema below.\n"
+            )
+
+        # Collect additional targeted hints for common casting edge cases so the LLM
+        # can fix them reliably.
+        extra_hints = ""
+
+        # Empty-string to timestamp cast
+        if 'invalid input syntax for type timestamp: ""' in error_lower:
+            extra_hints += (
+                "\nIMPORTANT: The error shows an empty string being cast to a timestamp "
+                '(invalid input syntax for type timestamp: ""). '
+                "When fixing the query, ensure any timestamp casts safely handle empty strings, "
+                "for example by using NULLIF(column, '')::timestamp or by filtering out column = '' "
+                "before casting. Do NOT cast empty strings directly to timestamp.\n"
+            )
+
+        # Empty-string or non-numeric cast to numeric
+        if "invalid input syntax for type numeric" in error_lower:
+            extra_hints += (
+                "\nIMPORTANT: A non-numeric value (often an empty string) is being cast to numeric. "
+                "When fixing the query, wrap casts with NULLIF(column, '')::numeric or "
+                "filter out column = '' before casting. Do NOT cast empty strings directly to numeric.\n"
+            )
+
+        # JSON/JSONB object being cast directly to scalar type
+        if _re_fix.search(r'invalid input syntax for type [^:]+: "\{.+\}"', error_message, _re_fix.DOTALL):
+            extra_hints += (
+                "\nIMPORTANT: The value being cast looks like a JSON/JSONB object (e.g. "
+                '{"value": "...", "confidence": ...}). '
+                "Do not cast the whole object directly. Instead, extract the scalar with the correct "
+                "JSON operator (for PostgreSQL JSONB, use column->>'value' or similar) and cast that.\n"
+            )
+
+        # Enum value errors
+        if "invalid input value for enum" in error_lower or "enum" in error_lower:
+            extra_hints += (
+                "\nIMPORTANT: The error mentions an enum type. Ensure that any WHERE filters on that "
+                "column use one of the exact, case-sensitive enum literals defined in the database. "
+                "Do NOT invent new enum values.\n"
+            )
+        
         prompt = f"""
 You are a SQL expert. The following SQL query failed with an error.
 Please fix the query based on the error message and schema.
@@ -1100,7 +1235,7 @@ Original SQL Query:
 
 Error Message:
 {error_message}
-
+{missing_col_hint}{extra_hints}
 Available Schema:
 {schema_summary}
 
@@ -1111,15 +1246,17 @@ Instructions:
 1. Analyze the error message carefully
 2. Identify the specific issue (wrong column name, missing GROUP BY, syntax error, etc.)
 3. Fix ONLY the issue - do not change the query logic unnecessarily
-4. Ensure the fixed query matches the user's intent
-5. Return ONLY the corrected SQL query (no explanations)
+4. Only use columns that are explicitly listed in the Available Schema above — do NOT invent column names
+5. Only JOIN tables using actual FK relationships shown in the schema — do NOT invent join columns
+6. Ensure the fixed query matches the user's intent
+7. Return ONLY the corrected SQL query (no explanations)
 
 Corrected SQL:
 """
-
+        
         try:
             response = await self._call_openai(prompt, temperature=0.2)
-
+        
             # Extract SQL from response (remove markdown if present)
             fixed_sql = response.strip()
             if fixed_sql.startswith("```sql"):
@@ -1128,13 +1265,13 @@ Corrected SQL:
                 fixed_sql = fixed_sql[3:]
             if fixed_sql.endswith("```"):
                 fixed_sql = fixed_sql[:-3]
-
+        
             fixed_sql = fixed_sql.strip()
-
+        
             logger.info(f"LLM fixed SQL query based on error: {error_message[:100]}")
-
+        
             return fixed_sql
-
+        
         except Exception as e:
             logger.error(f"Failed to fix SQL with LLM: {e}")
             return original_sql
@@ -1153,11 +1290,21 @@ Corrected SQL:
 
         stats: Dict[str, Any] = {}
         for col in columns:
-            values = [
-                float(row[col])
-                for row in rows
-                if isinstance(row.get(col), (int, float)) and row.get(col) is not None
-            ]
+            values = []
+            for row in rows:
+                value = row.get(col)
+                if value is not None:
+                    # Convert to float safely to handle Decimal and other numeric types
+                    try:
+                        if isinstance(value, Decimal):
+                            numeric_val = float(value)
+                        else:
+                            numeric_val = float(value)
+                        values.append(numeric_val)
+                    except (TypeError, ValueError):
+                        # Skip non-numeric values
+                        continue
+            
             if values:
                 stats[col] = {
                     "min": round(min(values), 2),
@@ -1166,6 +1313,21 @@ Corrected SQL:
                     "total": round(sum(values), 2),
                 }
         return stats
+
+    @staticmethod
+    def _make_json_safe_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Ensure all row values are JSON-serializable (convert Decimal -> float, etc.).
+        """
+        def convert(value: Any) -> Any:
+            if isinstance(value, Decimal):
+                return float(value)
+            return value
+
+        return [
+            {key: convert(val) for key, val in row.items()}
+            for row in rows
+        ]
 
     async def _async_sleep(self, seconds: float):
         """Async sleep for retry backoff"""

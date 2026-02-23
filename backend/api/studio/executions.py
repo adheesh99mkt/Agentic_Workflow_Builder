@@ -67,6 +67,19 @@ async def execute_agent(
     if not agent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
 
+    # Verify the agent belongs to the caller's workspace
+    is_platform_admin = "platform_admin" in current_user.roles
+    if not is_platform_admin:
+        caller_workspace_id = current_user.workspace_id
+        if not caller_workspace_id:
+            user_lookup = await db.execute(
+                select(User).where(User.keycloak_id == current_user.user_id)
+            )
+            _u = user_lookup.scalar_one_or_none()
+            caller_workspace_id = str(_u.workspace_id) if _u and _u.workspace_id else None
+        if not caller_workspace_id or str(agent.workspace_id) != caller_workspace_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+
     if agent.status != AgentStatus.active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -288,21 +301,32 @@ async def get_execution_results(
     db: AsyncSession = Depends(get_db),
     current_user: TokenData = Depends(get_current_user)
 ):
-    """Get full results data for an execution"""
-    
+    """Get full results data for an execution — restricted to the caller's workspace."""
     await set_workspace_context(db, current_user.workspace_id)
-    
+
     result = await db.execute(
         select(AgentExecution).where(AgentExecution.id == execution_id)
     )
     execution = result.scalar_one_or_none()
-    
+
     if not execution:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Execution not found"
         )
-    
+
+    is_platform_admin = "platform_admin" in current_user.roles
+    if not is_platform_admin:
+        workspace_id = current_user.workspace_id
+        if not workspace_id:
+            user_lookup = await db.execute(
+                select(User).where(User.keycloak_id == current_user.user_id)
+            )
+            _u = user_lookup.scalar_one_or_none()
+            workspace_id = str(_u.workspace_id) if _u and _u.workspace_id else None
+        if not workspace_id or str(execution.workspace_id) != workspace_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+
     return {
         "id": execution.id,
         "status": execution.status,
@@ -317,14 +341,31 @@ async def list_executions(
     db: AsyncSession = Depends(get_db),
     current_user: TokenData = Depends(get_current_user)
 ):
-    """List executions (optionally filtered by agent)"""
-    
+    """List executions — scoped to the caller's workspace."""
     await set_workspace_context(db, current_user.workspace_id)
-    
+
+    is_platform_admin = "platform_admin" in current_user.roles
+
+    # Resolve workspace
+    workspace_id = current_user.workspace_id
+    if not workspace_id and not is_platform_admin:
+        user_lookup = await db.execute(
+            select(User).where(User.keycloak_id == current_user.user_id)
+        )
+        _u = user_lookup.scalar_one_or_none()
+        workspace_id = str(_u.workspace_id) if _u and _u.workspace_id else None
+
     query = select(AgentExecution)
+
+    # Non-admins only see their own workspace executions
+    if not is_platform_admin:
+        if not workspace_id:
+            return []
+        query = query.where(AgentExecution.workspace_id == uuid.UUID(workspace_id))
+
     if agent_id:
         query = query.where(AgentExecution.agent_id == agent_id)
-    
+
     query = query.order_by(AgentExecution.created_at.desc()).limit(100)
     
     result = await db.execute(query)

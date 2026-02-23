@@ -155,15 +155,28 @@ async def update_workspace(
     current_user: TokenData = Depends(get_current_user)
 ):
     """Update workspace configuration"""
+    from backend.models import User as UserModel
+
     is_platform_admin = "platform_admin" in current_user.roles
     workspace = await get_workspace_by_id_or_slug(db, workspace_id)
 
-    # workspace_admin OR consumer_admin can manage their own workspace
-    own_workspace = str(workspace.id) == current_user.workspace_id
+    # Check JWT-based ownership first (X-Workspace-ID header)
+    own_workspace = bool(current_user.workspace_id) and str(workspace.id) == current_user.workspace_id
     is_workspace_admin = (
         ("workspace_admin" in current_user.roles or "consumer_admin" in current_user.roles)
         and own_workspace
     )
+
+    # DB fallback: header may be missing — look up the user's workspace directly
+    if not is_platform_admin and not is_workspace_admin and current_user.user_id:
+        db_user_result = await db.execute(
+            select(UserModel).where(UserModel.keycloak_id == uuid.UUID(current_user.user_id))
+        )
+        db_user = db_user_result.scalar_one_or_none()
+        if db_user and db_user.workspace_id and str(db_user.workspace_id) == str(workspace.id):
+            admin_roles = {"consumer_admin", "workspace_admin", "platform_admin"}
+            if db_user.auth_role and db_user.auth_role.value in admin_roles:
+                is_workspace_admin = True
 
     if not (is_platform_admin or is_workspace_admin):
         raise HTTPException(status_code=403, detail="Insufficient permissions")

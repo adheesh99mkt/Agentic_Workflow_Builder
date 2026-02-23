@@ -17,6 +17,7 @@ from typing import Dict, Any, List, Optional
 from backend.config import settings
 from backend.services.developer.openai_client import get_openai_client
 from backend.services.studio.mcp_memory import mcp_memory_service
+from decimal import Decimal
 import json
 import logging
 
@@ -214,79 +215,57 @@ class DomainExpertEngine(AgentEngine):
         context: AgentContext
     ) -> AgentExecutionResult:
         """
-        Execute domain expert agent.
-        Domain expert execution delegates to the target builder's execution logic.
+        Execute domain expert agent with one LLM-correction retry on SQL errors.
         """
-        from backend.agents.base import agent_registry
         from backend.utils.db_helpers import get_decrypted_db_config
-        from backend.adapters.base import DBReaderConfig
-        from backend.adapters.postgres import PostgresReader
         import time
+        import re as _re
 
         logger.info("Executing domain expert agent")
 
-        target_builder = "report"  # Default to report for now
+        target_builder = "report"
 
-        try:
-            # Check if we have database configuration
-            if not context.db_config or not context.db_config.get("host"):
-                # Return mock data for testing without database
-                logger.info("No database configuration found, returning mock data")
-                return AgentExecutionResult(
-                    success=True,
-                    workflow=workflow,
-                    data={
-                        "summary": "Mock execution result for testing",
-                        "table_data": {
-                            "columns": ["id", "name", "value"],
-                            "rows": [
-                                [1, "Test Item 1", 100],
-                                [2, "Test Item 2", 200],
-                                [3, "Test Item 3", 300]
-                            ]
-                        },
-                        "row_count": 3,
-                        "execution_time_ms": 10,
-                        "domain": workflow.metadata.get("domain", "general"),
-                        "domain_insights": ["Mock insight 1", "Mock insight 2"]
-                    },
-                    execution_log={
-                        "steps": [
-                            f"Domain: {workflow.metadata.get('domain_name', 'General')}",
-                            f"Target builder: {target_builder}",
-                            "Executed with mock data (no database configured)",
-                            "Retrieved 3 mock rows"
-                        ],
-                        "sql": workflow.sql_query,
-                        "entity_mapping": workflow.metadata.get("entity_mapping", {})
-                    }
-                )
-            
-            db_config_dict = get_decrypted_db_config(context.db_config)
+        # Decrypt and validate the workspace DB config
+        db_config_dict = get_decrypted_db_config(context.db_config)
+        missing = [k for k in ("host", "database", "username", "password") if not db_config_dict.get(k)]
+        if missing:
+            err = (
+                f"Workspace database not configured (missing: {', '.join(missing)}). "
+                "Please add your database credentials in Developer → Database Connection."
+            )
+            logger.error(err)
+            return AgentExecutionResult(
+                success=False, workflow=workflow, error=err,
+                execution_log={"steps": ["DB config missing"], "error": err}
+            )
+
+        max_attempts = 2  # original + 1 LLM-corrected retry
+        last_error = None
+
+        for attempt in range(1, max_attempts + 1):
             db_reader = await self._create_db_reader(db_config_dict)
-
             try:
                 await db_reader.connect()
-
                 start_time = time.time()
                 result = await db_reader.execute_query(workflow.sql_query)
                 execution_time = int((time.time() - start_time) * 1000)
 
-                # Generate domain-specific summary
                 summary = await self._generate_domain_summary(
-                    workflow.intent,
-                    workflow.metadata,
-                    result
+                    workflow.intent, workflow.metadata, result
                 )
+
+                # Convert rows to JSON-serializable types (e.g. Decimal -> float)
+                rows_safe = self._make_json_safe_rows(result.rows)
 
                 return AgentExecutionResult(
                     success=True,
                     workflow=workflow,
                     data={
                         "summary": summary,
-                        "table_data": {
+                        "query_results": {
                             "columns": result.columns,
-                            "rows": result.rows
+                            "rows": rows_safe,
+                            "row_count": result.row_count,
                         },
                         "row_count": result.row_count,
                         "execution_time_ms": execution_time,
@@ -304,20 +283,119 @@ class DomainExpertEngine(AgentEngine):
                         "entity_mapping": workflow.metadata.get("entity_mapping", {})
                     }
                 )
+
+            except Exception as e:
+                last_error = str(e)
+                logger.warning(f"Domain expert execution attempt {attempt} failed: {e}")
+
+                if attempt < max_attempts:
+                    # Try to fix the SQL using LLM before next attempt
+                    logger.info("Attempting LLM SQL correction for domain agent...")
+                    schema_summary = self._create_compact_schema_summary(context.schema_metadata or {})
+
+                    error_lower = last_error.lower()
+
+                    # Extract non-existent column from error for explicit prohibition
+                    col_match = _re.search(
+                        r'column [\w."]*?(\w+)["\s]* does not exist', last_error, _re.IGNORECASE
+                    )
+                    missing_col_hint = ""
+                    if col_match:
+                        missing_col = col_match.group(1)
+                        missing_col_hint = (
+                            f"\nCRITICAL: The column `{missing_col}` does NOT exist in the database. "
+                            f"Do NOT use `{missing_col}` in the corrected query. "
+                            f"Remove any JOIN or clause that references it.\n"
+                        )
+
+                    # Collect additional targeted hints for common casting edge cases so the LLM
+                    # can fix them reliably.
+                    extra_hints = ""
+
+                    # Empty-string to timestamp cast
+                    if 'invalid input syntax for type timestamp: ""' in error_lower:
+                        extra_hints += (
+                            "\nIMPORTANT: The error shows an empty string being cast to a timestamp "
+                            '(invalid input syntax for type timestamp: ""). '
+                            "When fixing the query, ensure any timestamp casts safely handle empty strings, "
+                            "for example by using NULLIF(column, '')::timestamp or by filtering out column = '' "
+                            "before casting. Do NOT cast empty strings directly to timestamp.\n"
+                        )
+
+                    # Empty-string or non-numeric cast to numeric
+                    if "invalid input syntax for type numeric" in error_lower:
+                        extra_hints += (
+                            "\nIMPORTANT: A non-numeric value (often an empty string) is being cast to numeric. "
+                            "When fixing the query, wrap casts with NULLIF(column, '')::numeric or "
+                            "filter out column = '' before casting. Do NOT cast empty strings directly to numeric.\n"
+                        )
+
+                    # JSON/JSONB object being cast directly to scalar type
+                    if _re.search(r'invalid input syntax for type [^:]+: "\{.+\}"', last_error, _re.DOTALL):
+                        extra_hints += (
+                            "\nIMPORTANT: The value being cast looks like a JSON/JSONB object (e.g. "
+                            '{"value": \"...\", \"confidence\": ...}). '
+                            "Do not cast the whole object directly. Instead, extract the scalar with the correct "
+                            "JSON operator (for PostgreSQL JSONB, use column->>'value' or similar) and cast that.\n"
+                        )
+
+                    # Enum value errors
+                    if "invalid input value for enum" in error_lower or "enum" in error_lower:
+                        extra_hints += (
+                            "\nIMPORTANT: The error mentions an enum type. Ensure that any WHERE filters on that "
+                            "column use one of the exact, case-sensitive enum literals defined in the database. "
+                            "Do NOT invent new enum values.\n"
+                        )
+
+                    fix_prompt = f"""
+You are a SQL expert. Fix the following PostgreSQL query that failed.
+
+Original SQL:
+```sql
+{workflow.sql_query}
+```
+
+Error: {last_error}
+{missing_col_hint}{extra_hints}
+Available Schema:
+{schema_summary}
+
+Instructions:
+1. Fix the error. Do NOT use columns that don't exist in the schema above.
+2. Only JOIN tables on actual FK columns visible in the schema.
+3. If a JOIN requires a non-existent column, remove that JOIN entirely.
+4. Return ONLY the corrected SQL, no explanations.
+
+Corrected SQL:
+"""
+                    try:
+                        fixed = await self._call_openai(fix_prompt, temperature=0.1)
+                        fixed = fixed.strip()
+                        for fence in ("```sql", "```"):
+                            if fixed.startswith(fence):
+                                fixed = fixed[len(fence):]
+                        if fixed.endswith("```"):
+                            fixed = fixed[:-3]
+                        fixed = fixed.strip()
+                        if fixed and fixed != workflow.sql_query:
+                            workflow.sql_query = fixed
+                            logger.info("Domain agent SQL updated with LLM correction")
+                    except Exception as fix_err:
+                        logger.error(f"LLM SQL correction failed: {fix_err}")
+
             finally:
                 await db_reader.disconnect()
 
-        except Exception as e:
-            logger.error(f"Domain expert execution failed: {e}")
-            return AgentExecutionResult(
-                success=False,
-                workflow=workflow,
-                error=str(e),
-                execution_log={
-                    "steps": ["Execution failed"],
-                    "error": str(e)
-                }
-            )
+        logger.error(f"Domain expert execution failed after {max_attempts} attempts")
+        return AgentExecutionResult(
+            success=False,
+            workflow=workflow,
+            error=f"Execution failed after {max_attempts} attempts: {last_error}",
+            execution_log={
+                "steps": [f"Attempt {i+1}: Failed" for i in range(max_attempts)],
+                "final_error": last_error
+            }
+        )
 
     # ========== Domain Detection ==========
 
@@ -381,6 +459,9 @@ User Request: "{user_input}"
 
 Available Schema:
 {schema_summary}
+
+CRITICAL: Only use table names and column names that are EXPLICITLY listed in the Available Schema above.
+Do NOT invent or guess column names. If an entity has no matching table in the schema, add it to "unmapped_entities".
 
 For each domain entity, find the best matching table and columns.
 Provide JSON with:
@@ -489,11 +570,16 @@ Full Schema:
 {schema_summary}
 
 Requirements:
-1. Use actual table/column names from the entity mapping
-2. Include proper JOINs based on relationships
-3. Apply domain-specific filters and aggregations
-4. Handle NULL values
-5. DO NOT include LIMIT
+1. Use actual table/column names from the entity mapping and Full Schema above
+2. Only JOIN tables using FK relationships that are explicitly visible in the Full Schema (marked as FK or ->)
+3. Do NOT invent join columns (e.g., tenant_id, customer_id) that are not listed in a table's columns in the schema
+4. If two tables have no visible join path in the schema, do NOT join them — query only the table that has the data
+5. Apply domain-specific filters and aggregations
+6. Handle NULL values
+7. DO NOT include LIMIT
+
+CRITICAL: Every column and table name in the generated SQL must exist in the Full Schema shown above.
+If a join would require a non-existent column, remove that join entirely.
 
 Generate ONLY the SQL query:
 """
@@ -609,6 +695,21 @@ Provide a brief 2-3 sentence summary with domain-specific insights:
             logger.error(f"OpenAI API call failed: {e}")
             raise
 
+    @staticmethod
+    def _make_json_safe_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Ensure all row values are JSON-serializable (convert Decimal -> float, etc.).
+        """
+        def convert(value: Any) -> Any:
+            if isinstance(value, Decimal):
+                return float(value)
+            return value
+
+        return [
+            {key: convert(val) for key, val in row.items()}
+            for row in rows
+        ]
+
     def _create_compact_schema_summary(self, schema_metadata: Dict[str, Any]) -> str:
         """Create a compact schema summary for token optimization."""
         if not schema_metadata or not isinstance(schema_metadata, dict):
@@ -643,6 +744,17 @@ Provide a brief 2-3 sentence summary with domain-specific insights:
             line = f"* {table_name}: {', '.join(col_parts)}"
             if fk_info:
                 line += f"\n  -> FKs: {', '.join(fk_info)}"
+
+            # Include user-defined relationships for this table
+            user_rels = schema_metadata.get("_user_relationships", [])
+            user_rel_strs = [
+                f"{r['from_column']}->{r['to_table']}.{r['to_column']}"
+                for r in user_rels
+                if r.get("from_table") == table_name
+            ]
+            if user_rel_strs:
+                line += f"\n  -> User-defined FK: {', '.join(user_rel_strs)}"
+
             lines.append(line)
 
         return "\n".join(lines)

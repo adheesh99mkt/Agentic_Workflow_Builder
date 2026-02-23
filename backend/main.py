@@ -98,10 +98,10 @@ from backend.middleware.permissions import permission_middleware
 from backend.middleware.workspaces import workspace_middleware
 
 # Register middleware in proper order
-# 1. Permission middleware first
-app.middleware("http")(permission_middleware)
-# 2. Workspace isolation middleware second
+# 1. Workspace isolation middleware first (sets workspace context for RLS)
 app.middleware("http")(workspace_middleware)
+# 2. Permission middleware second
+app.middleware("http")(permission_middleware)
 
 
 # Health check endpoint

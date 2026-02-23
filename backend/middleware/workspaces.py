@@ -56,12 +56,10 @@ class workspaceIsolationMiddleware:
         logger.info(f"Checking path: {full_path}")
         
         is_public_endpoint = (
-            full_path.endswith("/workspaces/public") or 
+            full_path.endswith("/workspaces/public") or
             "/roles/public/" in full_path or
             full_path == "/api/v1/workspaces/public" or
-            "/api/v1/roles/public/" in full_path or
-            full_path.startswith("/api/v1/agents/") or
-            full_path.startswith("/api/v1/executions/")
+            "/api/v1/roles/public/" in full_path
         )
         
         if is_public_endpoint:
@@ -75,6 +73,12 @@ class workspaceIsolationMiddleware:
             if not auth_header or not auth_header.startswith("Bearer "):
                 logger.info(f"No valid authorization header for path {request.url.path}, passing to next middleware")
                 # Don't raise exception here, let auth dependency handle it
+                response = await call_next(request)
+                return response
+            
+            # Check if workspace context is already set to avoid duplicate processing
+            if hasattr(request.state, 'workspace_context_set') and request.state.workspace_context_set:
+                logger.debug("Workspace context already set, skipping duplicate processing")
                 response = await call_next(request)
                 return response
             
@@ -98,6 +102,9 @@ class workspaceIsolationMiddleware:
             request.state.workspace_id = token_data.workspace_id
             request.state.roles = token_data.roles
             
+            # Mark that we're processing this request to prevent duplicate processing
+            request.state.workspace_context_set = True
+            
             # Special case: platform_admin creating/managing workspaces doesn't need workspace_id
             is_workspace_management = request.url.path.startswith("/api/v1/workspaces")
             is_platform_admin = "platform_admin" in token_data.roles
@@ -109,21 +116,29 @@ class workspaceIsolationMiddleware:
                 return response
             
             # For all other requests, validate workspace and user
+            # Use a single database session for all operations to avoid multiple transactions
             async for db in get_db():
-                # Auto-resolve workspace_id from DB when header is missing or invalid
-                if not token_data.workspace_id:
-                    token_data.workspace_id = await self._resolve_workspace_id(db, token_data.user_id)
+                try:
+                    # Auto-resolve workspace_id from DB when header is missing or invalid
+                    if not token_data.workspace_id:
+                        token_data.workspace_id = await self._resolve_workspace_id(db, token_data.user_id)
 
-                if token_data.workspace_id:
-                    await self._validate_workspace_and_user(db, token_data)
-                    await set_workspace_context(db, token_data.workspace_id)
-                else:
-                    # No workspace yet (e.g. fresh signup) — let endpoint handle it
-                    logger.info(f"No workspace_id for user {token_data.user_id}, skipping RLS context")
+                    if token_data.workspace_id:
+                        await self._validate_workspace_and_user(db, token_data)
+                        await set_workspace_context(db, token_data.workspace_id)
+                        # Commit the RLS context setting
+                        await db.commit()
+                    else:
+                        # No workspace yet (e.g. fresh signup) — let endpoint handle it
+                        logger.info(f"No workspace_id for user {token_data.user_id}, skipping RLS context")
 
-                request.state.workspace_id = token_data.workspace_id
-                response = await call_next(request)
-                return response
+                    request.state.workspace_id = token_data.workspace_id
+                    response = await call_next(request)
+                    return response
+                except Exception as e:
+                    # Rollback on any error
+                    await db.rollback()
+                    raise e
 
         except HTTPException as e:
             return JSONResponse(status_code=e.status_code, content={"detail": e.detail})

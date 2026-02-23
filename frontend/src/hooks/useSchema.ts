@@ -47,3 +47,36 @@ export const useUpdateSchemaManual = () => {
         }
     });
 };
+
+export const useRelationships = () => {
+    const { user } = useAuthStore();
+    return useQuery({
+        queryKey: ['schema-relationships', user?.workspaceId],
+        queryFn: schemaService.listRelationships,
+        enabled: !!user?.workspaceId,
+        retry: false
+    });
+};
+
+export const useAddRelationship = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: schemaService.addRelationship,
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['schema-relationships'] });
+            queryClient.invalidateQueries({ queryKey: ['schema'] });
+        }
+    });
+};
+
+export const useDeleteRelationship = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ fromTable, fromColumn }: { fromTable: string; fromColumn: string }) =>
+            schemaService.deleteRelationship(fromTable, fromColumn),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['schema-relationships'] });
+            queryClient.invalidateQueries({ queryKey: ['schema'] });
+        }
+    });
+};
