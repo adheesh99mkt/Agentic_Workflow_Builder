@@ -114,7 +114,7 @@ export const useSystemThemeObserver = () => {
       if (e.matches) {
         switchTheme('dark');
       } else {
-        switchTheme('ocean');
+        switchTheme('primary');
       }
     };
     

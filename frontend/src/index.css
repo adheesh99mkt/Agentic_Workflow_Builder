@@ -17,8 +17,8 @@
     --popover-foreground: 222.2 47.4% 11.2%;
 
     /* Primary: vibrant blue — same as Keycloak theme */
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 221 83% 53%;
 
     /* Secondary */
     --secondary: 210 40% 96.1%;
@@ -58,12 +58,7 @@
     /* Custom Utilities */
     --violet: 262 83% 58%;
     --violet-foreground: 0 0% 100%;
-    --ocean: 199 89% 48%;
-    --ocean-foreground: 0 0% 100%;
 
-    /* Auth panel specific */
-    --auth-left: 221 83% 53%;
-    --auth-right: 0 0% 100%;
   }
 
   .dark {
@@ -101,20 +96,11 @@
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    /* Auth panel specific */
-    --auth-left: 213 94% 68%;
-    --auth-right: 222.2 47.4% 6%;
   }
 
   /* Theme overrides will be added dynamically by JavaScript */
   /* Additional theme classes can be defined here for specific theme variations */
-  .theme-ocean {
-    /* Ocean theme specific styles */
-  }
-  
-  .theme-dark {
-    /* Dark theme specific styles */
-  }
+
 }
   
 

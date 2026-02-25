@@ -21,16 +21,16 @@ const TextColorDemo = () => {
         <h2 className="text-xl font-semibold">Theme Demo</h2>
         <div className="flex gap-2">
           <button 
-            onClick={() => handleSwitchTheme('ocean')}
+            onClick={() => handleSwitchTheme('primary')}
             className="px-3 py-1 text-sm rounded bg-primary text-primary-foreground hover:opacity-80 transition-opacity"
           >
-            Ocean Theme
+            Primary Theme
           </button>
           <button 
-            onClick={() => handleSwitchTheme('dark')}
+            onClick={() => handleSwitchTheme('secondary')}
             className="px-3 py-1 text-sm rounded bg-secondary text-secondary-foreground hover:opacity-80 transition-opacity"
           >
-            Dark Theme
+            Secondary Theme
           </button>
         </div>
       </div>

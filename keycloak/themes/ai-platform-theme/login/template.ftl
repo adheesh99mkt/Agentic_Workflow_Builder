@@ -244,12 +244,13 @@
     <!-- Live brand theme: fetches platform workspace theme and applies CSS vars -->
     <script>
         (function () {
-            fetch('/api/v1/theme/public-vars')
+            // Backend runs on 8000; Keycloak on 8080 — use absolute URL to avoid hitting Keycloak
+            var backendOrigin = window.location.protocol + '//' + window.location.hostname + ':8000';
+            fetch(backendOrigin + '/api/v1/theme/public-vars')
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (data) {
                     if (!data || !data.primary_hsl) return;
                     var root = document.documentElement;
-                    // Apply the saved primary color
                     root.style.setProperty('--primary', data.primary_hsl);
                     root.style.setProperty('--ring',    data.primary_hsl);
                 })

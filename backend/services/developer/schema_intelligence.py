@@ -98,13 +98,20 @@ class SchemaIntelligenceService:
         logger.info("Processing schema through intelligence pipeline")
 
         tables = raw_schema.get("tables", {})
-        if not tables:
+        views = raw_schema.get("views", {})
+        
+        # Combine tables and views into a single collection for processing
+        all_entities_data = {}
+        all_entities_data.update(tables)
+        all_entities_data.update(views)
+        
+        if not all_entities_data:
             return {"entities": [], "relationships": [], "compressed_schema": "", "overall_confidence": 0.0}
 
-        # Step 1 & 2: Process entities
+        # Step 1 & 2: Process entities (both tables and views)
         entities = []
-        for table_name, table_info in tables.items():
-            entity = self._process_entity(table_name, table_info)
+        for entity_name, entity_info in all_entities_data.items():
+            entity = self._process_entity(entity_name, entity_info)
             entities.append(entity)
 
         # Step 3: Infer relationships

@@ -31,6 +31,16 @@ class IntrospectionService:
         AND table_type = 'BASE TABLE';
     """
         
+        self.view_query = """
+    SELECT 
+        table_name, 
+        obj_description((quote_ident(table_schema) || '.' || quote_ident(table_name))::regclass, 'pg_class') as description
+    FROM 
+        information_schema.views 
+    WHERE 
+        table_schema = 'public';
+    """
+        
         self.column_query = """
     SELECT 
         table_name,
@@ -142,14 +152,17 @@ class IntrospectionService:
             # 1. Get Tables
             tables_rows = await conn.fetch(self.table_query)
             
-            # 2. Get Columns
+            # 2. Get Views
+            views_rows = await conn.fetch(self.view_query)
+            
+            # 3. Get Columns
             columns_rows = await conn.fetch(self.column_query)
             
-            # 3. Get PKs
+            # 4. Get PKs
             pk_rows = await conn.fetch(self.pk_query)
             pks = {(row['table_name'], row['column_name']) for row in pk_rows}
             
-            # 4. Get FKs
+            # 5. Get FKs
             fk_rows = await conn.fetch(self.fk_query)
             fks = {}
             for row in fk_rows:
@@ -160,8 +173,8 @@ class IntrospectionService:
                     "target_column": row['foreign_column_name']
                 }
 
-            # 5. Build JSON Structure
-            schema_metadata = {"tables": {}}
+            # 6. Build JSON Structure
+            schema_metadata = {"tables": {}, "views": {}}
             
             # Initialize tables
             for t_row in tables_rows:
@@ -171,17 +184,32 @@ class IntrospectionService:
                     "columns": {}
                 }
             
-            # Populate columns
+            # Initialize views
+            for v_row in views_rows:
+                v_name = v_row['table_name']
+                schema_metadata["views"][v_name] = {
+                    "description": v_row['description'] or "",
+                    "columns": {}
+                }
+            
+            # Populate columns for both tables and views
             for c_row in columns_rows:
                 t_name = c_row['table_name']
-                if t_name not in schema_metadata["tables"]:
+                
+                # Add to tables if it exists
+                if t_name in schema_metadata["tables"]:
+                    target_section = schema_metadata["tables"]
+                # Add to views if it exists
+                elif t_name in schema_metadata["views"]:
+                    target_section = schema_metadata["views"]
+                else:
                     continue
                 
                 c_name = c_row['column_name']
                 is_pk = (t_name, c_name) in pks
                 fk_info = fks.get((t_name, c_name), {"is_fk": False, "target_table": None, "target_column": None})
                 
-                schema_metadata["tables"][t_name]["columns"][c_name] = {
+                target_section[t_name]["columns"][c_name] = {
                     "type": c_row['data_type'],
                     "nullable": c_row['is_nullable'] == 'YES',
                     "primary_key": is_pk,

@@ -59,4 +59,9 @@ export const schemaService = {
     deleteRelationship: async (fromTable: string, fromColumn: string): Promise<void> => {
         await api.delete(`/schema/relationships/${fromTable}/${fromColumn}`);
     },
+
+    getDBViews: async (): Promise<{ views: Record<string, any> }> => {
+        const { data } = await api.get('/schema/db-views');
+        return data;
+    },
 };

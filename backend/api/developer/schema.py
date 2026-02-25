@@ -24,10 +24,19 @@ logger = logging.getLogger(__name__)
 schema_router = APIRouter(prefix="/schema", tags=["schema"])
 
 
+from pydantic import BaseModel, Field
+
 class SchemaUploadResponse(BaseModel):
     version: int
     tables_count: int
+    views_count: int = 0
     uploaded_at: str
+
+
+class CreateViewRequest(BaseModel):
+    view_name: str = Field(..., description="Name of the view to create")
+    view_definition: str = Field(..., description="SQL definition for the view")
+    description: str = Field(default="", description="Optional description for the view")
 
 
 async def get_workspace_by_id_or_slug(db: AsyncSession, identifier: str) -> Workspace:
@@ -140,6 +149,7 @@ async def introspect_db_schema(
     return SchemaUploadResponse(
         version=new_version,
         tables_count=len(schema_metadata["tables"]),
+        views_count=len(schema_metadata.get("views", {})),
         uploaded_at=datetime.datetime.now().isoformat()
     )
 
@@ -407,5 +417,125 @@ async def manual_schema_update(
     return SchemaUploadResponse(
         version=new_version,
         tables_count=len(request.schema_metadata["tables"]),
+        views_count=len(request.schema_metadata.get("views", {})),
         uploaded_at=datetime.datetime.now().isoformat()
     )
+
+
+@schema_router.post("/create-view")
+async def create_custom_view(
+    request: CreateViewRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: TokenData = Depends(require_any_role(["platform_admin", "consumer_admin", "workspace_admin"]))
+):
+    """
+    Create a custom view from selected tables to bypass FK constraints.
+    Maximum 7 views allowed per workspace.
+    """
+    if not current_user.workspace_id:
+        raise HTTPException(status_code=400, detail="Workspace context required")
+    
+    await set_workspace_context(db, current_user.workspace_id)
+    workspace = await get_workspace_by_id_or_slug(db, current_user.workspace_id)
+    
+    # Get existing schema metadata
+    schema_metadata = workspace.schema_metadata or {"tables": {}, "views": {}}
+    
+    # Check if view already exists
+    if request.view_name in schema_metadata.get("views", {}):
+        raise HTTPException(status_code=400, detail=f"View '{request.view_name}' already exists")
+    
+    # Check maximum number of views (7)
+    current_views = len(schema_metadata.get("views", {}))
+    if current_views >= 7:
+        raise HTTPException(status_code=400, detail="Maximum of 7 custom views reached")
+    
+    # Validate view name (basic validation to prevent SQL injection)
+    import re
+    if not re.match(r'^[a-zA-Z_][a-zA-Z0-9_]*$', request.view_name):
+        raise HTTPException(status_code=400, detail="Invalid view name. Use alphanumeric characters and underscores only, starting with a letter or underscore.")
+    
+    # Validate view definition (basic validation)
+    view_def_upper = request.view_definition.strip().upper()
+    if not view_def_upper.startswith("CREATE VIEW") and not view_def_upper.startswith("CREATE OR REPLACE VIEW"):
+        raise HTTPException(status_code=400, detail="View definition must start with 'CREATE VIEW' or 'CREATE OR REPLACE VIEW'")
+    
+    # Add the new view to the schema metadata
+    if "views" not in schema_metadata:
+        schema_metadata["views"] = {}
+    
+    schema_metadata["views"][request.view_name] = {
+        "description": request.description,
+        "columns": {},  # Will be populated by introspection if needed
+        "view_definition": request.view_definition
+    }
+    
+    # Update workspace schema
+    new_version = workspace.schema_version + 1
+    workspace.schema_metadata = schema_metadata
+    workspace.schema_version = new_version
+    
+    # Create schema version record
+    try:
+        user_id = uuid.UUID(current_user.user_id) if isinstance(current_user.user_id, str) else current_user.user_id
+        user_result = await db.execute(select(User).where(User.keycloak_id == user_id))
+        user = user_result.scalar_one()
+    except Exception:
+        user_result = await db.execute(select(User).where(User.workspace_id == workspace.id))
+        user = user_result.scalars().first()
+    
+    schema_version = WorkspaceSchemaVersion(
+        workspace_id=workspace.id,
+        version=new_version,
+        schema_metadata=schema_metadata,
+        uploaded_by=user.id if user else None,
+        upload_source="manual_view_creation",
+        validation_status="valid",
+        is_active=True
+    )
+    
+    db.add(schema_version)
+    await db.commit()
+    
+    return {
+        "status": "success",
+        "view_name": request.view_name,
+        "version": new_version,
+        "message": f"View '{request.view_name}' created successfully"
+    }
+
+
+@schema_router.get("/db-views")
+async def get_db_views(
+    db: AsyncSession = Depends(get_db),
+    current_user: TokenData = Depends(get_current_user)
+):
+    """
+    Fetch views that exist in the configured database without saving.
+    Returns views discovered from the actual DB connection.
+    """
+    if not current_user.workspace_id:
+        return {"views": {}}
+
+    workspace = await get_workspace_by_id_or_slug(db, current_user.workspace_id)
+
+    if not workspace.db_config or "encrypted" not in workspace.db_config:
+        return {"views": {}}
+
+    try:
+        creds = decrypt_credentials(workspace.db_config["encrypted"])
+        config = DBReaderConfig(
+            host=creds["host"],
+            port=creds["port"],
+            database=creds["database"],
+            username=creds["username"],
+            password=creds["password"],
+            ssl_enabled=creds.get("ssl_enabled", False)
+        )
+        schema_metadata = await introspection_service.introspect_postgres(config)
+        return {"views": schema_metadata.get("views", {})}
+    except IntrospectionError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"DB views fetch error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch database views")

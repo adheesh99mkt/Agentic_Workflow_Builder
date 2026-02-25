@@ -1,85 +1,42 @@
-# Infrastructure services only - backend & frontend run locally
-services:
-  # PostgreSQL Database
-  postgres:
-    image: postgres:15-alpine
-    container_name: ai-platform-postgres
-    restart: always
-    environment:
-      POSTGRES_DB: ai_platform_db
-      POSTGRES_USER: ai_platform_user
-      POSTGRES_PASSWORD: ai_platform_password
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - ai-platform-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ai_platform_user -d ai_platform_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+version: '3.8'
 
+services:
   # Redis Cache
   redis:
     image: redis:7-alpine
-    container_name: ai-platform-redis
-    restart: always
+    container_name: ai-platform-redis-auth
     ports:
       - "6379:6379"
     volumes:
-      - redis_data:/data
-    networks:
-      - ai-platform-network
+      - redis_data_auth:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  # Keycloak Identity Provider
+  # Keycloak Identity Server
   keycloak:
-    image: quay.io/keycloak/keycloak:24.0
-    container_name: ai-platform-keycloak
-    restart: always
+    image: quay.io/keycloak/keycloak:21.1.1
+    container_name: ai-platform-keycloak-auth
     environment:
-      KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
-      KC_DB_USERNAME: keycloak_user
-      KC_DB_PASSWORD: keycloak_password
+      KC_DB: dev-file
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin123
-      KC_HEALTH_ENABLED: "true"
-      KC_METRICS_ENABLED: "true"
-      KC_HOSTNAME_STRICT: "false"
-      KC_HOSTNAME_STRICT_HTTPS: "false"
-      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: 8081
+      KC_PROXY: edge
     ports:
       - "8080:8080"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    command:
-      - start-dev
-      - --import-realm
     volumes:
-      - ./keycloak/realm.json:/opt/keycloak/import/realm.json
       - ./keycloak/themes:/opt/keycloak/themes
-    networks:
-      - ai-platform-network
+    command: start-dev
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && cat <&3 | grep -q 'UP' || exit 1"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 30s
       timeout: 10s
-      retries: 10
-      start_period: 90s
-
-networks:
-  ai-platform-network:
-    driver: bridge
+      retries: 5
+      start_period: 60s
 
 volumes:
-  postgres_data:
-  redis_data:
+  redis_data_auth:

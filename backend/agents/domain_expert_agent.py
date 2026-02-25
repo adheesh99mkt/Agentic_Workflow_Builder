@@ -715,13 +715,20 @@ Provide a brief 2-3 sentence summary with domain-specific insights:
         if not schema_metadata or not isinstance(schema_metadata, dict):
             return "No schema available"
 
+        views = schema_metadata.get("views", {})
         tables = schema_metadata.get("tables", {})
-        if not tables:
-            return "No tables available"
+        
+        # Prioritize views over tables
+        all_entities = {}
+        all_entities.update(views)  # Views first
+        all_entities.update(tables)  # Tables second
+        
+        if not all_entities:
+            return "No views or tables available"
 
         lines = []
-        for table_name, table_info in list(tables.items())[:15]:
-            columns = table_info.get("columns", {})
+        for entity_name, entity_info in list(all_entities.items())[:15]:
+            columns = entity_info.get("columns", {})
             col_items = list(columns.items())[:12]
             col_parts = []
             fk_info = []
@@ -741,16 +748,16 @@ Provide a brief 2-3 sentence summary with domain-specific insights:
                 else:
                     col_parts.append(f"{col_name}(?)")
 
-            line = f"* {table_name}: {', '.join(col_parts)}"
+            line = f"* {entity_name}: {', '.join(col_parts)}"
             if fk_info:
                 line += f"\n  -> FKs: {', '.join(fk_info)}"
 
-            # Include user-defined relationships for this table
+            # Include user-defined relationships for this entity
             user_rels = schema_metadata.get("_user_relationships", [])
             user_rel_strs = [
                 f"{r['from_column']}->{r['to_table']}.{r['to_column']}"
                 for r in user_rels
-                if r.get("from_table") == table_name
+                if r.get("from_table") == entity_name
             ]
             if user_rel_strs:
                 line += f"\n  -> User-defined FK: {', '.join(user_rel_strs)}"

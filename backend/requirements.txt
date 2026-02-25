@@ -35,6 +35,9 @@ numpy==1.26.3
 httpx==0.26.0
 requests==2.31.0
 
+# MCP (Model Context Protocol) client — for icap-postgres-mcp integration
+mcp>=1.0.0
+
 # Caching (Optional)
 redis==5.0.1
 

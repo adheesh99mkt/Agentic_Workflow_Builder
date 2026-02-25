@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "postgres": {
+      "url": "http://icap-postgres-mcp:8080/api.mcp/sse",
+      "env": {}
+    }
+  }
+}

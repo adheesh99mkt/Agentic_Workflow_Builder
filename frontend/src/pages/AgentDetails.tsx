@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAgent } from '../hooks/useAgents';
@@ -8,6 +9,7 @@ import {
     ShieldAlert
 } from 'lucide-react';
 import { WorkflowGraph } from '../components/workflow/WorkflowGraph';
+
 import {
     BarChart, Bar, LineChart, Line, AreaChart, Area,
     PieChart, Pie, Cell, ScatterChart, Scatter,

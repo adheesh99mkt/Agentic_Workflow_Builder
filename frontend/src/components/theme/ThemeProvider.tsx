@@ -68,16 +68,19 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
 
   // Initialize theme and layout on mount
   useEffect(() => {
-    const savedThemeId = localStorage.getItem('current-theme');
     const savedLayoutId = localStorage.getItem('current-layout');
 
-    if (savedThemeId) {
-      useThemeStore.getState().setTheme(savedThemeId);
+    // Always use keycloak theme as default
+    const keycloakTheme = useThemeStore.getState().availableThemes.find(t => t.metadata.id === 'keycloak');
+    if (keycloakTheme) {
+      useThemeStore.getState().setTheme(keycloakTheme.metadata.id);
+      localStorage.setItem('current-theme', 'keycloak');
     } else {
-      // Apply default theme if none is saved
+      // Fallback to default theme if keycloak theme not found
       const defaultTheme = useThemeStore.getState().availableThemes.find(t => t.metadata.isDefault);
       if (defaultTheme) {
         useThemeStore.getState().setTheme(defaultTheme.metadata.id);
+        localStorage.setItem('current-theme', defaultTheme.metadata.id);
       }
     }
 

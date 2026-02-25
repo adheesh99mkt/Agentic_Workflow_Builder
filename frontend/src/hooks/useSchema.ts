@@ -80,3 +80,14 @@ export const useDeleteRelationship = () => {
         }
     });
 };
+
+export const useDBViews = () => {
+    const { user } = useAuthStore();
+    return useQuery({
+        queryKey: ['schema-db-views', user?.workspaceId],
+        queryFn: schemaService.getDBViews,
+        enabled: !!user?.workspaceId,
+        retry: false,
+        staleTime: 30000,
+    });
+};

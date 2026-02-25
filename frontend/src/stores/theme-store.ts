@@ -26,35 +26,35 @@ export const cssVarToHsl = (cssVar: string): HSLColor => {
   return { h, s, l };
 };
 
-// Default theme (Ocean theme)
+// Default theme (Keycloak-like theme)
 const defaultTheme: ThemeConfig = {
   metadata: {
-    id: 'ocean',
-    name: 'Ocean',
-    description: 'Default ocean blue theme',
+    id: 'keycloak',
+    name: 'Keycloak',
+    description: 'Default Keycloak-like theme matching login pages',
     createdAt: new Date(),
     updatedAt: new Date(),
     isCustom: false,
     isDefault: true,
-    tags: ['default', 'blue']
+    tags: ['default', 'keycloak', 'blue']
   },
   colors: {
-    primary: { h: 199, s: 89, l: 48 },
+    primary: { h: 221, s: 83, l: 53 },  // Keycloak-like blue
     secondary: { h: 210, s: 40, l: 96.1 },
     background: { h: 0, s: 0, l: 100 },
     foreground: { h: 222.2, s: 84, l: 4.9 },
     success: { h: 142.1, s: 76.2, l: 36.3 },
     warning: { h: 35, s: 90, l: 50 },
     error: { h: 0, s: 84.2, l: 60.2 },
-    info: { h: 199, s: 89, l: 48 },
+    info: { h: 221, s: 83, l: 53 },  // Same as primary
     border: { h: 214.3, s: 31.8, l: 91.4 },
     input: { h: 214.3, s: 31.8, l: 91.4 },
-    ring: { h: 222.2, s: 84, l: 4.9 },
+    ring: { h: 221, s: 83, l: 53 },  // Same as primary
     muted: { h: 210, s: 40, l: 96.1 },
     accent: { h: 210, s: 40, l: 96.1 },
     popover: { h: 0, s: 0, l: 100 },
     card: { h: 0, s: 0, l: 100 },
-    'primary-foreground': { h: 0, s: 0, l: 100 },
+    'primary-foreground': { h: 210, s: 40, l: 98 },  // White-like
     'secondary-foreground': { h: 222.2, s: 47.4, l: 11.2 },
     'background-foreground': { h: 222.2, s: 84, l: 4.9 },
     'foreground-foreground': { h: 222.2, s: 84, l: 4.9 },
@@ -74,7 +74,7 @@ const defaultTheme: ThemeConfig = {
     'text-success': { h: 142.1, s: 76.2, l: 36.3 },
     'text-warning': { h: 35, s: 90, l: 50 },
     'text-error': { h: 0, s: 84.2, l: 60.2 },
-    'text-link': { h: 199, s: 89, l: 48 },
+    'text-link': { h: 221, s: 83, l: 53 },  // Same as primary
     'text-inverse': { h: 0, s: 0, l: 100 }
   },
   borderRadius: '0.5rem'

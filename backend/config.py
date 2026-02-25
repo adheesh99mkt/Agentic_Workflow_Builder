@@ -61,13 +61,19 @@ class Settings(BaseSettings):
     
     # Redis (Optional)
     redis_url: Optional[str] = Field(default=None, env="REDIS_URL")
-    
+
+    # ICAP MCP Services
+    icap_mcp_url: str = Field(default="http://localhost:8001", env="ICAP_MCP_URL")
+    icap_postgres_mcp_url: str = Field(default="http://localhost:8080/api.mcp/sse", env="ICAP_POSTGRES_MCP_URL")
+
     # CORS
     cors_origins: list[str] = [
         "http://localhost:3000",
         "http://localhost:5173",
         "http://127.0.0.1:3000",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "http://localhost:8080",   # Keycloak login page fetches /api/v1/theme/public-vars
+        "http://127.0.0.1:8080",
     ]
     
     # Client Origin URL (for Redirects)

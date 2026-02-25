@@ -6,36 +6,63 @@ logger = logging.getLogger(__name__)
 
 class KeycloakClientService:
     """Service for managing Keycloak authentication and user operations.
-    
+
     This service provides a wrapper around KeycloakAdmin client for:
     - User management (create, update, delete)
     - Role assignment and management
     - Authentication and token operations
     - Realm and client management
-    
+
     The service uses master realm authentication to manage the target realm.
     All operations are performed through the Keycloak Admin REST API.
     """
     def __init__(self):
+        self.client_name = "backend-client"
+        self.admin = None
+        self._connect()
+
+    def _connect(self):
+        """Authenticate via master realm, manage target realm.
+
+        user_realm_name="master"  → get token from /realms/master/protocol/openid-connect/token
+        realm_name=keycloak_realm → all user/role API calls hit /admin/realms/ai-platform/...
+        This is the correct python-keycloak 3.x pattern; the old approach of setting
+        realm_name="master" then reassigning admin.realm_name caused users to land
+        in the master realm instead of the target realm.
+        """
         try:
-            # In python-keycloak 3.x, realm_name is used for the token URL.
-            # Authenticate against 'master' first, then switch to the target realm.
             self.admin = KeycloakAdmin(
                 server_url=settings.keycloak_url,
                 username=settings.keycloak_admin_user,
                 password=settings.keycloak_admin_password,
-                realm_name="master",
+                realm_name=settings.keycloak_realm,   # realm to manage (ai-platform)
+                user_realm_name="master",              # realm where the admin user lives
                 verify=False
             )
-            # Switch to target realm for all subsequent operations
-            self.admin.realm_name = settings.keycloak_realm
-            # Client name for client roles
-            self.client_name = "backend-client"
-            logger.info(f"Connected to Keycloak Admin via 'master' auth flow, targeting realm '{settings.keycloak_realm}'")
+            logger.info(f"Connected to Keycloak Admin (user_realm=master, managing '{settings.keycloak_realm}')")
         except Exception as e:
             logger.error(f"Failed to connect to Keycloak: {e}")
             self.admin = None
-            self.client_name = None
+
+    def _call(self, fn):
+        """Execute fn(); on invalid_grant (stale token after Keycloak restart), reconnect and retry once."""
+        try:
+            return fn()
+        except Exception as e:
+            if "invalid_grant" in str(e) or "Invalid refresh token" in str(e):
+                logger.info("Keycloak token expired — reconnecting and retrying...")
+                self._connect()
+                if not self.admin:
+                    raise Exception("Failed to reconnect to Keycloak Admin")
+                return fn()
+            raise
+
+    def user_exists(self, email: str) -> bool:
+        """Return True if a user with the given email already exists in Keycloak."""
+        if not self.admin:
+            raise Exception("Keycloak Admin not initialized")
+        users = self._call(lambda: self.admin.get_users({"email": email}))
+        return bool(users)
 
     def create_user(self, email: str, first_name: str = "", last_name: str = "", password: str = None, username: str = None) -> str:
         """
@@ -48,25 +75,24 @@ class KeycloakClientService:
 
         try:
             # Check if user exists
-            users = self.admin.get_users({"email": email})
+            users = self._call(lambda: self.admin.get_users({"email": email}))
             if users:
                 logger.info(f"User {email} already exists in Keycloak: {users[0]['id']}")
                 return users[0]['id']
 
             user_payload = {
                 "email": email,
-                "username": email, # Always use email as username for consistency
+                "username": email,
                 "firstName": first_name,
                 "lastName": last_name,
                 "enabled": True,
-                "emailVerified": False, # SMTP is configured, so we want real verification
+                "emailVerified": False,
             }
-            
-            # Create User
-            new_user_id = self.admin.create_user(user_payload)
-            
+
+            new_user_id = self._call(lambda: self.admin.create_user(user_payload))
+
             if password:
-                self.admin.set_user_password(user_id=new_user_id, password=password, temporary=False)
+                self._call(lambda: self.admin.set_user_password(user_id=new_user_id, password=password, temporary=False))
 
             logger.info(f"Created/Found Keycloak user: {new_user_id}")
             return new_user_id
@@ -104,21 +130,18 @@ class KeycloakClientService:
             return False
 
         try:
-            # Use provided client_id or get backend-client ID
             if not client_id:
-                client_id = self.admin.get_client_id(settings.keycloak_backend_client_id)
+                client_id = self._call(lambda: self.admin.get_client_id(settings.keycloak_backend_client_id))
                 if not client_id:
                     logger.error(f"Client '{settings.keycloak_backend_client_id}' not found in Keycloak realm '{settings.keycloak_realm}'")
                     return False
 
-            # Get the role object from the specific client
-            role = self.admin.get_client_role(client_id, role_name)
+            role = self._call(lambda: self.admin.get_client_role(client_id, role_name))
             if not role:
                 logger.error(f"Client role '{role_name}' not found in client '{settings.keycloak_backend_client_id}'")
                 return False
 
-            # Assign the role to the user at client level
-            self.admin.assign_client_role(user_id, client_id, [role])
+            self._call(lambda: self.admin.assign_client_role(user_id, client_id, [role]))
             logger.info(f"✅ Assigned client role '{role_name}' from '{settings.keycloak_backend_client_id}' to user {user_id} in realm '{settings.keycloak_realm}'")
             return True
 
@@ -141,14 +164,12 @@ class KeycloakClientService:
             raise Exception("Keycloak Admin not initialized")
 
         try:
-            # Get the realm role object
-            role = self.admin.get_realm_role(role_name)
+            role = self._call(lambda: self.admin.get_realm_role(role_name))
             if not role:
                 logger.error(f"Realm role '{role_name}' not found")
                 return False
 
-            # Assign the realm role to the user
-            self.admin.assign_realm_roles(user_id, [role])
+            self._call(lambda: self.admin.assign_realm_roles(user_id, [role]))
             logger.info(f"Assigned realm role '{role_name}' to user {user_id}")
             return True
 

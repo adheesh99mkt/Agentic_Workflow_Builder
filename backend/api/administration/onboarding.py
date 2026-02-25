@@ -182,9 +182,8 @@ async def signup(
     # 2. Create User in Keycloak
     try:
         from backend.services.profile.keycloak_client import keycloak_client_service as keycloak_client
-        # Check if user exists in Keycloak
-        existing_users = keycloak_client.admin.get_users({"email": request.email})
-        if existing_users:
+        # Check if user exists in Keycloak (uses _call for auto-reconnect on stale token)
+        if keycloak_client.user_exists(request.email):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="This email address is already registered in our identity system."

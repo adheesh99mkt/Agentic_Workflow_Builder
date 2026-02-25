@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useMemo } from 'react';
 import ReactFlow, {
     Controls,
@@ -11,6 +12,16 @@ import ReactFlow, {
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 
+// Import custom node types
+import AgentNode from './nodes/AgentNode';
+import VisualizationNode from './nodes/VisualizationNode';
+import SummaryNode from './nodes/SummaryNode';
+import InsightsNode from './nodes/InsightsNode';
+import ProfessionalNode from './nodes/ProfessionalNode';
+
+// Import workflow parser utility
+import { parseAgentWorkflow } from '../../utils/workflowParser';
+
 interface WorkflowGraphProps {
     workflow: any;
     interactive?: boolean;
@@ -22,6 +33,13 @@ const parseWorkflow = (wf: any) => {
     const edges: Edge[] = [];
 
     if (!wf) return { nodes, edges };
+
+    // Check if this is an agent workflow data structure
+    if (wf.agentId && wf.agentType) {
+        // This is an AgentWorkflowData structure, use the utility parser
+        const { nodes: agentNodes, edges: agentEdges } = parseAgentWorkflow(wf);
+        return { nodes: agentNodes, edges: agentEdges };
+    }
 
     // Heuristic: Check if 'nodes' array exists, or if keys are steps
     // Strategy: Treat top-level keys as node IDs if wf is an object and not an array
@@ -106,6 +124,15 @@ export function WorkflowGraph({ workflow, interactive = false }: WorkflowGraphPr
 
     const [nodes, , onNodesChange] = useNodesState(initialNodes);
     const [edges, , onEdgesChange] = useEdgesState(initialEdges);
+    
+    // Define custom node types
+    const nodeTypes = {
+        agent: AgentNode,
+        visualization: VisualizationNode,
+        summary: SummaryNode,
+        insights: InsightsNode,
+        professional: ProfessionalNode
+    };
 
     return (
         <div className="w-full h-[360px] sm:h-[500px] bg-secondary/20 rounded-lg border border-border overflow-hidden">
@@ -117,14 +144,10 @@ export function WorkflowGraph({ workflow, interactive = false }: WorkflowGraphPr
                 fitView
                 attributionPosition="bottom-right"
                 proOptions={{ hideAttribution: true }}
+                nodeTypes={nodeTypes}
             >
                 <Background color="#444" gap={16} />
                 <Controls showInteractive={interactive} />
-                <MiniMap
-                    nodeStrokeColor="#4dabf7"
-                    nodeColor="#2c2e33"
-                    maskColor="rgba(0,0,0,0.6)"
-                />
             </ReactFlow>
         </div>
     );

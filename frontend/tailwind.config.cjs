@@ -73,10 +73,6 @@ module.exports = {
                     DEFAULT: "hsl(var(--vintage))",
                     foreground: "hsl(var(--vintage-foreground))",
                 },
-                ocean: {
-                    DEFAULT: "hsl(var(--ocean))",
-                    foreground: "hsl(var(--ocean-foreground))",
-                },
             },
         },
     },

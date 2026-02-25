@@ -15,8 +15,16 @@ export interface TableMetadata {
     columns: Record<string, ColumnMetadata>;
 }
 
+export interface ViewMetadata {
+    definition: string;
+    based_on: string[];
+    description: string;
+    columns: Record<string, ColumnMetadata>;
+}
+
 export interface SchemaMetadata {
-    tables: Record<string, TableMetadata>;
+    tables?: Record<string, TableMetadata>;
+    views: Record<string, ViewMetadata>;
 }
 
 export interface SchemaResponse {
@@ -121,4 +129,39 @@ export interface SchemaStatistics {
     total_relationships: number;
     explicit_relationships: number;
     inferred_relationships: number;
+}
+
+// ========== Agent Workflow Types ==========
+
+export interface AgentWorkflowData {
+    agentId: string;
+    agentType: 'report' | 'analysis' | 'domain_expert';
+    agentSpec: object;
+    subAgents?: {
+        visualization?: {
+            id: string;
+            status: 'pending' | 'running' | 'completed' | 'failed';
+            config: object;
+        };
+        summary?: {
+            id: string;
+            status: 'pending' | 'running' | 'completed' | 'failed';
+            config: object;
+        };
+        insights?: {
+            id: string;
+            status: 'pending' | 'running' | 'completed' | 'failed';
+            config: object;
+        };
+        professional?: {
+            id: string;
+            status: 'pending' | 'running' | 'completed' | 'failed';
+            config: object;
+        };
+    };
+    connections?: Array<{
+        source: string;
+        target: string;
+        type: 'data_flow' | 'control_flow';
+    }>;
 }

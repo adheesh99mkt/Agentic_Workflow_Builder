@@ -70,14 +70,27 @@ class ReportAgentEngine(AgentEngine):
         # Step 3: Schema matching
         matched_schema = await self._match_schema(intent, context.schema_metadata)
         
-        # Step 4: Generate SQL with optimization (db_type + column type hints)
+        # Step 4: Generate SQL — primary via icap-mcp, fallback to local LLM
         db_type = get_decrypted_db_config(context.db_config).get("type", "postgresql").lower() if context.db_config else "postgresql"
-        sql_query = await self._generate_sql_enhanced(
-            intent,
-            matched_schema,
-            context.schema_metadata,
-            db_type
-        )
+        filtered_schema = self._filter_relevant_tables(context.user_input, context.schema_metadata)
+        sql_query = None
+        try:
+            from backend.services.studio.icap_mcp_client import icap_mcp_client
+            sql_query = await icap_mcp_client.generate_sql(
+                query=intent.get("original_request") or context.user_input,
+                tenant_id=context.workspace_id,
+                views=filtered_schema.get("views", {}),
+            )
+            logger.info("SQL generated via icap-mcp")
+        except Exception as e:
+            logger.warning(f"icap-mcp SQL generation failed, falling back to local LLM: {e}")
+        if not sql_query:
+            sql_query = await self._generate_sql_enhanced(
+                intent,
+                matched_schema,
+                context.schema_metadata,
+                db_type
+            )
 
         # Step 5: Validate SQL (3-step process)
         validation_result = await self._validate_sql_comprehensive(
@@ -167,12 +180,24 @@ class ReportAgentEngine(AgentEngine):
                 db_reader = await self._create_db_reader(db_config_dict)
                 
                 try:
-                    # Connect
-                    await db_reader.connect()
-                    
-                    # Execute query
+                    # Execute query — primary via icap-postgres-mcp, fallback to direct DB reader
                     start_time = time.time()
-                    result = await db_reader.execute_query(workflow.sql_query)
+                    result = None
+                    try:
+                        from backend.services.studio.icap_mcp_client import icap_mcp_client
+                        from backend.adapters.base import QueryResult as _QR
+                        mcp_result = await icap_mcp_client.execute_sql(workflow.sql_query)
+                        result = _QR(
+                            columns=mcp_result["columns"],
+                            rows=mcp_result["rows"],
+                            row_count=mcp_result["row_count"],
+                            execution_time_ms=int((time.time() - start_time) * 1000),
+                        )
+                        logger.info(f"Query executed via icap-postgres-mcp — {result.row_count} rows")
+                    except Exception as mcp_err:
+                        logger.warning(f"icap-postgres-mcp execution failed, falling back to direct DB: {mcp_err}")
+                        await db_reader.connect()
+                        result = await db_reader.execute_query(workflow.sql_query)
                     execution_time = int((time.time() - start_time) * 1000)
                     
                     # Generate summary
@@ -440,6 +465,7 @@ Requirements:
 7. Handle NULL values appropriately
 8. Apply type casts shown in "Column Type Notes" above (if any)
 9. CRITICAL: Do NOT invent or assume join columns. If a join condition uses a column not listed in the schema, remove that join entirely and restructure the query to only use tables you can actually join.
+10. STRICT: Only query database VIEWS (prefix public.view_name) — NEVER reference raw tables.
 
 Return ONLY the SQL query, no explanation, no markdown, no JSON:
 """
@@ -879,21 +905,22 @@ Provide a brief 1-2 sentence summary:
         schema_metadata: Dict[str, Any]
     ) -> Dict[str, Any]:
         """
-        Filter schema to only include tables relevant to the user's request
-        Uses keyword-based semantic matching
+        Filter schema to only include VIEWS relevant to the user's request.
+        Tables are never used — agents strictly query views from the configured DB.
+        Uses keyword-based semantic matching on view names and column names.
         """
         if not schema_metadata or not isinstance(schema_metadata, dict):
             return schema_metadata
-        
-        tables = schema_metadata.get("tables", {})
-        if not tables:
-            return schema_metadata
-        
+
+        views = schema_metadata.get("views", {})
+        if not views:
+            logger.warning("No views found in schema_metadata — agent has no schema to work with")
+            return {"views": {}}
+
         # Extract keywords from user input
         user_lower = user_input.lower()
         keywords = set()
-        
-        # Common business terms and their variations
+
         keyword_patterns = {
             'invoice': ['invoice', 'bill', 'billing', 'payment'],
             'customer': ['customer', 'client', 'buyer', 'account'],
@@ -908,78 +935,58 @@ Provide a brief 1-2 sentence summary:
             'vendor': ['vendor', 'supplier', 'provider'],
             'revenue': ['revenue', 'sales', 'income', 'earnings'],
             'expense': ['expense', 'cost', 'spending'],
+            'location': ['location', 'site', 'branch', 'place'],
+            'document': ['document', 'doc', 'file', 'record'],
+            'gl': ['gl', 'general ledger', 'account', 'ledger'],
+            'tenant': ['tenant', 'workspace', 'organisation', 'organization'],
         }
-        
-        # Extract keywords from user input
+
         for base_keyword, variations in keyword_patterns.items():
             for variation in variations:
                 if variation in user_lower:
                     keywords.add(base_keyword)
                     keywords.update(variations)
-        
-        # If no specific keywords found, include all tables (fallback)
+
+        # If no specific keywords found, return all views (safe fallback)
         if not keywords:
-            logger.debug("No specific keywords found, including all tables")
-            return schema_metadata
-        
-        # Score each table based on relevance
-        table_scores = {}
-        for table_name, table_info in tables.items():
+            logger.debug("No specific keywords found — returning all views")
+            return {"views": views, "_user_relationships": schema_metadata.get("_user_relationships", [])}
+
+        # Score each view by relevance
+        view_scores = {}
+        for view_name, view_info in views.items():
             score = 0
-            table_lower = table_name.lower()
-            
-            # Check table name
+            view_lower = view_name.lower()
+
             for keyword in keywords:
-                if keyword in table_lower:
+                if keyword in view_lower:
                     score += 10
-            
-            # Check column names
-            columns = table_info.get("columns", {})
+
+            columns = view_info.get("columns", {})
             for col_name in columns.keys():
                 col_lower = col_name.lower()
                 for keyword in keywords:
                     if keyword in col_lower:
                         score += 2
-            
-            # Check foreign key relationships (related tables are important)
-            for col_name, col_info in columns.items():
-                if isinstance(col_info, dict) and col_info.get("foreign_key"):
-                    fk = col_info.get("foreign_key", {})
-                    ref_table = fk.get("references_table", "").lower()
-                    for keyword in keywords:
-                        if keyword in ref_table:
-                            score += 5
-            
+
             if score > 0:
-                table_scores[table_name] = score
-        
-        # If no tables matched, return all (fallback)
-        if not table_scores:
-            logger.debug("No tables matched keywords, including all tables")
-            return schema_metadata
-        
-        # Select top relevant tables (max 10 to keep token usage low)
-        sorted_tables = sorted(table_scores.items(), key=lambda x: x[1], reverse=True)
-        relevant_table_names = [name for name, score in sorted_tables[:10]]
-        
-        # Also include tables referenced by foreign keys (for JOIN capability)
-        extended_tables = set(relevant_table_names)
-        for table_name in relevant_table_names:
-            table_info = tables.get(table_name, {})
-            columns = table_info.get("columns", {})
-            for col_info in columns.values():
-                if isinstance(col_info, dict) and col_info.get("foreign_key"):
-                    ref_table = col_info["foreign_key"].get("references_table")
-                    if ref_table and ref_table in tables:
-                        extended_tables.add(ref_table)
-        
-        # Build filtered schema
-        filtered_tables = {name: tables[name] for name in extended_tables if name in tables}
-        
-        logger.info(f"Filtered schema: {len(filtered_tables)}/{len(tables)} tables based on keywords: {keywords}")
-        
+                view_scores[view_name] = score
+
+        # If no views matched, return all views (safe fallback)
+        if not view_scores:
+            logger.debug("No views matched keywords — returning all views")
+            return {"views": views, "_user_relationships": schema_metadata.get("_user_relationships", [])}
+
+        # Top 10 most relevant views
+        sorted_views = sorted(view_scores.items(), key=lambda x: x[1], reverse=True)
+        relevant_view_names = {name for name, _ in sorted_views[:10]}
+        filtered_views = {name: views[name] for name in relevant_view_names if name in views}
+
+        logger.info(f"Filtered to {len(filtered_views)}/{len(views)} views based on keywords: {keywords}")
+
         return {
-            "tables": filtered_tables
+            "views": filtered_views,
+            "_user_relationships": schema_metadata.get("_user_relationships", []),
         }
     
     def _create_schema_summary(self, schema_metadata: Dict[str, Any]) -> str:
@@ -990,14 +997,21 @@ Provide a brief 1-2 sentence summary:
         if not schema_metadata or not isinstance(schema_metadata, dict):
             return "No schema available"
         
+        views = schema_metadata.get("views", {})
         tables = schema_metadata.get("tables", {})
-        if not tables:
-            return "No tables available"
+        
+        # Prioritize views over tables
+        all_entities = {}
+        all_entities.update(views)  # Views first
+        all_entities.update(tables)  # Tables second
+        
+        if not all_entities:
+            return "No views or tables available"
 
         # matched_schema stores tables as a list of {table_name, columns}; handle both formats
-        if isinstance(tables, list):
+        if isinstance(all_entities, list):
             lines = []
-            for t in tables:
+            for t in all_entities:
                 if isinstance(t, dict) and "table_name" in t:
                     cols = t.get("columns", [])
                     if isinstance(cols, list):
@@ -1009,12 +1023,12 @@ Provide a brief 1-2 sentence summary:
                     else:
                         col_str = str(cols)
                     lines.append(f"• {t['table_name']}: {col_str}")
-            return "\n".join(lines) if lines else "No tables available"
+            return "\n".join(lines) if lines else "No views or tables available"
 
         summary_lines = []
 
-        for table_name, table_info in tables.items():
-            columns = table_info.get("columns", {})
+        for entity_name, entity_info in all_entities.items():
+            columns = entity_info.get("columns", {})
             
             # Collect column information with metadata
             column_items = list(columns.items())[:15]
@@ -1052,26 +1066,27 @@ Provide a brief 1-2 sentence summary:
             if len(columns) > 15:
                 col_summary += f" ... +{len(columns) - 15} more"
             
-            # Build table line
-            table_line = f"• {table_name}: {col_summary}"
+            # Build entity line (using entity_name instead of table_name)
+            entity_line = f"• {entity_name}: {col_summary}"
             
             # Add foreign key relationships on separate line for clarity
             if fk_info:
-                table_line += f"\n  ↳ Relationships: {', '.join(fk_info)}"
+                entity_line += f"\n  ↳ Relationships: {', '.join(fk_info)}"
 
-            # Include user-defined relationships for this table
+            # Include user-defined relationships for this entity
             user_rels = schema_metadata.get("_user_relationships", [])
             user_rel_strs = [
                 f"{r['from_column']}→{r['to_table']}.{r['to_column']}"
                 for r in user_rels
-                if r.get("from_table") == table_name
+                if r.get("from_table") == entity_name
             ]
             if user_rel_strs:
-                table_line += f"\n  ↳ User-defined FK: {', '.join(user_rel_strs)}"
+                entity_line += f"\n  ↳ User-defined FK: {', '.join(user_rel_strs)}"
 
-            summary_lines.append(table_line)
+            summary_lines.append(entity_line)
 
-        return "\n".join(summary_lines)
+        header = "NOTE: Only database VIEWS are available — never reference raw tables directly.\n"
+        return header + "\n".join(summary_lines)
 
     def _categorize_error(self, error_message: str) -> str:
         """

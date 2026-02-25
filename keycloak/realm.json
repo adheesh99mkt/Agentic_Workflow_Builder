@@ -2,6 +2,8 @@
   "realm": "ai-platform",
   "enabled": true,
   "displayName": "AI Platform",
+  "loginTheme": "ai-platform-theme",
+  "accountTheme": "ai-platform-theme",
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "registrationAllowed": true,
@@ -10,12 +12,17 @@
   "resetPasswordAllowed": true,
   "sslRequired": "none",
   "accessTokenLifespan": 1800,
+
   "clients": [
     {
       "clientId": "frontend-client",
       "name": "Frontend Client",
       "enabled": true,
       "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
       "redirectUris": [
         "http://localhost:3000/*",
         "http://localhost:5173/*"
@@ -23,11 +30,7 @@
       "webOrigins": [
         "http://localhost:3000",
         "http://localhost:5173"
-      ],
-      "standardFlowEnabled": true,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
-      "protocol": "openid-connect"
+      ]
     },
     {
       "clientId": "backend-client",
@@ -35,43 +38,41 @@
       "enabled": true,
       "publicClient": false,
       "secret": "se2j641SeUdDLDOW4r5wFSSBy6bljrXI",
-      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
-      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
       "redirectUris": [
         "http://localhost:8000/*"
       ]
     }
   ],
+
   "roles": {
     "realm": [
       {
         "name": "platform_admin",
-        "description": "Platform Administrator - Full access"
-      },
-      {
-        "name": "consumer_admin",
-        "description": "Consumer Administrator"
-      },
-      {
-        "name": "workspace_admin",
-        "description": "Workspace Administrator"
-      },
-      {
-        "name": "workspace_user",
-        "description": "Workspace User"
-      },
-      {
-        "name": "workspace_analyst",
-        "description": "Workspace Analyst"
-      },
-      {
-        "name": "workspace_viewer",
-        "description": "Workspace Viewer (read-only)"
+        "description": "Platform Administrator — full system access"
       }
-    ]
+    ],
+    "client": {
+      "backend-client": [
+        {
+          "name": "consumer_admin",
+          "description": "Consumer Administrator — manages consumer org and its apps"
+        },
+        {
+          "name": "workspace_admin",
+          "description": "Workspace Administrator — manages a single workspace"
+        },
+        {
+          "name": "workspace_user",
+          "description": "Workspace User — standard member of a workspace"
+        }
+      ]
+    }
   },
+
   "users": [
     {
       "username": "admin@platform.com",
