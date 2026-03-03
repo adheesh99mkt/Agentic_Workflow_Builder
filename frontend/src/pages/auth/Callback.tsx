@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import axios from 'axios';
 import { useAuthStore } from '../../lib/auth';
+import Loader from '../../components/ui/loader';
 
 export function Callback() {
     const navigate = useNavigate();
@@ -59,12 +59,6 @@ export function Callback() {
     }, [location, navigate, init]);
 
     return (
-        <div className="min-h-screen h-[100dvh] bg-slate-50 flex items-center justify-center px-4">
-            <div className="text-center space-y-4">
-                <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto" />
-                <h2 className="text-xl font-semibold text-slate-800">Authenticating...</h2>
-                <p className="text-slate-500">Completing your secure sign-in</p>
-            </div>
-        </div>
+        <Loader message="Authenticating..." submessage="Completing your secure sign-in" />
     );
 }

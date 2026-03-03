@@ -16,11 +16,12 @@ import {
     LogOut,
     ChevronLeft,
     ChevronRight,
-    Plus,
+    // Plus,
     Key,
     Server,
     ChevronDown
 } from 'lucide-react';
+import Loader from '../ui/loader';
 
 // Define MenuItem type locally to avoid import conflicts
 interface MenuItem {
@@ -100,12 +101,8 @@ export function Sidebar() {
     // Show loading state
     if (isLoading) {
         return (
-            <aside className="fixed inset-y-0 left-0 z-50 h-[100svh] w-72 bg-card border-r border-border flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                    <p className="mt-2 text-sm text-muted-foreground">Loading menu...</p>
-                </div>
-            </aside>
+            <Loader message="Loading..." submessage="Reading your permissions..." />
+            
         );
     }
 
@@ -127,12 +124,12 @@ export function Sidebar() {
         });
     };
 
-    const handleNewChat = () => {
-        navigate('/chat/new');
-        if (window.matchMedia('(max-width: 767px)').matches && sidebarOpen) {
-            toggleSidebar();
-        }
-    };
+    // const handleNewChat = () => {
+    //     navigate('/chat/new');
+    //     if (window.matchMedia('(max-width: 767px)').matches && sidebarOpen) {
+    //         toggleSidebar();
+    //     }
+    // };
 
     const handleLogout = () => {
         logout();
@@ -163,7 +160,7 @@ export function Sidebar() {
                 className={cn(
                     "fixed inset-y-0 left-0 z-50 h-[100svh] overflow-hidden bg-card border-r border-border transition-[transform,width] duration-300 flex shrink-0 flex-col shadow-sm md:static md:z-auto",
                     sidebarOpen
-                        ? "translate-x-0 w-72 max-w-[86vw] md:max-w-none md:w-72"
+                        ? "translate-x-0 w-72 max-w-[86vw] md:w-60"
                         : "-translate-x-full w-0 md:translate-x-0 md:w-16"
                 )}
             >
@@ -172,11 +169,11 @@ export function Sidebar() {
                     {sidebarOpen ? (
                         <div className="flex w-full min-w-0 items-center justify-between gap-2 px-1 sm:px-2">
                             <div className="flex min-w-0 items-center gap-2">
-                                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                                    <Bot className="w-5 h-5 text-primary-foreground" />
+                                <div className="w-8 h-8 rounded-md flex items-center justify-center">
+                                    <img src='../../public/SGS_AI_new.png' className="w-8 h-8" />
                                 </div>
                                 <span className="truncate font-bold text-base sm:text-lg tracking-tight">
-                                    AI Agent Builder
+                                    AI Platform
                                 </span>
                             </div>
                             <button
@@ -191,28 +188,28 @@ export function Sidebar() {
                         <button
                             onClick={toggleSidebar}
                             aria-label="Expand sidebar"
-                            className="group w-11 h-11 bg-primary rounded-lg flex items-center justify-center transition-colors"
+                            className="group w-12 h-12 rounded-md flex items-center justify-center transition-colors"
                         >
-                            <Bot className="w-5 h-5 text-primary-foreground group-hover:hidden" />
-                            <ChevronRight className="w-5 h-5 text-primary-foreground hidden group-hover:block" />
+                            <img src='../../public/SGS_AI_new.png' className="w-8 h-8" />
+                            <ChevronRight className="w-8 h-8  hidden group-hover:block" />
                         </button>
                     )}
                 </div>
 
                 {/* New Session Button */}
-                <div className="p-3">
+                {/* <div className="p-3">
                     <Button
                         onClick={handleNewChat}
                         className={cn(
                             "w-full flex items-center gap-2 justify-center transition-all",
-                            !sidebarOpen && "px-0 w-11 h-11 mx-auto rounded-full"
+                            !sidebarOpen && "px-0 w-11 h-11 mx-auto rounded-md"
                         )}
                         variant="default"
                     >
                         <Plus className="w-4 h-4" />
                         {sidebarOpen && <span>New Session</span>}
                     </Button>
-                </div>
+                </div> */}
 
                 {/* Scrollable Content */}
                 <div className="custom-scroll flex-1 overflow-y-auto py-2 space-y-4">
@@ -226,7 +223,7 @@ export function Sidebar() {
                                 {/* Category Header */}
                                 <div
                                     className={cn(
-                                        "flex min-h-11 items-center gap-3 px-3 py-2.5 rounded-md transition-all text-sm font-medium cursor-pointer",
+                                        "flex items-center gap-2 px-2 py-1.5 rounded-md transition-all text-sm font-medium cursor-pointer",
                                         "text-muted-foreground hover:bg-muted hover:text-foreground",
                                         !sidebarOpen && "justify-center px-0 w-11 h-11 mx-auto"
                                     )}
@@ -300,7 +297,7 @@ export function Sidebar() {
                         "flex min-h-11 items-center gap-3 px-2 py-2 rounded-md hover:bg-muted transition-colors cursor-pointer",
                         !sidebarOpen && "justify-center px-0"
                     )}>
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-primary-foreground font-bold text-xs uppercase">
+                        <div className="w-8 h-8 rounded-md bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-primary-foreground font-bold text-xs uppercase">
                             {user?.name?.[0] || 'U'}
                         </div>
 

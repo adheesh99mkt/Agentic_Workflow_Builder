@@ -94,9 +94,15 @@ export function Schema() {
         ) as unknown as Record<string, TableMetadata>;
 
         try {
+            // Merge DB views from the scan with any existing custom views (manual ones not in DB)
+            const dbViews = scannedMetadata.views || {};
+            const existingCustomViews = schemaData?.schema_metadata?.views || {};
+            const customOnlyViews = Object.fromEntries(
+                Object.entries(existingCustomViews).filter(([name]) => !dbViews[name])
+            );
             const schemaWithViews: SchemaMetadata = {
                 tables: filteredTables,
-                views: schemaData?.schema_metadata?.views || {}
+                views: { ...customOnlyViews, ...dbViews }
             };
             await updateManual.mutateAsync(schemaWithViews);
             setScannedMetadata(null);
@@ -192,6 +198,23 @@ export function Schema() {
         }
     };
 
+    const handleSyncViews = async () => {
+        const dbViews = dbViewsData?.views || {};
+        const existingCustomViews = schemaData?.schema_metadata?.views || {};
+        // Keep custom views (manually created ones not coming from DB)
+        const customOnlyViews = Object.fromEntries(
+            Object.entries(existingCustomViews).filter(([name]) => !dbViews[name])
+        );
+        try {
+            await updateManual.mutateAsync({
+                ...schemaData!.schema_metadata,
+                views: { ...customOnlyViews, ...dbViews }
+            });
+        } catch (e: any) {
+            setScanError(e.response?.data?.detail || e.message);
+        }
+    };
+
     const handleDeleteCustomView = async (viewName: string) => {
         if (!confirm(`Remove custom view "${viewName}"?`)) return;
         try {
@@ -233,7 +256,7 @@ export function Schema() {
                             <button
                                 onClick={handleEditExisting}
                                 disabled={tables.length === 0}
-                                className="bg-secondary text-secondary-foreground px-6 h-11 rounded-2xl font-bold hover:bg-muted transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                                className="bg-secondary text-secondary-foreground px-6 h-11 rounded-md font-bold hover:bg-muted transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                                 <Settings2 className="w-5 h-5" />
                                 Manage Tables
@@ -241,7 +264,7 @@ export function Schema() {
                             <button
                                 onClick={handleIntrospect}
                                 disabled={scanSchema.isPending}
-                                className="bg-primary text-primary-foreground px-6 h-11 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                                className="bg-primary text-primary-foreground px-6 h-11 rounded-md font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                                 {scanSchema.isPending ? (
                                     <RefreshCcw className="w-5 h-5 animate-spin" />
@@ -256,30 +279,44 @@ export function Schema() {
                         <button
                             onClick={() => { setIsRelModalOpen(true); setRelError(null); }}
                             disabled={tables.length === 0}
-                            className="bg-primary text-primary-foreground px-6 h-11 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                            className="bg-primary text-primary-foreground px-6 h-11 rounded-md font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                             <Plus className="w-5 h-5" />
                             Add Relationship
                         </button>
                     )}
                     {activeTab === 'views' && (
-                        <button
-                            onClick={() => { setIsViewModalOpen(true); setViewError(null); setViewForm({ name: '', sql: '' }); setViewSelectedTables([]); }}
-                            className="bg-primary text-primary-foreground px-6 h-11 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2"
-                        >
-                            <Plus className="w-5 h-5" />
-                            Create View
-                        </button>
+                        <>
+                            <button
+                                onClick={handleSyncViews}
+                                disabled={updateManual.isPending || !dbViewsData?.views || Object.keys(dbViewsData.views).length === 0}
+                                className="bg-secondary text-secondary-foreground px-6 h-11 rounded-md font-bold hover:bg-muted transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                {updateManual.isPending ? (
+                                    <RefreshCcw className="w-5 h-5 animate-spin" />
+                                ) : (
+                                    <RefreshCcw className="w-5 h-5" />
+                                )}
+                                Sync Views from DB
+                            </button>
+                            <button
+                                onClick={() => { setIsViewModalOpen(true); setViewError(null); setViewForm({ name: '', sql: '' }); setViewSelectedTables([]); }}
+                                className="bg-primary text-primary-foreground px-6 h-11 rounded-md font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2"
+                            >
+                                <Plus className="w-5 h-5" />
+                                Create View
+                            </button>
+                        </>
                     )}
                 </div>
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-1 mb-8 bg-muted/40 p-1 rounded-2xl w-fit border border-border">
+            <div className="flex gap-1 mb-8 bg-muted/40 p-1 rounded-md w-fit border border-border">
                 <button
                     onClick={() => setActiveTab('tables')}
                     className={cn(
-                        "flex items-center gap-2 px-5 h-9 rounded-xl text-sm font-semibold transition-all",
+                        "flex items-center gap-2 px-5 h-9 rounded-md text-sm font-semibold transition-all",
                         activeTab === 'tables'
                             ? "bg-card shadow text-foreground border border-border"
                             : "text-muted-foreground hover:text-foreground"
@@ -288,13 +325,13 @@ export function Schema() {
                     <Database className="w-4 h-4" />
                     Tables
                     {tables.length > 0 && (
-                        <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">{tables.length}</span>
+                        <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-bold">{tables.length}</span>
                     )}
                 </button>
                 <button
                     onClick={() => setActiveTab('views')}
                     className={cn(
-                        "flex items-center gap-2 px-5 h-9 rounded-xl text-sm font-semibold transition-all",
+                        "flex items-center gap-2 px-5 h-9 rounded-md text-sm font-semibold transition-all",
                         activeTab === 'views'
                             ? "bg-card shadow text-foreground border border-border"
                             : "text-muted-foreground hover:text-foreground"
@@ -303,13 +340,13 @@ export function Schema() {
                     <Eye className="w-4 h-4" />
                     Views
                     {dbViewsData?.views && Object.keys(dbViewsData.views).length > 0 && (
-                        <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">{Object.keys(dbViewsData.views).length}</span>
+                        <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-bold">{Object.keys(dbViewsData.views).length}</span>
                     )}
                 </button>
                 <button
                     onClick={() => setActiveTab('relationships')}
                     className={cn(
-                        "flex items-center gap-2 px-5 h-9 rounded-xl text-sm font-semibold transition-all",
+                        "flex items-center gap-2 px-5 h-9 rounded-md text-sm font-semibold transition-all",
                         activeTab === 'relationships'
                             ? "bg-card shadow text-foreground border border-border"
                             : "text-muted-foreground hover:text-foreground"
@@ -318,7 +355,7 @@ export function Schema() {
                     <Link2 className="w-4 h-4" />
                     Relationships
                     {relationships.length > 0 && (
-                        <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">{relationships.length}</span>
+                        <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-bold">{relationships.length}</span>
                     )}
                 </button>
             </div>
@@ -326,7 +363,7 @@ export function Schema() {
             {/* Modals */}
             {isJsonModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-                    <div className="bg-card border border-border w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                    <div className="bg-card border border-border w-full max-w-2xl rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
                         <div className="p-4 sm:p-6 border-b flex justify-between items-center gap-3">
                             <div>
                                 <H1>Manual Schema Import</H1>
@@ -337,7 +374,7 @@ export function Schema() {
                             </Button>
                         </div>
                         <div className="custom-scroll p-4 sm:p-6 overflow-y-auto space-y-4">
-                            <div className="bg-blue-500/5 border border-blue-500/10 p-4 rounded-xl space-y-2">
+                            <div className="bg-blue-500/5 border border-blue-500/10 p-4 rounded-md space-y-2">
                                 <H4 className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase flex items-center gap-2">
                                     <Terminal className="w-3.5 h-3.5" /> pgAdmin Script
                                 </H4>
@@ -365,7 +402,7 @@ export function Schema() {
 
             {scannedMetadata && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-                    <div className="bg-card border border-border w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                    <div className="bg-card border border-border w-full max-w-4xl rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
                         <div className="p-4 sm:p-6 border-b flex justify-between items-center gap-3 bg-muted/20">
                             <div>
                                 <h1 className="text-xl font-bold">{isEditingExisting ? 'Manage Tables' : 'Tables Discovered'}</h1>
@@ -373,7 +410,7 @@ export function Schema() {
                                     {isEditingExisting ? "Toggle visibility of tables currently in your metadata." : "Select the tables you want the AI to be able to query."}
                                 </p>
                             </div>
-                            <button onClick={() => { setScannedMetadata(null); setTableSearch(''); }} className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-full">
+                            <button onClick={() => { setScannedMetadata(null); setTableSearch(''); }} className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-md">
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
@@ -383,7 +420,7 @@ export function Schema() {
                                 <input
                                     type="text"
                                     placeholder="Search tables..."
-                                    className="w-full pl-10 pr-4 h-11 bg-background border border-border rounded-xl text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                                    className="w-full pl-10 pr-4 h-11 bg-background border border-border rounded-md text-sm focus:ring-2 focus:ring-primary/20 outline-none"
                                     value={tableSearch}
                                     onChange={(e) => setTableSearch(e.target.value)}
                                     autoFocus
@@ -398,11 +435,11 @@ export function Schema() {
                                         const isSelected = selectedTables.has(name);
                                         return (
                                             <div key={name} onClick={() => toggleTableSelection(name)}
-                                                className={cn("p-4 border rounded-2xl cursor-pointer transition-all flex gap-4 group",
+                                                className={cn("p-4 border rounded-md cursor-pointer transition-all flex gap-4 group",
                                                     isSelected ? "bg-primary/5 border-primary shadow-sm" : "bg-muted/30 border-border border-dashed opacity-60 hover:opacity-100"
                                                 )}
                                             >
-                                                <div className={cn("w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border transition-all",
+                                                <div className={cn("w-6 h-6 rounded-md flex items-center justify-center shrink-0 border transition-all",
                                                     isSelected ? "bg-primary border-primary text-white" : "bg-card border-border group-hover:border-primary/50"
                                                 )}>
                                                     {isSelected && <Check className="w-4 h-4" />}
@@ -425,7 +462,7 @@ export function Schema() {
                             <div className="text-sm font-bold flex-1 order-1 sm:order-none">{selectedTables.size} tables selected for mapping</div>
                             <Button variant="outline" onClick={() => setScannedMetadata(null)} className="h-11 px-4 text-sm font-medium hover:text-foreground transition-colors">Cancel</Button>
                             <Button onClick={handleConfirmScan} disabled={selectedTables.size === 0 || updateManual.isPending}
-                                className="px-8 h-11 rounded-xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50">
+                                className="px-8 h-11 rounded-md font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50">
                                 {updateManual.isPending ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                                 Confirm & Save Metadata
                             </Button>
@@ -437,31 +474,31 @@ export function Schema() {
             {/* Add Relationship Modal */}
             {isRelModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-                    <div className="bg-card border border-border w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+                    <div className="bg-card border border-border w-full max-w-lg rounded-md shadow-2xl overflow-hidden flex flex-col">
                         <div className="p-5 border-b flex justify-between items-center">
                             <div>
                                 <h2 className="text-lg font-bold">Define Table Relationship</h2>
                                 <p className="text-sm text-muted-foreground mt-0.5">Help the AI understand how your tables connect.</p>
                             </div>
-                            <button onClick={() => setIsRelModalOpen(false)} className="h-9 w-9 inline-flex items-center justify-center hover:bg-muted rounded-full">
+                            <button onClick={() => setIsRelModalOpen(false)} className="h-9 w-9 inline-flex items-center justify-center hover:bg-muted rounded-md">
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
                         <div className="p-5 space-y-4">
                             {relError && (
-                                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-600 flex items-center gap-2">
+                                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-600 flex items-center gap-2">
                                     <AlertTriangle className="w-4 h-4 shrink-0" /> {relError}
                                 </div>
                             )}
 
-                            <div className="bg-muted/30 rounded-2xl p-4 space-y-4">
+                            <div className="bg-muted/30 rounded-md p-4 space-y-4">
                                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">From (child table)</p>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
                                         <label className="text-xs font-medium text-muted-foreground">Table</label>
                                         <select
-                                            className="w-full h-10 bg-background border border-border rounded-xl px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                                            className="w-full h-10 bg-background border border-border rounded-md px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
                                             value={relForm.from_table}
                                             onChange={e => setRelForm(f => ({ ...f, from_table: e.target.value, from_column: '' }))}
                                         >
@@ -472,7 +509,7 @@ export function Schema() {
                                     <div className="space-y-1.5">
                                         <label className="text-xs font-medium text-muted-foreground">Column</label>
                                         <select
-                                            className="w-full h-10 bg-background border border-border rounded-xl px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none disabled:opacity-50"
+                                            className="w-full h-10 bg-background border border-border rounded-md px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none disabled:opacity-50"
                                             value={relForm.from_column}
                                             onChange={e => setRelForm(f => ({ ...f, from_column: e.target.value }))}
                                             disabled={!relForm.from_table}
@@ -488,13 +525,13 @@ export function Schema() {
                                 <ArrowRight className="w-5 h-5 text-muted-foreground" />
                             </div>
 
-                            <div className="bg-muted/30 rounded-2xl p-4 space-y-4">
+                            <div className="bg-muted/30 rounded-md p-4 space-y-4">
                                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">To (parent / referenced table)</p>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
                                         <label className="text-xs font-medium text-muted-foreground">Table</label>
                                         <select
-                                            className="w-full h-10 bg-background border border-border rounded-xl px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                                            className="w-full h-10 bg-background border border-border rounded-md px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
                                             value={relForm.to_table}
                                             onChange={e => setRelForm(f => ({ ...f, to_table: e.target.value, to_column: '' }))}
                                         >
@@ -505,7 +542,7 @@ export function Schema() {
                                     <div className="space-y-1.5">
                                         <label className="text-xs font-medium text-muted-foreground">Column</label>
                                         <select
-                                            className="w-full h-10 bg-background border border-border rounded-xl px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none disabled:opacity-50"
+                                            className="w-full h-10 bg-background border border-border rounded-md px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none disabled:opacity-50"
                                             value={relForm.to_column}
                                             onChange={e => setRelForm(f => ({ ...f, to_column: e.target.value }))}
                                             disabled={!relForm.to_table}
@@ -522,7 +559,7 @@ export function Schema() {
                                 <input
                                     type="text"
                                     placeholder="e.g. Each invoice belongs to one tenant"
-                                    className="w-full h-10 bg-background border border-border rounded-xl px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                                    className="w-full h-10 bg-background border border-border rounded-md px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
                                     value={relForm.join_note}
                                     onChange={e => setRelForm(f => ({ ...f, join_note: e.target.value }))}
                                 />
@@ -543,20 +580,20 @@ export function Schema() {
             {/* Create View Modal */}
             {isViewModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-                    <div className="bg-card border border-border w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                    <div className="bg-card border border-border w-full max-w-2xl rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
                         <div className="p-5 border-b flex justify-between items-center">
                             <div>
                                 <h2 className="text-lg font-bold">Create Custom View</h2>
                                 <p className="text-sm text-muted-foreground mt-0.5">Define a SQL view to simplify complex queries for AI agents.</p>
                             </div>
-                            <button onClick={() => setIsViewModalOpen(false)} className="h-9 w-9 inline-flex items-center justify-center hover:bg-muted rounded-full">
+                            <button onClick={() => setIsViewModalOpen(false)} className="h-9 w-9 inline-flex items-center justify-center hover:bg-muted rounded-md">
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
                         <div className="custom-scroll p-5 overflow-y-auto flex-1 space-y-4">
                             {viewError && (
-                                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-sm text-red-600 flex items-center gap-2">
+                                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md text-sm text-red-600 flex items-center gap-2">
                                     <AlertTriangle className="w-4 h-4 shrink-0" /> {viewError}
                                 </div>
                             )}
@@ -566,7 +603,7 @@ export function Schema() {
                                 <input
                                     type="text"
                                     placeholder="e.g. customer_orders_summary"
-                                    className="w-full h-10 bg-background border border-border rounded-xl px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
+                                    className="w-full h-10 bg-background border border-border rounded-md px-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
                                     value={viewForm.name}
                                     onChange={e => setViewForm(f => ({ ...f, name: e.target.value }))}
                                     autoFocus
@@ -585,7 +622,7 @@ export function Schema() {
                                                     prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]
                                                 )}
                                                 className={cn(
-                                                    "text-xs px-3 h-8 rounded-xl border font-medium transition-all truncate text-left",
+                                                    "text-xs px-3 h-8 rounded-md border font-medium transition-all truncate text-left",
                                                     viewSelectedTables.includes(t)
                                                         ? "bg-primary/10 border-primary text-primary"
                                                         : "bg-background border-border text-muted-foreground hover:border-primary/50"
@@ -602,7 +639,7 @@ export function Schema() {
                                 <label className="text-xs font-medium text-muted-foreground">SQL Definition</label>
                                 <textarea
                                     placeholder="CREATE VIEW my_view AS&#10;SELECT ..."
-                                    className="w-full h-40 bg-background border border-border rounded-xl p-3 text-sm font-mono focus:ring-2 focus:ring-primary/20 outline-none resize-none"
+                                    className="w-full h-40 bg-background border border-border rounded-md p-3 text-sm font-mono focus:ring-2 focus:ring-primary/20 outline-none resize-none"
                                     value={viewForm.sql}
                                     onChange={e => setViewForm(f => ({ ...f, sql: e.target.value }))}
                                 />
@@ -622,7 +659,7 @@ export function Schema() {
 
             {/* Error */}
             {(error || scanError) && (
-                <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-600 dark:text-red-400">
+                <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-md flex items-center gap-3 text-red-600 dark:text-red-400">
                     <AlertTriangle className="w-5 h-5 shrink-0" />
                     <p className="text-sm font-medium">{scanError || "Failed to load schema information."}</p>
                 </div>
@@ -633,7 +670,7 @@ export function Schema() {
                 <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
                     {/* Sidebar */}
                     <div className="xl:col-span-1 space-y-6">
-                        <div className="bg-card border border-border rounded-3xl p-6 shadow-sm">
+                        <div className="bg-card border border-border rounded-md p-6 shadow-sm">
                             <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4">Schema Health</h3>
                             <div className="space-y-4">
                                 <div className="flex justify-between items-end">
@@ -653,7 +690,7 @@ export function Schema() {
                             </div>
                         </div>
 
-                        <div className="bg-blue-500/5 border border-blue-500/10 rounded-3xl p-6">
+                        <div className="bg-blue-500/5 border border-blue-500/10 rounded-md p-6">
                             <h3 className="text-sm font-bold text-blue-600 dark:text-blue-400 mb-2">Automated Extraction</h3>
                             <p className="text-xs text-blue-600/70 dark:text-blue-400/70 leading-relaxed">
                                 We pull constraints, indexes, and descriptions directly from your database's information_schema.
@@ -664,14 +701,14 @@ export function Schema() {
 
                     {/* Tables Grid */}
                     <div className="xl:col-span-3">
-                        <div className="bg-card border border-border rounded-3xl shadow-sm min-h-[600px] overflow-hidden">
+                        <div className="bg-card border border-border rounded-md shadow-sm min-h-[600px] overflow-hidden">
                             <div className="p-4 sm:p-6 border-b bg-muted/30 flex flex-wrap justify-between items-center gap-2">
                                 <h3 className="font-bold flex items-center gap-2">
                                     <Database className="w-5 h-5 text-primary" />
                                     Detected Tables
                                 </h3>
                                 {schemaData && (
-                                    <span className="text-[10px] font-bold bg-green-500/10 text-green-600 px-3 py-1 rounded-full inline-flex items-center gap-1.5 uppercase tracking-tighter">
+                                    <span className="text-[10px] font-bold bg-green-500/10 text-green-600 px-3 py-1 rounded-md inline-flex items-center gap-1.5 uppercase tracking-tighter">
                                         <CheckCircle className="w-3 h-3" /> Live Sync
                                     </span>
                                 )}
@@ -684,7 +721,7 @@ export function Schema() {
                                 </div>
                             ) : tables.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-32 text-center px-10">
-                                    <div className="w-20 h-20 bg-muted/50 rounded-full flex items-center justify-center mb-6">
+                                    <div className="w-20 h-20 bg-muted/50 rounded-md flex items-center justify-center mb-6">
                                         <TableIcon className="w-10 h-10 text-muted-foreground opacity-20" />
                                     </div>
                                     <h4 className="text-xl font-bold">No Tables Found</h4>
@@ -713,7 +750,7 @@ export function Schema() {
                                             <div className="mt-4 flex flex-wrap gap-2">
                                                 {table.columns && Object.entries(table.columns).slice(0, 10).map(([colName, colData], cIdx: number) => (
                                                     <div key={cIdx} className={cn(
-                                                        "flex items-center gap-1.5 text-[10px] bg-background border border-border px-2.5 py-1 rounded-lg",
+                                                        "flex items-center gap-1.5 text-[10px] bg-background border border-border px-2.5 py-1 rounded-md",
                                                         colData.primary_key && "border-amber-500/30 bg-amber-500/5",
                                                         colData.foreign_key?.is_fk && !colData.primary_key && "border-blue-500/30 bg-blue-500/5"
                                                     )}>
@@ -742,7 +779,7 @@ export function Schema() {
                 <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
                     {/* Sidebar */}
                     <div className="xl:col-span-1 space-y-6">
-                        <div className="bg-card border border-border rounded-3xl p-6 shadow-sm">
+                        <div className="bg-card border border-border rounded-md p-6 shadow-sm">
                             <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4">Views</h3>
                             <div className="space-y-4">
                                 <div className="flex justify-between items-end">
@@ -762,7 +799,7 @@ export function Schema() {
                             </div>
                         </div>
 
-                        <div className="bg-purple-500/5 border border-purple-500/10 rounded-3xl p-6">
+                        <div className="bg-purple-500/5 border border-purple-500/10 rounded-md p-6">
                             <h3 className="text-sm font-bold text-purple-600 dark:text-purple-400 mb-2">View Creation</h3>
                             <p className="text-xs text-purple-600/70 dark:text-purple-400/70 leading-relaxed">
                                 Click <strong>Create View</strong> above to define a SQL view across your tables. Custom views are tracked by the platform for AI query context.
@@ -772,7 +809,7 @@ export function Schema() {
 
                     {/* Views Table */}
                     <div className="xl:col-span-3">
-                        <div className="bg-card border border-border rounded-3xl shadow-sm min-h-[400px] overflow-hidden">
+                        <div className="bg-card border border-border rounded-md shadow-sm min-h-[400px] overflow-hidden">
                             <div className="p-4 sm:p-6 border-b bg-muted/30 flex items-center justify-between gap-2">
                                 <h3 className="font-bold flex items-center gap-2">
                                     <Eye className="w-5 h-5 text-primary" />
@@ -795,7 +832,7 @@ export function Schema() {
                                 </div>
                             ) : mergedViews.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-24 text-center px-10">
-                                    <div className="w-16 h-16 bg-muted/50 rounded-full flex items-center justify-center mb-5">
+                                    <div className="w-16 h-16 bg-muted/50 rounded-md flex items-center justify-center mb-5">
                                         <Eye className="w-8 h-8 text-muted-foreground opacity-20" />
                                     </div>
                                     <h4 className="text-lg font-bold">No Views Found</h4>
@@ -837,7 +874,7 @@ export function Schema() {
                                                 </div>
                                                 <div>
                                                     <span className={cn(
-                                                        "text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
+                                                        "text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider",
                                                         source === 'db'
                                                             ? "bg-green-500/10 text-green-700 dark:text-green-400"
                                                             : "bg-primary/10 text-primary"
@@ -850,7 +887,7 @@ export function Schema() {
                                                         <button
                                                             onClick={() => handleDeleteCustomView(name)}
                                                             disabled={updateManual.isPending}
-                                                            className="w-8 h-8 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-500 text-muted-foreground transition-all"
+                                                            className="w-8 h-8 rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-500 text-muted-foreground transition-all"
                                                             title="Remove custom view"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />
@@ -871,7 +908,7 @@ export function Schema() {
                 <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
                     {/* Sidebar */}
                     <div className="xl:col-span-1 space-y-6">
-                        <div className="bg-card border border-border rounded-3xl p-6 shadow-sm">
+                        <div className="bg-card border border-border rounded-md p-6 shadow-sm">
                             <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4">Relationships</h3>
                             <div className="space-y-4">
                                 <div className="flex justify-between items-end">
@@ -891,7 +928,7 @@ export function Schema() {
                             </div>
                         </div>
 
-                        <div className="bg-amber-500/5 border border-amber-500/15 rounded-3xl p-5">
+                        <div className="bg-amber-500/5 border border-amber-500/15 rounded-md p-5">
                             <h3 className="text-sm font-bold text-amber-700 dark:text-amber-400 mb-2">Why this matters</h3>
                             <p className="text-xs text-amber-700/70 dark:text-amber-400/70 leading-relaxed">
                                 Without FK definitions the AI guesses join columns and invents ones that don't exist (e.g., <code className="bg-amber-500/10 px-1 rounded">tenant_id</code>). Define relationships here to give the AI accurate join paths.
@@ -901,7 +938,7 @@ export function Schema() {
 
                     {/* Relationships table */}
                     <div className="xl:col-span-3">
-                        <div className="bg-card border border-border rounded-3xl shadow-sm min-h-[400px] overflow-hidden">
+                        <div className="bg-card border border-border rounded-md shadow-sm min-h-[400px] overflow-hidden">
                             <div className="p-4 sm:p-6 border-b bg-muted/30 flex items-center justify-between gap-2">
                                 <h3 className="font-bold flex items-center gap-2">
                                     <Link2 className="w-5 h-5 text-primary" />
@@ -916,7 +953,7 @@ export function Schema() {
                                 </div>
                             ) : relationships.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-24 text-center px-10">
-                                    <div className="w-16 h-16 bg-muted/50 rounded-full flex items-center justify-center mb-5">
+                                    <div className="w-16 h-16 bg-muted/50 rounded-md flex items-center justify-center mb-5">
                                         <Link2 className="w-8 h-8 text-muted-foreground opacity-20" />
                                     </div>
                                     <h4 className="text-lg font-bold">No Relationships Defined</h4>
@@ -948,7 +985,7 @@ export function Schema() {
                                                 </div>
                                                 <div>
                                                     <span className={cn(
-                                                        "text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
+                                                        "text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider",
                                                         rel.source === 'introspected'
                                                             ? "bg-green-500/10 text-green-700 dark:text-green-400"
                                                             : "bg-primary/10 text-primary"
@@ -961,7 +998,7 @@ export function Schema() {
                                                         <button
                                                             onClick={() => handleDeleteRelationship(rel.from_table, rel.from_column)}
                                                             disabled={deleteRelationship.isPending}
-                                                            className="w-8 h-8 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-500 text-muted-foreground transition-all"
+                                                            className="w-8 h-8 rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-500 text-muted-foreground transition-all"
                                                             title="Remove user-defined relationship"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />

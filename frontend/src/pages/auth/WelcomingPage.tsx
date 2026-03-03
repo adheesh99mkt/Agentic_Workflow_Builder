@@ -38,7 +38,7 @@ export function WelcomingPage() {
             </div>
 
             {/* Welcome Card — matches Keycloak form card style */}
-            <div className="relative p-5 sm:p-8 rounded-xl border border-border bg-card shadow-sm transition-all">
+            <div className="relative p-5 sm:p-8 rounded-md border border-border bg-card shadow-sm transition-all">
 
                 <div className="text-center space-y-4">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 text-sm font-semibold rounded-md tracking-widest"
@@ -59,7 +59,7 @@ export function WelcomingPage() {
 
             {/* Error Message */}
             {error && (
-                <div className="p-4 rounded-xl border flex items-start gap-3 text-sm bg-red-50 border-red-100 text-red-700">
+                <div className="p-4 rounded-md border flex items-start gap-3 text-sm bg-red-50 border-red-100 text-red-700">
                     <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                     <p>{error}</p>
                 </div>

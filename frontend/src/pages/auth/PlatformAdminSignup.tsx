@@ -173,7 +173,7 @@ export function PlatformAdminSignup() {
         subtitle="Special administrative access verification required"
       >
         <div className="space-y-6">
-          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+          <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
             <div className="flex items-start gap-3">
               <Shield className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
               <div>
@@ -187,7 +187,7 @@ export function PlatformAdminSignup() {
           </div>
 
           <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-red-100 text-red-700 text-xs font-semibold rounded-full mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-red-100 text-red-700 text-xs font-semibold rounded-md mb-4">
               <Timer className="w-3 h-3" />
               Time remaining: {formatTime(timer)}
             </div>
@@ -215,7 +215,7 @@ export function PlatformAdminSignup() {
             </div>
 
             {verificationError && (
-              <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs rounded-xl flex items-center gap-2">
+              <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs rounded-md flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 {verificationError}
               </div>
@@ -266,7 +266,7 @@ export function PlatformAdminSignup() {
             Back to verification
           </button>
 
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
             <div className="flex items-start gap-3">
               <Shield className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
               <div>
@@ -295,7 +295,7 @@ export function PlatformAdminSignup() {
             ))}
 
             {securityError && (
-              <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs rounded-xl flex items-center gap-2">
+              <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs rounded-md flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 {securityError}
               </div>
@@ -322,7 +322,7 @@ export function PlatformAdminSignup() {
         subtitle="Your administrative account is ready"
       >
         <div className="text-center space-y-6 py-4">
-          <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 bg-green-100 text-green-600 rounded-md flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-10 h-10" />
           </div>
           <div className="space-y-2">
@@ -334,7 +334,7 @@ export function PlatformAdminSignup() {
               you have full system access and responsibilities.
             </p>
           </div>
-          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-left">
+          <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 text-left">
             <h3 className="font-semibold text-yellow-800 mb-2">Important Notice</h3>
             <p className="text-sm text-yellow-700">
               As a platform administrator, you have complete control over the entire system. 
@@ -364,7 +364,7 @@ export function PlatformAdminSignup() {
           Back to security verification
         </button>
 
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+        <div className="bg-red-50 border border-red-200 rounded-md p-4">
           <div className="flex items-start gap-3">
             <Shield className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
             <div>
@@ -480,7 +480,7 @@ export function PlatformAdminSignup() {
           <Button
             type="submit"
             disabled={isLoading}
-            className="w-full h-11 text-sm font-bold rounded-xl mt-2"
+            className="w-full h-11 text-sm font-bold rounded-md mt-2"
           >
             {isLoading ? (
               <>

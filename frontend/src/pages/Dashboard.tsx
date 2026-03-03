@@ -20,8 +20,8 @@ export function Dashboard() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {stats.map((stat, i) => (
-                    <div key={i} className="p-5 sm:p-6 bg-card rounded-2xl border border-border flex items-center gap-4 transition-all hover:scale-[1.02]">
-                        <div className={`p-3 rounded-xl ${stat.bg} ${stat.color}`}>
+                    <div key={i} className="p-5 sm:p-6 bg-card rounded-md border border-border flex items-center gap-4 transition-all hover:scale-[1.02]">
+                        <div className={`p-3 rounded-md ${stat.bg} ${stat.color}`}>
                             <stat.icon className="w-6 h-6" />
                         </div>
                         <div>
@@ -38,8 +38,8 @@ export function Dashboard() {
                         <Activity className="w-6 h-6 text-primary" />
                         Execution Velocity
                     </h2>
-                    <div className="bg-card rounded-2xl border-border p-5 sm:p-8 h-72 sm:h-80 flex flex-col items-center justify-center text-muted-foreground border-dashed border-2">
-                        <div className="p-4 bg-secondary rounded-full mb-4">
+                    <div className="bg-card rounded-md border-border p-5 sm:p-8 h-72 sm:h-80 flex flex-col items-center justify-center text-muted-foreground border-dashed border-2">
+                        <div className="p-4 bg-secondary rounded-md mb-4">
                             <Activity className="w-8 h-8 opacity-20" />
                         </div>
                         <p className="text-sm">Real-time telemetry will appear here once agents begin executing.</p>

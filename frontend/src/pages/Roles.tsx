@@ -132,10 +132,10 @@ export function Roles() {
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {systemRoles.map((role) => (
-                            <div key={role.id} className="bg-muted/30 border border-border rounded-2xl p-6 flex flex-col justify-between">
+                            <div key={role.id} className="bg-muted/30 border border-border rounded-md p-6 flex flex-col justify-between">
                                 <div>
                                     <div className="flex justify-between items-start mb-4">
-                                        <div className="p-2 bg-muted rounded-lg">
+                                        <div className="p-2 bg-muted rounded-md">
                                             <Shield className="w-5 h-5 text-muted-foreground" />
                                         </div>
                                         <div className="px-2 py-1 bg-secondary rounded-md">
@@ -162,10 +162,10 @@ export function Roles() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {isLoading ? (
                         Array.from({ length: 3 }).map((_, i) => (
-                            <div key={i} className="bg-card border border-border h-48 rounded-2xl animate-pulse" />
+                            <div key={i} className="bg-card border border-border h-48 rounded-md animate-pulse" />
                         ))
                     ) : customRoles.length === 0 ? (
-                        <div className="col-span-full py-16 text-center bg-card border border-border border-dashed rounded-2xl">
+                        <div className="col-span-full py-16 text-center bg-card border border-border border-dashed rounded-md">
                             <Shield className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
                             <H3>No Custom Roles Yet</H3>
                             <P className="text-muted-foreground mt-1 max-w-sm mx-auto mb-6">
@@ -177,10 +177,10 @@ export function Roles() {
                         </div>
                     ) : (
                         customRoles.map((role) => (
-                            <div key={role.id} className="bg-card border border-border rounded-2xl p-6 flex flex-col justify-between hover:shadow-md transition-all">
+                            <div key={role.id} className="bg-card border border-border rounded-md p-6 flex flex-col justify-between hover:shadow-md transition-all">
                                 <div>
                                     <div className="flex justify-between items-start mb-4">
-                                        <div className="p-2 bg-primary/10 rounded-lg">
+                                        <div className="p-2 bg-primary/10 rounded-md">
                                             <Shield className="w-5 h-5 text-primary" />
                                         </div>
                                         <div className="flex gap-1">
@@ -207,13 +207,13 @@ export function Roles() {
             {/* Role Editor Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 text-foreground">
-                    <div className="bg-card w-full max-w-4xl max-h-[90vh] border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
+                    <div className="bg-card w-full max-w-4xl max-h-[90vh] border border-border rounded-md shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
                         <div className="p-4 sm:p-6 border-b border-border flex justify-between items-center gap-3 bg-muted/20">
                             <div>
                                 <h2 className="text-xl sm:text-2xl font-bold">{editingRole ? 'Edit Role' : 'Create New Role'}</h2>
                                 <p className="text-sm text-muted-foreground">Select the routes and features this role can access.</p>
                             </div>
-                            <Button onClick={() => setIsModalOpen(false)} variant="ghost" size="icon" className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-full">
+                            <Button onClick={() => setIsModalOpen(false)} variant="ghost" size="icon" className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-md">
                                 <X className="w-5 h-5" />
                             </Button>
                         </div>
@@ -275,12 +275,12 @@ export function Roles() {
                                                     key={p.id}
                                                     onClick={() => togglePermission(p.id)}
                                                     className={cn(
-                                                        "group p-4 border rounded-xl cursor-pointer transition-all flex items-start gap-4 hover:border-primary/50",
+                                                        "group p-4 border rounded-md cursor-pointer transition-all flex items-start gap-4 hover:border-primary/50",
                                                         isSelected ? "bg-primary/5 border-primary shadow-sm ring-1 ring-primary/20" : "bg-card border-border border-dashed"
                                                     )}
                                                 >
                                                     <div className={cn(
-                                                        "p-2 rounded-lg transition-colors",
+                                                        "p-2 rounded-md transition-colors",
                                                         isSelected ? "bg-primary text-white" : "bg-muted text-muted-foreground group-hover:bg-muted/80"
                                                     )}>
                                                         <Icon className="w-4 h-4" />

@@ -27,7 +27,7 @@ const ONBOARDING_STEPS = [
             <label className="text-sm font-medium">Full Name</label>
             <input 
               type="text" 
-              className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              className="w-full px-4 py-3 border border-input rounded-md focus:ring-2 focus:ring-primary focus:border-transparent"
               placeholder="Enter your full name"
             />
           </div>
@@ -36,7 +36,7 @@ const ONBOARDING_STEPS = [
             <label className="text-sm font-medium">Email Address</label>
             <input 
               type="email" 
-              className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              className="w-full px-4 py-3 border border-input rounded-md focus:ring-2 focus:ring-primary focus:border-transparent"
               placeholder="your.email@example.com"
             />
           </div>
@@ -66,14 +66,14 @@ const ONBOARDING_STEPS = [
             <label className="text-sm font-medium">Company Name</label>
             <input 
               type="text" 
-              className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              className="w-full px-4 py-3 border border-input rounded-md focus:ring-2 focus:ring-primary focus:border-transparent"
               placeholder="Your company name"
             />
           </div>
           
           <div className="space-y-2">
             <label className="text-sm font-medium">Industry</label>
-            <select className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+            <select className="w-full px-4 py-3 border border-input rounded-md focus:ring-2 focus:ring-primary focus:border-transparent">
               <option value="">Select your industry</option>
               <option value="technology">Technology</option>
               <option value="finance">Finance</option>
@@ -103,25 +103,25 @@ const ONBOARDING_STEPS = [
         </motion.div>
         
         <motion.div variants={staggerItem} className="space-y-4">
-          <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+          <div className="flex items-center justify-between p-4 bg-muted rounded-md">
             <div>
               <h4 className="font-medium">Email Notifications</h4>
               <p className="text-sm text-muted-foreground">Receive updates about your workflows</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input type="checkbox" className="sr-only peer" defaultChecked />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-md peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-md after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
             </label>
           </div>
           
-          <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+          <div className="flex items-center justify-between p-4 bg-muted rounded-md">
             <div>
               <h4 className="font-medium">Dark Mode</h4>
               <p className="text-sm text-muted-foreground">Enable dark theme for better visibility</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input type="checkbox" className="sr-only peer" />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-md peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-md after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
             </label>
           </div>
         </motion.div>
@@ -162,7 +162,7 @@ export function AnimatedOnboarding() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary to-primary/90 flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-4xl bg-white rounded-md shadow-2xl overflow-hidden">
         {/* Progress Header */}
         <div className="p-6 border-b">
           <div className="flex items-center justify-between mb-4">
@@ -171,7 +171,7 @@ export function AnimatedOnboarding() {
               {ONBOARDING_STEPS.map((step) => (
                 <motion.div
                   key={step.id}
-                  className={`w-3 h-3 rounded-full ${
+                  className={`w-3 h-3 rounded-md ${
                     step.id <= currentStep 
                       ? 'bg-primary' 
                       : 'bg-gray-200'

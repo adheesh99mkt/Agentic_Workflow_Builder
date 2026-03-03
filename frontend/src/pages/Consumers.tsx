@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useConsumers } from '../hooks/useConsumers';
 import { Table, Badge, Button } from '../components/ui';
 import { ColumnDef } from '@tanstack/react-table';
-import { Consumer } from '../services/consumersService';
+import { Consumer } from '../services/administration/consumersService';
 import {
     Building2,
     Plus,
@@ -52,7 +52,7 @@ export function Consumers() {
             header: 'Consumer Name',
             cell: ({ row }) => (
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center font-bold text-sm">
+                    <div className="w-10 h-10 rounded-md bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center font-bold text-sm">
                         {row.original.name.charAt(0)}
                     </div>
                     <div className="flex flex-col">
@@ -165,8 +165,8 @@ export function Consumers() {
             {/* Metrics */}
             {metrics && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-card border border-border rounded-xl p-5 flex items-start gap-4">
-                        <div className="p-3 bg-primary/10 rounded-lg">
+                    <div className="bg-card border border-border rounded-md p-5 flex items-start gap-4">
+                        <div className="p-3 bg-primary/10 rounded-md">
                             <Building2 className="w-5 h-5 text-primary" />
                         </div>
                         <div className="flex-1">
@@ -177,8 +177,8 @@ export function Consumers() {
                         </div>
                     </div>
 
-                    <div className="bg-card border border-border rounded-xl p-5 flex items-start gap-4">
-                        <div className="p-3 bg-green-500/10 rounded-lg">
+                    <div className="bg-card border border-border rounded-md p-5 flex items-start gap-4">
+                        <div className="p-3 bg-green-500/10 rounded-md">
                             <Activity className="w-5 h-5 text-green-600 dark:text-green-500" />
                         </div>
                         <div className="flex-1">
@@ -189,8 +189,8 @@ export function Consumers() {
                         </div>
                     </div>
 
-                    <div className="bg-card border border-border rounded-xl p-5 flex items-start gap-4">
-                        <div className="p-3 bg-blue-500/10 rounded-lg">
+                    <div className="bg-card border border-border rounded-md p-5 flex items-start gap-4">
+                        <div className="p-3 bg-blue-500/10 rounded-md">
                             <Users className="w-5 h-5 text-blue-600 dark:text-blue-500" />
                         </div>
                         <div className="flex-1">
@@ -201,8 +201,8 @@ export function Consumers() {
                         </div>
                     </div>
 
-                    <div className="bg-card border border-border rounded-xl p-5 flex items-start gap-4">
-                        <div className="p-3 bg-purple-500/10 rounded-lg">
+                    <div className="bg-card border border-border rounded-md p-5 flex items-start gap-4">
+                        <div className="p-3 bg-purple-500/10 rounded-md">
                             <TrendingUp className="w-5 h-5 text-purple-600 dark:text-purple-500" />
                         </div>
                         <div className="flex-1">
@@ -216,7 +216,7 @@ export function Consumers() {
             )}
 
             {/* Table */}
-            <div className="bg-card border border-border rounded-xl p-6">
+            <div className="bg-card border border-border rounded-md p-6">
                 <Table
                     columns={columns}
                     data={consumers || []}
@@ -239,7 +239,7 @@ export function Consumers() {
             {/* Consumer Detail Modal - TODO: Implement later */}
             {selectedConsumer && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-card border border-border rounded-xl p-6 max-w-2xl w-full mx-4">
+                    <div className="bg-card border border-border rounded-md p-6 max-w-2xl w-full mx-4">
                         <h2 className="text-xl font-bold mb-4">Consumer Configuration</h2>
                         <p className="text-muted-foreground">
                             Consumer: {selectedConsumer.name}

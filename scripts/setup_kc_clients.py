@@ -20,9 +20,9 @@ async def setup_missing_clients():
                 "publicClient": True,
                 "directAccessGrantsEnabled": True,
                 "standardFlowEnabled": True,
-                "rootUrl": "http://localhost:3000",
-                "baseUrl": "http://localhost:3000",
-                "redirectUris": ["http://localhost:3000/*"],
+                "rootUrl": "http://localhost:3001",
+                "baseUrl": "http://localhost:3001",
+                "redirectUris": ["http://localhost:3000/*", "http://localhost:3001/*", "http://localhost:5173/*"],
                 "webOrigins": ["*"],
                 "protocol": "openid-connect",
                 "attributes": {

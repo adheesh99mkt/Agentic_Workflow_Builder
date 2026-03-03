@@ -64,7 +64,7 @@ const Modal: React.FC<ModalProps> = ({
             {/* Modal Content */}
             <div
                 className={cn(
-                    "relative z-50 w-full bg-white dark:bg-slate-800 rounded-lg shadow-xl",
+                    "relative z-50 w-full bg-white dark:bg-slate-800 rounded-md shadow-xl",
                     "max-h-[90vh] overflow-hidden flex flex-col",
                     "animate-in fade-in-0 zoom-in-95 duration-200",
                     sizes[size]
@@ -74,7 +74,7 @@ const Modal: React.FC<ModalProps> = ({
                 {showCloseButton && (
                     <button
                         onClick={onClose}
-                        className="absolute right-4 top-4 z-10 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                        className="absolute right-4 top-4 z-10 rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                     >
                         <X className="h-5 w-5 text-slate-600 dark:text-slate-400" />
                         <span className="sr-only">Close</span>

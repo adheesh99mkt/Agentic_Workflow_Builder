@@ -97,18 +97,16 @@ class SchemaIntelligenceService:
         """
         logger.info("Processing schema through intelligence pipeline")
 
-        tables = raw_schema.get("tables", {})
         views = raw_schema.get("views", {})
         
-        # Combine tables and views into a single collection for processing
+        # VIEWS ONLY (NOT TABLES) - Strict view-only access
         all_entities_data = {}
-        all_entities_data.update(tables)
-        all_entities_data.update(views)
+        all_entities_data.update(views)  # Only views, no tables
         
         if not all_entities_data:
             return {"entities": [], "relationships": [], "compressed_schema": "", "overall_confidence": 0.0}
 
-        # Step 1 & 2: Process entities (both tables and views)
+        # Step 1 & 2: Process entities (views only)
         entities = []
         for entity_name, entity_info in all_entities_data.items():
             entity = self._process_entity(entity_name, entity_info)

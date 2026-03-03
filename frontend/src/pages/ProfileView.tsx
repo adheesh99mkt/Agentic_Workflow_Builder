@@ -62,7 +62,7 @@ export function ProfileView() {
   };
 
   return (
-    <div className="container max-w-4xl py-8">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Profile Settings</h1>

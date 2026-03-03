@@ -32,13 +32,13 @@ export function AuthLayout({
         {/* Decorative blobs — 50% opacity, mirrors Keycloak template */}
         <div className="absolute inset-0 opacity-50 pointer-events-none">
           <motion.div
-            className="absolute top-1/4 left-1/4 w-40 h-40 rounded-full blur-3xl"
+            className="absolute top-1/4 left-1/4 w-40 h-40 rounded-md blur-3xl"
             style={{ backgroundColor: "hsl(var(--primary) / 0.2)" }}
             animate={{ scale: [1, 1.2, 1], rotate: [0, 10, 0] }}
             transition={{ duration: 15, repeat: Infinity, repeatType: "reverse" }}
           />
           <motion.div
-            className="absolute bottom-1/4 right-1/4 w-36 h-36 rounded-full blur-3xl"
+            className="absolute bottom-1/4 right-1/4 w-36 h-36 rounded-md blur-3xl"
             style={{ backgroundColor: "hsl(var(--secondary) / 0.4)" }}
             animate={{ scale: [1, 1.3, 1], rotate: [0, -12, 0] }}
             transition={{ duration: 18, repeat: Infinity, repeatType: "reverse", delay: 1 }}
@@ -55,7 +55,7 @@ export function AuthLayout({
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.3, duration: 0.7 }}
           >
-            <div className="md:w-28 md:h-28 h-1/5 w-1/5 flex md:items-center md:justify-center bg-transparent rounded-full p-1 mb-2 md:p-3 md:mb-4">
+            <div className="md:w-28 md:h-28 h-1/5 w-1/5  flex md:items-center md:justify-center bg-transparent rounded-md p-1 mb-2 md:p-3 md:mb-4">
               <img src={logo} alt="SGS AI" className="max-h-full object-contain" />
             </div>
           </motion.div>
@@ -96,7 +96,7 @@ export function AuthLayout({
               {[1, 2, 3].map((step) => (
                 <motion.div
                   key={step}
-                  className="h-1.5 rounded-full"
+                  className="h-1.5 rounded-md"
                   animate={{
                     backgroundColor: step === currentStep || step === 1
                       ? "hsl(var(--primary))"
@@ -116,16 +116,16 @@ export function AuthLayout({
 
       {/* Right Part — Clean white form panel */}
       <motion.div
-        className="w-full md:w-1/2 h-2/3 md:h-full overflow-y-auto custom-scroll relative bg-background"
+        className="w-full md:w-1/2 h-3/4 md:h-full overflow-y-auto custom-scroll relative bg-background"
         initial={{ opacity: 0, x: 50 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
       >
         {/* Very faint brand tint blobs — 20% opacity, mirrors Keycloak right panel */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ opacity: 0.2 }}>
-          <div className="absolute top-1/3 right-1/4 w-36 h-36 rounded-full blur-3xl"
+          <div className="absolute top-1/3 right-1/4 w-36 h-36 rounded-md blur-3xl"
                style={{ background: "linear-gradient(135deg, hsl(var(--primary) / 0.15), hsl(var(--secondary) / 0.15))" }} />
-          <div className="absolute bottom-1/3 left-1/4 w-32 h-32 rounded-full blur-3xl"
+          <div className="absolute bottom-1/3 left-1/4 w-32 h-32 rounded-md blur-3xl"
                style={{ background: "linear-gradient(135deg, hsl(var(--secondary) / 0.15), hsl(var(--accent) / 0.15))" }} />
         </div>
 
@@ -140,13 +140,13 @@ export function AuthLayout({
             transition={{ duration: 0.6, delay: 0.3 }}
           >
             <motion.div
-              className="inline-flex items-center gap-2 px-3 py-1 rounded-full"
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-md"
               style={{ backgroundColor: "hsl(var(--primary) / 0.08)" }}
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.5 }}
             >
-              <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: "hsl(var(--primary))" }} />
+              <div className="w-1.5 h-1.5 rounded-md animate-pulse" style={{ backgroundColor: "hsl(var(--primary))" }} />
               <span className="text-xs font-medium" style={{ color: "hsl(var(--primary))" }}>Secure Authentication</span>
             </motion.div>
           </motion.div>
@@ -166,7 +166,7 @@ export function AuthLayout({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
                 transition={{ duration: 0.4, ease: "easeInOut" }}
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-4 p-10 rounded-md"
               >
                 {children}
               </motion.div>
@@ -181,7 +181,7 @@ export function AuthLayout({
             transition={{ delay: 0.8 }}
           >
             <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: "hsl(var(--success))" }} />
+              <div className="w-1.5 h-1.5 rounded-md animate-pulse" style={{ backgroundColor: "hsl(var(--success))" }} />
               <span>End-to-end encrypted</span>
               <div className="w-px h-2.5 bg-border" />
               <span>All rights reserved under SGS &copy; 2026</span>

@@ -82,26 +82,54 @@ class AnalysisAgentEngine(AgentEngine):
         # Step 2: Match analysis entities to actual schema columns
         matched_schema = await self._match_analysis_schema(intent, context.schema_metadata)
 
-        # Step 3: Generate SQL — primary via icap-mcp, fallback to local LLM
-        db_type = get_decrypted_db_config(context.db_config).get("type", "postgresql").lower() if context.db_config else "postgresql"
-        filtered_schema = self._filter_relevant_tables(context.user_input, context.schema_metadata)
-        sql_query = None
-        try:
-            from backend.services.studio.icap_mcp_client import icap_mcp_client
-            sql_query = await icap_mcp_client.generate_sql(
-                query=intent.get("original_request") or context.user_input,
-                tenant_id=context.workspace_id,
-                views=filtered_schema.get("views", {}),
-            )
-            logger.info("SQL generated via icap-mcp")
-        except Exception as e:
-            logger.warning(f"icap-mcp SQL generation failed, falling back to local LLM: {e}")
-        if not sql_query:
-            sql_query = await self._generate_analysis_sql(intent, matched_schema, context.schema_metadata, db_type)
+        # Step 3: Generate SQL using SmartSqlBuilder (views-only, JOIN-aware, LIMIT 10)
+        import asyncio as _asyncio
+        from backend.services.studio.smart_sql_builder import SmartSqlBuilder as _SmartSqlBuilder
+        from backend.services.studio.query_validator import query_validator as _qv
+        from backend.services.studio.rich_workflow_builder import RichWorkflowBuilder as _RWB
 
-        # Step 4: Validate SQL; retry with error feedback once
+        _sql_result = _SmartSqlBuilder().build(context.user_input, context.schema_metadata)
+        sql_query = _sql_result["sql"]
+        _main_view = _sql_result.get("main_view") or ""
+        _joined_views = _sql_result.get("joined_views", [])
+        _columns_used = _sql_result.get("columns_used", [])
+        logger.info(
+            f"SmartSqlBuilder: main_view='{_main_view}', "
+            f"joins={_sql_result.get('join_count', 0)}, cols={len(_columns_used)}"
+        )
+
+        # Fallback to LLM if SmartSqlBuilder produced placeholder
+        if not _sql_result.get("success") or sql_query.strip().upper().startswith("SELECT 1"):
+            db_type = (
+                get_decrypted_db_config(context.db_config).get("type", "postgresql").lower()
+                if context.db_config else "postgresql"
+            )
+            sql_query = await self._generate_analysis_sql(
+                intent, matched_schema, context.schema_metadata, db_type
+            )
+            logger.info("LLM fallback SQL generated for analysis agent")
+
+        # Step 4a: Validate + auto-fix via QueryValidator (MCP test-exec + LLM repair)
+        _sql_validated = False
+        _sql_errors: list = []
+        try:
+            sql_query, _sql_validated, _sql_errors = await _asyncio.wait_for(
+                _qv.validate_and_fix(sql_query, context.schema_metadata),
+                timeout=25.0,
+            )
+            logger.info(f"QueryValidator: valid={_sql_validated}, errors={len(_sql_errors)}")
+        except _asyncio.TimeoutError:
+            logger.warning("QueryValidator timed out — proceeding with unvalidated SQL")
+        except Exception as _qve:
+            logger.warning(f"QueryValidator error (non-blocking): {_qve}")
+
+        # Step 4b: Static validation with error feedback
         validation = await self._validate_analysis_sql(sql_query, context.db_config)
         if not validation["valid"]:
+            db_type = (
+                get_decrypted_db_config(context.db_config).get("type", "postgresql").lower()
+                if context.db_config else "postgresql"
+            )
             sql_query = await self._regenerate_analysis_sql_with_feedback(
                 intent, matched_schema, validation["errors"], context.schema_metadata, db_type
             )
@@ -115,36 +143,46 @@ class AnalysisAgentEngine(AgentEngine):
             intent, rules, validation.get("preview_data")
         )
 
-        # Step 7: Suggest charts
-        chart_suggestions = await self._suggest_analysis_charts(
-            intent, validation.get("preview_data")
+        # Step 7: Build rich workflow metadata (prompts + charts + workflow graph)
+        _rich_metadata = _RWB().build(
+            user_input=context.user_input,
+            engine_type="analysis",
+            sql_query=sql_query,
+            main_view=_main_view,
+            joined_views=_joined_views,
+            columns_used=_columns_used,
+            schema_metadata=context.schema_metadata,
+            agent_name=context.user_input[:60],
+            validated=_sql_validated or validation.get("valid", False),
         )
+        # Merge legacy analysis-specific fields
+        _rich_metadata["analysis_type"] = intent.get("analysis_type", "general")
+        _rich_metadata["matched_schema"] = matched_schema
+        _rich_metadata["rules"] = rules
+        _rich_metadata["anomaly_config"] = {
+            "enabled": True,
+            "method": "z_score",
+            "z_score_threshold": 3.0,
+            "min_data_points": 10,
+        }
+        _rich_metadata["thresholds"] = {"critical": 90, "warning": 70, "info": 50}
+        _rich_metadata["metrics"] = intent.get("metrics", [])
+        _rich_metadata["chart_suggestions"] = _rich_metadata.get("visualization", {}).get(
+            "chart_preferences", []
+        )
+        _rich_metadata["estimated_rows"] = validation.get("estimated_rows", 0)
+        _rich_metadata["confidence"] = intent.get("confidence", 1.0)
 
         workflow = AgentWorkflow(
             intent=intent,
             sql_query=sql_query,
             validation_steps=[
+                {"step": "smart_sql", "description": "SmartSqlBuilder: JOIN-aware, views-only, LIMIT 10"},
+                {"step": "mcp_validation", "description": "Test-executed via icap-postgres-mcp"},
                 {"step": "static_guard", "description": "SQL safety and injection checks"},
-                {"step": "explain", "description": "Query plan validation via EXPLAIN"},
-                {"step": "preview", "description": "Preview first 5 rows"},
             ],
             explanation=explanation,
-            metadata={
-                "analysis_type": intent.get("analysis_type", "general"),
-                "matched_schema": matched_schema,
-                "rules": rules,
-                "anomaly_config": {
-                    "enabled": True,
-                    "method": "z_score",
-                    "z_score_threshold": 3.0,
-                    "min_data_points": 10,
-                },
-                "thresholds": {"critical": 90, "warning": 70, "info": 50},
-                "metrics": intent.get("metrics", []),
-                "chart_suggestions": chart_suggestions,
-                "estimated_rows": validation.get("estimated_rows", 0),
-                "confidence": intent.get("confidence", 1.0),
-            },
+            metadata=_rich_metadata,
         )
 
         logger.info(f"Analysis agent created: type={intent.get('analysis_type')}, confidence={intent.get('confidence')}")
@@ -163,6 +201,52 @@ class AnalysisAgentEngine(AgentEngine):
         Execute analysis agent with retry logic and LLM error recovery.
         """
         logger.info("Executing analysis agent")
+
+        # Detect placeholder SQL from template agents and regenerate via icap-mcp
+        _placeholder_sql = (workflow.sql_query or "").strip()
+        if not _placeholder_sql or _placeholder_sql.upper() in ("SELECT 1", "SELECT 1;"):
+            logger.info("Detected placeholder SQL — regenerating via icap-mcp / local LLM before execution")
+            try:
+                from backend.services.studio.enhanced_icap_mcp_client import enhanced_icap_mcp_client
+                from backend.services.studio.rate_limit_service import rate_limit_service
+                
+                # Check rate limit for execution
+                if not rate_limit_service.check_rate_limit(context.user_id, 'agent_execution'):
+                    logger.warning(f"Rate limit exceeded for user {context.user_id} during agent execution")
+                    # Return a helpful error instead of continuing
+                    return AgentExecutionResult(
+                        success=False,
+                        workflow=workflow,
+                        error="Rate limit exceeded. Please wait before running agents again.",
+                        execution_log={"steps": ["rate_limit_check"], "error": "Too many requests"}
+                    )
+                
+                _intent_text = (
+                    workflow.intent.get("objective")
+                    or workflow.intent.get("description")
+                    or str(workflow.intent)
+                    if isinstance(workflow.intent, dict) else str(workflow.intent)
+                )
+                _filtered = self._filter_relevant_tables(_intent_text, context.schema_metadata)
+                workflow.sql_query = await enhanced_icap_mcp_client.generate_sql_with_fallback(
+                    query=_intent_text,
+                    tenant_id=context.workspace_id,
+                    views=_filtered.get("views", {}),
+                    fallback_sql="SELECT 1 -- Error: Unable to generate proper SQL, please check schema"  # Fallback if generation fails
+                )
+                logger.info(f"Placeholder SQL replaced via enhanced icap-mcp: {workflow.sql_query[:80]}…")
+            except Exception as _regen_err:
+                logger.warning(f"icap-mcp SQL regen failed, falling back to LLM: {_regen_err}")
+                try:
+                    _intent_obj = workflow.intent if isinstance(workflow.intent, dict) else {}
+                    _db_type = get_decrypted_db_config(context.db_config).get("type", "postgresql").lower() if context.db_config else "postgresql"
+                    _matched = await self._match_analysis_schema(_intent_obj, context.schema_metadata)
+                    workflow.sql_query = await self._generate_analysis_sql(
+                        _intent_obj, _matched, context.schema_metadata, _db_type
+                    )
+                    logger.info(f"Placeholder SQL replaced via LLM: {workflow.sql_query[:80]}…")
+                except Exception as _llm_err:
+                    logger.error(f"SQL regeneration fully failed: {_llm_err}")
 
         # Store original SQL for error recovery
         original_sql = workflow.sql_query
@@ -209,40 +293,83 @@ class AnalysisAgentEngine(AgentEngine):
                     # Risk scoring (no LLM)
                     risk_score = self._calculate_risk_score(analysis_results)
 
-                    # AI insights (LLM)
-                    insights = await self._generate_insights(
-                        workflow.intent, result, analysis_results
-                    )
-
-                    # AI result summary (LLM)
-                    summary = await self._generate_result_summary(workflow.intent, result, insights)
-
-                    # Chart suggestions
-                    planner = get_visualization_planner()
-                    chart_suggestions = planner.suggest_visualizations(
-                        data=rows_safe,
-                        columns=result.columns,
-                        intent=workflow.intent,
-                    )
-
-                    # Convert rows to JSON-serializable types (e.g. Decimal -> float)
+                    # Convert rows to JSON-serializable types (Decimal, UUID, datetime…)
                     rows_safe = self._make_json_safe_rows(result.rows)
+
+                    # Remove non-user-friendly columns (raw UUIDs, JSONB blobs, internal IDs)
+                    display_cols, display_rows = self._strip_non_user_friendly_columns(
+                        result.columns, rows_safe, context.schema_metadata
+                    )
+
+                    # Use shared AgentServices (9 services shared by all 3 builders)
+                    from backend.services.studio.agent_services import agent_services as _svc
+                    _agent_ctx = {
+                        "user_input": str(
+                            workflow.intent.get("original_request")
+                            or workflow.intent.get("objective")
+                            or ""
+                        ),
+                        "engine_type": "analysis",
+                        "intent_objective": str(workflow.intent.get("objective", "")),
+                    }
+                    _prompts = (workflow.metadata or {}).get("prompts", {})
+                    _chart_prefs = (workflow.metadata or {}).get("visualization", {}).get(
+                        "chart_preferences", []
+                    )
+
+                    # AI insights via shared InsightGeneratorService
+                    insights = await _svc.insight_generator.generate_insights(
+                        columns=display_cols,
+                        rows=display_rows,
+                        row_count=result.row_count,
+                        agent_context=_agent_ctx,
+                        custom_prompt=_prompts.get("insight_prompt"),
+                    )
+
+                    # AI result summary via shared SummaryGeneratorService
+                    summary = await _svc.summary_generator.generate_summary(
+                        columns=display_cols,
+                        rows=display_rows,
+                        row_count=result.row_count,
+                        agent_context=_agent_ctx,
+                        custom_prompt=_prompts.get("summary_prompt"),
+                    )
+
+                    # Chart data via shared VisualChartGeneratorService
+                    chart_data = _svc.chart_generator.build_chart_data(
+                        chart_preferences=_chart_prefs,
+                        columns=display_cols,
+                        rows=display_rows,
+                    )
+
+                    # Legacy chart suggestions for backward compat
+                    try:
+                        planner = get_visualization_planner()
+                        chart_suggestions = planner.suggest_visualizations(
+                            data=display_rows,
+                            columns=display_cols,
+                            intent=workflow.intent,
+                        )
+                    except Exception:
+                        chart_suggestions = _chart_prefs
 
                     return AgentExecutionResult(
                         success=True,
                         workflow=workflow,
                         data={
                             "query_results": {
-                                "columns": result.columns,
-                                "rows": rows_safe,
+                                "columns": display_cols,
+                                "rows": display_rows,
                                 "row_count": result.row_count,
                             },
                             "analysis": analysis_results,
                             "insights": insights,
                             "risk_score": risk_score,
+                            "charts": chart_data,
                             "chart_suggestions": chart_suggestions,
                             "execution_time_ms": execution_time,
                             "summary": summary,
+                            "row_count": result.row_count,
                         },
                         execution_log={
                             "steps": [
@@ -251,6 +378,7 @@ class AnalysisAgentEngine(AgentEngine):
                                 f"Retrieved {result.row_count} rows",
                                 f"Applied {len(workflow.metadata.get('rules', []))} analysis rules",
                                 f"Generated {len(insights)} insights",
+                                f"Built {len(chart_data)} charts",
                             ],
                             "retry_count": retry_count,
                             "sql": workflow.sql_query,
@@ -486,7 +614,7 @@ Response (JSON only):
             matched = json.loads(self._strip_json_fences(response))
         except (json.JSONDecodeError, ValueError):
             logger.warning("Schema match JSON parse failed, using empty schema")
-            matched = {"tables": [], "metric_columns": [], "joins": [], "filters": [], "time_column": None}
+            matched = {"views": [], "metric_columns": [], "joins": [], "filters": [], "time_column": None}
 
         logger.debug(f"Matched analysis schema: {matched}")
         return matched
@@ -746,7 +874,8 @@ Describe:
         """
         Generate AI-powered narrative insights from analysis results.
         """
-        prompt = f"""
+        try:
+            prompt = f"""
 Based on this data analysis, generate 3-5 key business insights.
 
 Analysis Goal: {intent.get('objective')}
@@ -764,8 +893,6 @@ Statistics:
 
 Respond with a JSON array of insight strings only:
 """
-
-        try:
             response = await self._call_openai(prompt, temperature=0.5)
             insights = json.loads(self._strip_json_fences(response))
             return insights if isinstance(insights, list) else [response]
@@ -1417,7 +1544,7 @@ Corrected SQL:
         db_type: str,
     ) -> str:
         """
-        Build a 'Column Type Notes' section for SQL generation prompts.
+        Build a 'Column Type Notes' section for SQL generation prompts - VIEWS ONLY (NOT TABLES).
 
         Reads actual column types from schema_metadata and generates db-specific
         casting instructions for special types (JSONB, custom enums, MySQL JSON, etc.).
@@ -1426,24 +1553,24 @@ Corrected SQL:
         if not schema_metadata or not matched_schema:
             return ""
 
-        tables_in_schema = schema_metadata.get("tables", {})
-        if not tables_in_schema or isinstance(tables_in_schema, list):
+        views_in_schema = schema_metadata.get("views", {})
+        if not views_in_schema or isinstance(views_in_schema, list):
             return ""
 
-        # Collect table names mentioned in matched_schema
-        raw_tables = matched_schema.get("tables", [])
-        if not raw_tables:
+        # Collect view names mentioned in matched_schema
+        raw_views = matched_schema.get("views", [])
+        if not raw_views:
             return ""
 
-        # matched_schema tables can be list of strings, dicts, or mixed
-        table_names: List[str] = []
-        for t in raw_tables:
-            if isinstance(t, dict):
-                name = t.get("table_name") or t.get("table") or t.get("name", "")
+        # matched_schema views can be list of strings, dicts, or mixed
+        view_names: List[str] = []
+        for v in raw_views:
+            if isinstance(v, dict):
+                name = v.get("view_name") or v.get("view") or v.get("name", "")
             else:
-                name = str(t)
+                name = str(v)
             if name:
-                table_names.append(name)
+                view_names.append(name)
 
         # Standard types that need no special handling
         _STANDARD_TYPES = {
@@ -1460,48 +1587,48 @@ Corrected SQL:
         }
 
         notes: List[str] = []
-        for table_name in table_names:
-            table_info = tables_in_schema.get(table_name)
-            if not table_info:
+        for view_name in view_names:
+            view_info = views_in_schema.get(view_name)
+            if not view_info:
                 continue
-            columns = table_info.get("columns", {})
+            columns = view_info.get("columns", {})
             if not isinstance(columns, dict):
                 continue
-
+        
             for col_name, col_info in columns.items():
                 col_type = ""
                 if isinstance(col_info, dict):
                     col_type = col_info.get("type", "").lower().strip()
                 elif isinstance(col_info, str):
                     col_type = col_info.lower().strip()
-
+        
                 if not col_type or col_type in _STANDARD_TYPES:
                     continue
-
+        
                 # PostgreSQL JSONB / JSON
                 if db_type == "postgresql" and col_type in ("jsonb", "json"):
                     notes.append(
-                        f"  - {table_name}.{col_name} ({col_type.upper()}): "
+                        f"  - {view_name}.{col_name} ({col_type.upper()}): "
                         f"This column may store a simple scalar OR a complex object like "
-                        f'{{\"value\": \"...\", \"confidence\": ...}}. '
+                        f'{{"value": "...", "confidence": ...}}. '
                         f"If it stores a complex object: use {col_name}->>'value' to extract the scalar. "
                         f"For timestamps: TO_TIMESTAMP({col_name}->>'value', 'YYYY-MM-DD') or ({col_name}->>'value')::timestamp. "
                         f"For numerics: ({col_name}->>'value')::numeric. "
                         f"If it stores a simple scalar: use ({col_name} #>> '{{}}')::timestamp or ::numeric."
                     )
-
+        
                 # MySQL JSON
                 elif db_type == "mysql" and col_type == "json":
                     notes.append(
-                        f"  - {table_name}.{col_name} (JSON): "
+                        f"  - {view_name}.{col_name} (JSON): "
                         f"cast to text with JSON_UNQUOTE(JSON_EXTRACT({col_name}, '$')), "
                         f"to decimal with CAST({col_name}->>'$' AS DECIMAL)"
                     )
-
+        
                 # PostgreSQL user-defined enum or other custom type
                 elif db_type == "postgresql":
                     notes.append(
-                        f"  - {table_name}.{col_name} (custom type: '{col_type}'): "
+                        f"  - {view_name}.{col_name} (custom type: '{col_type}'): "
                         f"use exact case-sensitive enum values in WHERE clauses; "
                         f"cast to text with {col_name}::text if needed"
                     )
@@ -1593,15 +1720,13 @@ Corrected SQL:
         if not schema_metadata or not isinstance(schema_metadata, dict):
             return "No schema available"
         views = schema_metadata.get("views", {})
-        tables = schema_metadata.get("tables", {})
         
-        # Prioritize views over tables
+        # VIEWS ONLY (NOT TABLES) - Strict view-only access
         all_entities = {}
-        all_entities.update(views)  # Views first
-        all_entities.update(tables)  # Tables second
+        all_entities.update(views)  # Views only - no tables
         
         if not all_entities:
-            return "No views or tables available"
+            return "No views available"
 
         # matched_schema stores tables as a list of {table_name, columns}; handle both formats
         if isinstance(all_entities, list):
@@ -1671,20 +1796,144 @@ Corrected SQL:
         import asyncio
         await asyncio.sleep(seconds)
 
+    def _build_chart_data(
+        self,
+        chart_preferences: List[Dict[str, Any]],
+        columns: List[str],
+        rows: List[List],
+    ) -> List[Dict[str, Any]]:
+        """
+        Transform query result rows into Recharts-compatible chart data.
+        Uses chart_preferences from rich workflow metadata.
+        """
+        if not rows or not columns:
+            return []
+        row_dicts = [dict(zip(columns, row)) for row in rows]
+        row_dicts = self._make_json_safe_rows([row_dicts])[0] if row_dicts else []
+        chart_data: List[Dict[str, Any]] = []
+        for pref in chart_preferences[:3]:
+            chart_type = pref.get("type", "bar")
+            if chart_type == "pie":
+                data_key = pref.get("data_key")
+                name_key = pref.get("name_key")
+                if data_key and data_key in columns and name_key and name_key in columns:
+                    data = [
+                        {"name": str(r.get(name_key, "")), "value": r.get(data_key, 0)}
+                        for r in row_dicts if r.get(data_key) is not None
+                    ]
+                else:
+                    data = row_dicts[:10]
+            else:
+                x_key = pref.get("x_key")
+                y_keys = pref.get("y_keys", [])
+                if x_key and x_key in columns:
+                    data = [
+                        {x_key: str(r.get(x_key, "")),
+                         **{yk: r.get(yk, 0) for yk in y_keys if yk in columns}}
+                        for r in row_dicts
+                    ]
+                else:
+                    data = row_dicts[:10]
+            chart_data.append({
+                "type": chart_type,
+                "title": pref.get("title", "Chart"),
+                "subtitle": pref.get("subtitle", ""),
+                "data": data,
+                "config": {k: v for k, v in pref.items() if k not in ("type", "title", "subtitle")},
+            })
+        return chart_data
+
     @staticmethod
     def _make_json_safe_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
-        Ensure all row values are JSON-serializable (convert Decimal -> float, etc.).
+        Ensure all row values are JSON-serializable.
+        Handles: Decimal, UUID, datetime/date/time, bytes, nested dicts/lists.
         """
+        import uuid as _uuid
+        from datetime import datetime as _dt, date as _date, time as _time
+
         def convert(value: Any) -> Any:
+            if value is None:
+                return None
+            if isinstance(value, bool):
+                return value
             if isinstance(value, Decimal):
                 return float(value)
-            return value
+            if isinstance(value, _uuid.UUID):
+                return str(value)
+            if isinstance(value, (_dt, _date, _time)):
+                return value.isoformat()
+            if isinstance(value, bytes):
+                return value.hex()
+            if isinstance(value, dict):
+                return {k: convert(v) for k, v in value.items()}
+            if isinstance(value, list):
+                return [convert(v) for v in value]
+            if isinstance(value, (int, float, str)):
+                return value
+            # Fallback: stringify anything else
+            return str(value)
 
         return [
             {key: convert(val) for key, val in row.items()}
             for row in rows
         ]
+
+    @staticmethod
+    def _strip_non_user_friendly_columns(
+        columns: List[str],
+        rows: List[Dict[str, Any]],
+        schema_metadata: Dict[str, Any],
+    ):
+        """
+        Remove UUID/JSONB/internal-ID columns that are not useful to business users.
+        Returns (kept_columns, filtered_rows). Always keeps at least one column.
+        """
+        import re as _re
+
+        _UUID_RE = _re.compile(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+            _re.IGNORECASE,
+        )
+        _NON_FRIENDLY_TYPES = {"uuid", "jsonb", "json", "bytea"}
+        _INTERNAL_PATTERNS = [
+            r'^id$', r'_id$', r'^tenant_', r'^workspace_',
+            r'^created_by$', r'^updated_by$', r'^deleted_by$',
+            r'^deleted_at$', r'^is_deleted$',
+        ]
+
+        def _is_internal_name(name: str) -> bool:
+            n = name.lower()
+            return any(_re.search(p, n) for p in _INTERNAL_PATTERNS)
+
+        schema_types: Dict[str, str] = {}
+        for view_info in schema_metadata.get("views", {}).values():
+            if not isinstance(view_info, dict):
+                continue
+            for col_name, col_info in view_info.get("columns", {}).items():
+                if isinstance(col_info, dict):
+                    schema_types[col_name] = col_info.get("type", "").lower()
+                elif isinstance(col_info, str):
+                    schema_types[col_name] = col_info.lower()
+
+        sample = rows[0] if rows else {}
+        skip: set = set()
+
+        for col in columns:
+            col_type = schema_types.get(col, "")
+            val = sample.get(col)
+            if col_type in _NON_FRIENDLY_TYPES:
+                skip.add(col)
+            elif isinstance(val, dict):
+                skip.add(col)
+            elif isinstance(val, str) and _UUID_RE.match(val) and _is_internal_name(col):
+                skip.add(col)
+
+        kept = [c for c in columns if c not in skip] or list(columns)
+        filtered_rows = [{c: row.get(c) for c in kept} for row in rows]
+        if skip:
+            logger.debug(f"Stripped non-user-friendly columns: {sorted(skip)}")
+        return kept, filtered_rows
 
 
 # Alias for import compatibility

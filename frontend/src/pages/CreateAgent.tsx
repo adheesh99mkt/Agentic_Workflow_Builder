@@ -126,7 +126,7 @@ export function CreateAgent() {
             <div className="flex-1 min-w-0 flex flex-col h-full border-b lg:border-b-0 lg:border-r border-border">
                 <div className="h-auto min-h-16 border-b border-border flex items-center justify-between gap-2 flex-wrap px-3 sm:px-4 lg:px-6 py-2 bg-card/50 backdrop-blur-md">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-primary/10 rounded-lg">
+                        <div className="p-2 bg-primary/10 rounded-m">
                             <Bot className="w-5 h-5 text-primary" />
                         </div>
                         <div>
@@ -141,7 +141,7 @@ export function CreateAgent() {
                             onClick={handleConfirm}
                             disabled={confirmAgent.isPending || isConfirmed}
                             className={cn(
-                                "text-xs font-bold h-11 px-4 rounded-xl transition-all inline-flex items-center gap-2 whitespace-nowrap",
+                                "text-xs font-bold h-11 px-4 rounded-md transition-all inline-flex items-center gap-2 whitespace-nowrap",
                                 isConfirmed
                                     ? "bg-green-500 text-white"
                                     : "bg-primary text-primary-foreground hover:opacity-90"
@@ -157,7 +157,7 @@ export function CreateAgent() {
                 {/* Messages Area */}
                 <div ref={scrollRef} className="custom-scroll flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 space-y-6">
                     {!sessionId ? (
-                        <div className="bg-primary/5 border border-primary/10 rounded-2xl p-4 sm:p-6 mb-4">
+                        <div className="bg-primary/5 border border-primary/10 rounded-md p-4 sm:p-6 mb-4">
                             <Sparkles className="w-8 h-8 text-primary mb-4" />
                             <h3 className="text-lg font-bold mb-2">Create from scratch</h3>
                             <p className="text-sm text-muted-foreground mb-6">Describe what you want this AI to do. For better results, start with a template from the gallery.</p>
@@ -185,13 +185,13 @@ export function CreateAgent() {
                             {sessionData?.messages.map((msg, i) => (
                                 <div key={i} className={cn("flex gap-4", msg.role === 'user' ? "flex-row-reverse" : "")}>
                                     <div className={cn(
-                                        "w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm transition-all",
+                                        "w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0 shadow-sm transition-all",
                                         msg.role === 'assistant' ? "bg-primary text-white" : "bg-card border border-border text-foreground"
                                     )}>
                                         {msg.role === 'assistant' ? <Bot className="w-5 h-5" /> : <User className="w-5 h-5" />}
                                     </div>
                                     <div className={cn(
-                                        "min-w-0 max-w-[90%] sm:max-w-[85%] rounded-2xl p-4 text-sm leading-relaxed",
+                                        "min-w-0 max-w-[90%] sm:max-w-[85%] rounded-md p-4 text-sm leading-relaxed",
                                         msg.role === 'assistant'
                                             ? "bg-card border border-border shadow-sm text-foreground"
                                             : "bg-primary text-primary-foreground font-medium"
@@ -204,10 +204,10 @@ export function CreateAgent() {
                             ))}
                             {sendMessage.isPending && (
                                 <div className="flex gap-4 animate-pulse">
-                                    <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center">
+                                    <div className="w-9 h-9 rounded-md bg-secondary flex items-center justify-center">
                                         <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
                                     </div>
-                                    <div className="bg-secondary/50 rounded-2xl h-12 w-48" />
+                                    <div className="bg-secondary/50 rounded-md h-12 w-48" />
                                 </div>
                             )}
                         </>
@@ -227,7 +227,7 @@ export function CreateAgent() {
                         <Button
                             onClick={sessionId ? handleSend : handleManualCreate}
                             disabled={sendMessage.isPending || (sessionId ? !input : !agentName)}
-                            className="absolute right-2 top-2 bottom-2 aspect-square bg-primary text-primary-foreground rounded-xl flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all active:scale-95"
+                            className="absolute right-2 top-2 bottom-2 aspect-square bg-primary text-primary-foreground rounded-md flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all active:scale-95"
                         >
                             <Send className="w-5 h-5" />
                         </Button>
@@ -246,7 +246,7 @@ export function CreateAgent() {
 
                 <div className="custom-scroll flex-1 overflow-auto p-4 sm:p-6 space-y-6">
                     {/* Logic for preview when workflow updates */}
-                    <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 shadow-sm overflow-hidden">
+                    <div className="bg-card border border-border rounded-md p-4 sm:p-6 shadow-sm overflow-hidden">
                         <div className="flex items-center gap-2 mb-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">
                             <ChevronRight className="w-3 h-3" /> Step-by-Step Execution
                         </div>
@@ -259,7 +259,7 @@ export function CreateAgent() {
                             ].map((step, i) => (
                                 <div key={i} className="flex items-center gap-3">
                                     <div className={cn(
-                                        "p-1.5 rounded-lg",
+                                        "p-1.5 rounded-md",
                                         step.status === 'done' ? "bg-green-500/10 text-green-500" :
                                             step.status === 'processing' ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground opacity-30"
                                     )}>
@@ -273,9 +273,9 @@ export function CreateAgent() {
                         </div>
                     </div>
 
-                    <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 shadow-sm text-center">
+                    <div className="bg-card border border-border rounded-md p-4 sm:p-6 shadow-sm text-center">
                         <h4 className="text-sm font-bold mb-2">Schema Affinity</h4>
-                        <div className="h-2 w-full bg-secondary rounded-full overflow-hidden mb-2">
+                        <div className="h-2 w-full bg-secondary rounded-md overflow-hidden mb-2">
                             <div className="h-full bg-primary w-2/3 transition-all duration-1000" />
                         </div>
                         <p className="text-[10px] text-muted-foreground">67% match with your uploaded CSV schema</p>

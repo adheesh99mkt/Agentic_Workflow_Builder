@@ -5,7 +5,7 @@
     <#elseif section = "form">
         <div class="text-center space-y-4">
             <div class="flex justify-center">
-                <div class="w-16 h-16 rounded-full flex items-center justify-center" style="background-color: hsl(var(--primary) / 0.1); color: hsl(var(--primary))">
+                <div class="w-16 h-16 rounded-md flex items-center justify-center" style="background-color: hsl(var(--primary) / 0.1); color: hsl(var(--primary))">
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                 </div>
             </div>

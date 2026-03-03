@@ -168,12 +168,41 @@ class DomainExpertEngine(AgentEngine):
         # Step 5: Determine target builder
         target_builder = enriched_intent.get("target_builder", "report")
 
-        # Step 6: Generate SQL based on enriched intent
-        sql_query = await self._generate_domain_sql(
-            enriched_intent,
-            entity_mapping,
-            context.schema_metadata
+        # Step 6: Generate SQL using SmartSqlBuilder (views-only, JOIN-aware, LIMIT 10)
+        import asyncio as _asyncio
+        from backend.services.studio.smart_sql_builder import SmartSqlBuilder as _SmartSqlBuilder
+        from backend.services.studio.query_validator import query_validator as _qv
+        from backend.services.studio.rich_workflow_builder import RichWorkflowBuilder as _RWB
+
+        _sql_result = _SmartSqlBuilder().build(context.user_input, context.schema_metadata)
+        sql_query = _sql_result["sql"]
+        _main_view = _sql_result.get("main_view") or ""
+        _joined_views = _sql_result.get("joined_views", [])
+        _columns_used = _sql_result.get("columns_used", [])
+        logger.info(
+            f"SmartSqlBuilder (domain): main_view='{_main_view}', "
+            f"joins={_sql_result.get('join_count', 0)}"
         )
+
+        # Fallback to domain SQL generator if SmartSqlBuilder fails
+        if not _sql_result.get("success") or sql_query.strip().upper().startswith("SELECT 1"):
+            sql_query = await self._generate_domain_sql(
+                enriched_intent, entity_mapping, context.schema_metadata
+            )
+            logger.info("Domain SQL generator fallback used")
+
+        # Validate + auto-fix via QueryValidator
+        _sql_validated = False
+        try:
+            sql_query, _sql_validated, _ = await _asyncio.wait_for(
+                _qv.validate_and_fix(sql_query, context.schema_metadata),
+                timeout=25.0,
+            )
+            logger.info(f"QueryValidator (domain): valid={_sql_validated}")
+        except _asyncio.TimeoutError:
+            logger.warning("QueryValidator timed out — proceeding")
+        except Exception as _qve:
+            logger.warning(f"QueryValidator error (non-blocking): {_qve}")
 
         # Step 7: Generate explanation
         explanation = await self._generate_domain_explanation(
@@ -182,25 +211,41 @@ class DomainExpertEngine(AgentEngine):
             entity_mapping
         )
 
+        # Build rich workflow metadata
+        _rich_metadata = _RWB().build(
+            user_input=context.user_input,
+            engine_type="domain_expert",
+            sql_query=sql_query,
+            main_view=_main_view,
+            joined_views=_joined_views,
+            columns_used=_columns_used,
+            schema_metadata=context.schema_metadata,
+            agent_name=context.user_input[:60],
+            validated=_sql_validated,
+        )
+        # Merge domain-specific fields
+        _rich_metadata["domain"] = domain_info.get("domain")
+        _rich_metadata["domain_name"] = domain_config.get("name", "Unknown")
+        _rich_metadata["target_builder"] = target_builder
+        _rich_metadata["entity_mapping"] = entity_mapping
+        _rich_metadata["domain_constraints"] = domain_config.get("mandatory_considerations", [])
+        _rich_metadata["risk_flags"] = domain_config.get("risk_flags", [])
+        _rich_metadata["confidence"] = domain_info.get("confidence", 0.0)
+        _rich_metadata["chart_suggestions"] = _rich_metadata.get("visualization", {}).get(
+            "chart_preferences", []
+        )
+
         # Build workflow
         workflow = AgentWorkflow(
             intent=enriched_intent,
             sql_query=sql_query,
             validation_steps=[
-                {"step": "domain_validation", "description": "Validate domain-specific logic"},
-                {"step": "schema_match", "description": "Match entities to schema"},
-                {"step": "safety_check", "description": "Safety and security checks"},
+                {"step": "smart_sql", "description": "SmartSqlBuilder: JOIN-aware, views-only, LIMIT 10"},
+                {"step": "mcp_validation", "description": "Test-executed via icap-postgres-mcp"},
+                {"step": "domain_validation", "description": "Domain-specific logic and safety checks"},
             ],
             explanation=explanation,
-            metadata={
-                "domain": domain_info.get("domain"),
-                "domain_name": domain_config.get("name", "Unknown"),
-                "target_builder": target_builder,
-                "entity_mapping": entity_mapping,
-                "domain_constraints": domain_config.get("mandatory_considerations", []),
-                "risk_flags": domain_config.get("risk_flags", []),
-                "confidence": domain_info.get("confidence", 0.0)
-            }
+            metadata=_rich_metadata,
         )
 
         logger.info(
@@ -222,6 +267,43 @@ class DomainExpertEngine(AgentEngine):
         import re as _re
 
         logger.info("Executing domain expert agent")
+
+        # Detect placeholder SQL from template agents and regenerate via icap-mcp
+        _placeholder_sql = (workflow.sql_query or "").strip()
+        if not _placeholder_sql or _placeholder_sql.upper() in ("SELECT 1", "SELECT 1;", "SELECT 1 -- NO SCHEMA AVAILABLE, PLEASE CONNECT DATABASE"):
+            logger.info("Detected placeholder SQL — regenerating via icap-mcp / local LLM before execution")
+            try:
+                from backend.services.studio.enhanced_icap_mcp_client import enhanced_icap_mcp_client
+                from backend.services.studio.rate_limit_service import rate_limit_service
+                
+                # Check rate limit for execution
+                if not rate_limit_service.check_rate_limit(context.user_id, 'agent_execution'):
+                    logger.warning(f"Rate limit exceeded for user {context.user_id} during agent execution")
+                    # Return a helpful error instead of continuing
+                    return AgentExecutionResult(
+                        success=False,
+                        workflow=workflow,
+                        error="Rate limit exceeded. Please wait before running agents again.",
+                        execution_log={"steps": ["rate_limit_check"], "error": "Too many requests"}
+                    )
+                
+                _intent_text = (
+                    workflow.intent.get("objective")
+                    or workflow.intent.get("description")
+                    or str(workflow.intent)
+                    if isinstance(workflow.intent, dict) else str(workflow.intent)
+                )
+                _filtered = self._filter_relevant_tables(_intent_text, context.schema_metadata)
+                workflow.sql_query = await enhanced_icap_mcp_client.generate_sql_with_fallback(
+                    query=_intent_text,
+                    tenant_id=context.workspace_id,
+                    views=_filtered.get("views", {}),
+                    fallback_sql="SELECT 1 -- Error: Unable to generate proper SQL, please check schema"  # Fallback if generation fails
+                )
+                logger.info(f"Placeholder SQL replaced via enhanced icap-mcp: {workflow.sql_query[:80]}…")
+            except Exception as _regen_err:
+                logger.warning(f"icap-mcp SQL regen failed, falling back to LLM: {_regen_err}")
+                # Optionally try to regenerate via LLM here if needed
 
         target_builder = "report"
 
@@ -245,28 +327,89 @@ class DomainExpertEngine(AgentEngine):
         for attempt in range(1, max_attempts + 1):
             db_reader = await self._create_db_reader(db_config_dict)
             try:
-                await db_reader.connect()
+                # Execute query — primary via icap-postgres-mcp, fallback to direct DB reader
                 start_time = time.time()
-                result = await db_reader.execute_query(workflow.sql_query)
+                result = None
+                try:
+                    from backend.services.studio.icap_mcp_client import icap_mcp_client
+                    from backend.adapters.base import QueryResult as _QR
+                    mcp_result = await icap_mcp_client.execute_sql(workflow.sql_query)
+                    result = _QR(
+                        columns=mcp_result["columns"],
+                        rows=mcp_result["rows"],
+                        row_count=mcp_result["row_count"],
+                        execution_time_ms=int((time.time() - start_time) * 1000),
+                    )
+                    logger.info(f"Domain query executed via icap-postgres-mcp — {result.row_count} rows")
+                except Exception as _mcp_err:
+                    logger.warning(f"icap-postgres-mcp execution failed, falling back to direct DB: {_mcp_err}")
+                    await db_reader.connect()
+                    result = await db_reader.execute_query(workflow.sql_query)
                 execution_time = int((time.time() - start_time) * 1000)
 
-                summary = await self._generate_domain_summary(
-                    workflow.intent, workflow.metadata, result
+                # Convert rows to JSON-serializable types (Decimal, UUID, datetime…)
+                rows_safe = self._make_json_safe_rows(result.rows)
+
+                # Remove non-user-friendly columns (raw UUIDs, JSONB blobs, internal IDs)
+                display_cols, display_rows = self._strip_non_user_friendly_columns(
+                    result.columns, rows_safe, context.schema_metadata
                 )
 
-                # Convert rows to JSON-serializable types (e.g. Decimal -> float)
-                rows_safe = self._make_json_safe_rows(result.rows)
+                # Use shared AgentServices (9 services shared by all 3 builders)
+                from backend.services.studio.agent_services import agent_services as _svc
+                _agent_ctx = {
+                    "user_input": str(
+                        workflow.intent.get("original_request")
+                        or workflow.intent.get("objective")
+                        or ""
+                    ),
+                    "engine_type": "domain_expert",
+                    "intent_objective": str(workflow.intent.get("objective", "")),
+                    "domain": workflow.metadata.get("domain", "general"),
+                    "domain_name": workflow.metadata.get("domain_name", ""),
+                }
+                _prompts = (workflow.metadata or {}).get("prompts", {})
+                _chart_prefs = (workflow.metadata or {}).get("visualization", {}).get(
+                    "chart_preferences", []
+                )
+
+                # Summary via shared SummaryGeneratorService
+                summary = await _svc.summary_generator.generate_summary(
+                    columns=display_cols,
+                    rows=display_rows,
+                    row_count=result.row_count,
+                    agent_context=_agent_ctx,
+                    custom_prompt=_prompts.get("summary_prompt"),
+                )
+
+                # Insights via shared InsightGeneratorService
+                insights = await _svc.insight_generator.generate_insights(
+                    columns=display_cols,
+                    rows=display_rows,
+                    row_count=result.row_count,
+                    agent_context=_agent_ctx,
+                    custom_prompt=_prompts.get("insight_prompt"),
+                )
+
+                # Chart data via shared VisualChartGeneratorService
+                chart_data = _svc.chart_generator.build_chart_data(
+                    chart_preferences=_chart_prefs,
+                    columns=display_cols,
+                    rows=display_rows,
+                )
 
                 return AgentExecutionResult(
                     success=True,
                     workflow=workflow,
                     data={
                         "summary": summary,
+                        "insights": insights,
                         "query_results": {
-                            "columns": result.columns,
-                            "rows": rows_safe,
+                            "columns": display_cols,
+                            "rows": display_rows,
                             "row_count": result.row_count,
                         },
+                        "charts": chart_data,
                         "row_count": result.row_count,
                         "execution_time_ms": execution_time,
                         "domain": workflow.metadata.get("domain"),
@@ -277,7 +420,9 @@ class DomainExpertEngine(AgentEngine):
                             f"Domain: {workflow.metadata.get('domain_name')}",
                             f"Target builder: {target_builder}",
                             f"Executed query in {execution_time}ms",
-                            f"Retrieved {result.row_count} rows"
+                            f"Retrieved {result.row_count} rows",
+                            f"Generated {len(insights)} insights",
+                            f"Built {len(chart_data)} charts",
                         ],
                         "sql": workflow.sql_query,
                         "entity_mapping": workflow.metadata.get("entity_mapping", {})
@@ -289,13 +434,11 @@ class DomainExpertEngine(AgentEngine):
                 logger.warning(f"Domain expert execution attempt {attempt} failed: {e}")
 
                 if attempt < max_attempts:
-                    # Try to fix the SQL using LLM before next attempt
                     logger.info("Attempting LLM SQL correction for domain agent...")
                     schema_summary = self._create_compact_schema_summary(context.schema_metadata or {})
 
                     error_lower = last_error.lower()
 
-                    # Extract non-existent column from error for explicit prohibition
                     col_match = _re.search(
                         r'column [\w."]*?(\w+)["\s]* does not exist', last_error, _re.IGNORECASE
                     )
@@ -308,47 +451,25 @@ class DomainExpertEngine(AgentEngine):
                             f"Remove any JOIN or clause that references it.\n"
                         )
 
-                    # Collect additional targeted hints for common casting edge cases so the LLM
-                    # can fix them reliably.
                     extra_hints = ""
-
-                    # Empty-string to timestamp cast
                     if 'invalid input syntax for type timestamp: ""' in error_lower:
                         extra_hints += (
-                            "\nIMPORTANT: The error shows an empty string being cast to a timestamp "
-                            '(invalid input syntax for type timestamp: ""). '
-                            "When fixing the query, ensure any timestamp casts safely handle empty strings, "
-                            "for example by using NULLIF(column, '')::timestamp or by filtering out column = '' "
-                            "before casting. Do NOT cast empty strings directly to timestamp.\n"
+                            "\nIMPORTANT: Use NULLIF(column, '')::timestamp for empty-string timestamp casts.\n"
                         )
-
-                    # Empty-string or non-numeric cast to numeric
                     if "invalid input syntax for type numeric" in error_lower:
                         extra_hints += (
-                            "\nIMPORTANT: A non-numeric value (often an empty string) is being cast to numeric. "
-                            "When fixing the query, wrap casts with NULLIF(column, '')::numeric or "
-                            "filter out column = '' before casting. Do NOT cast empty strings directly to numeric.\n"
+                            "\nIMPORTANT: Use NULLIF(column, '')::numeric for empty-string numeric casts.\n"
                         )
-
-                    # JSON/JSONB object being cast directly to scalar type
                     if _re.search(r'invalid input syntax for type [^:]+: "\{.+\}"', last_error, _re.DOTALL):
                         extra_hints += (
-                            "\nIMPORTANT: The value being cast looks like a JSON/JSONB object (e.g. "
-                            '{"value": \"...\", \"confidence\": ...}). '
-                            "Do not cast the whole object directly. Instead, extract the scalar with the correct "
-                            "JSON operator (for PostgreSQL JSONB, use column->>'value' or similar) and cast that.\n"
+                            "\nIMPORTANT: A JSONB object is being cast to a scalar — extract with column->>'value' first.\n"
                         )
-
-                    # Enum value errors
                     if "invalid input value for enum" in error_lower or "enum" in error_lower:
                         extra_hints += (
-                            "\nIMPORTANT: The error mentions an enum type. Ensure that any WHERE filters on that "
-                            "column use one of the exact, case-sensitive enum literals defined in the database. "
-                            "Do NOT invent new enum values.\n"
+                            "\nIMPORTANT: Use exact case-sensitive enum literals; do not invent new values.\n"
                         )
 
-                    fix_prompt = f"""
-You are a SQL expert. Fix the following PostgreSQL query that failed.
+                    fix_prompt = f"""Fix this PostgreSQL query that failed.
 
 Original SQL:
 ```sql
@@ -360,13 +481,7 @@ Error: {last_error}
 Available Schema:
 {schema_summary}
 
-Instructions:
-1. Fix the error. Do NOT use columns that don't exist in the schema above.
-2. Only JOIN tables on actual FK columns visible in the schema.
-3. If a JOIN requires a non-existent column, remove that JOIN entirely.
-4. Return ONLY the corrected SQL, no explanations.
-
-Corrected SQL:
+Return ONLY the corrected SQL, no explanations.
 """
                     try:
                         fixed = await self._call_openai(fix_prompt, temperature=0.1)
@@ -396,6 +511,96 @@ Corrected SQL:
                 "final_error": last_error
             }
         )
+
+    def _filter_relevant_tables(
+        self,
+        user_input: str,
+        schema_metadata: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Filter schema to only include VIEWS relevant to the user's request.
+        Tables are never used — agents strictly query views from the configured DB.
+        Uses keyword-based semantic matching on view names and column names.
+        """
+        if not schema_metadata or not isinstance(schema_metadata, dict):
+            return schema_metadata
+
+        views = schema_metadata.get("views", {})
+        if not views:
+            logger.warning("No views found in schema_metadata — agent has no schema to work with")
+            return {"views": {}}
+
+        # Extract keywords from user input
+        user_lower = user_input.lower()
+        keywords = set()
+
+        keyword_patterns = {
+            'invoice': ['invoice', 'bill', 'billing', 'payment'],
+            'customer': ['customer', 'client', 'buyer', 'account'],
+            'product': ['product', 'item', 'goods', 'merchandise', 'sku'],
+            'order': ['order', 'purchase', 'transaction', 'sale'],
+            'payment': ['payment', 'paid', 'pay', 'transaction'],
+            'user': ['user', 'employee', 'staff', 'person'],
+            'report': ['report', 'summary', 'analysis', 'analytics'],
+            'inventory': ['inventory', 'stock', 'warehouse'],
+            'shipping': ['shipping', 'delivery', 'shipment'],
+            'category': ['category', 'type', 'classification'],
+            'vendor': ['vendor', 'supplier', 'provider'],
+            'revenue': ['revenue', 'sales', 'income', 'earnings'],
+            'expense': ['expense', 'cost', 'spending'],
+            'location': ['location', 'site', 'branch', 'place'],
+            'document': ['document', 'doc', 'file', 'record'],
+            'gl': ['gl', 'general ledger', 'account', 'ledger'],
+            'tenant': ['tenant', 'workspace', 'organisation', 'organization'],
+        }
+
+        for base_keyword, variations in keyword_patterns.items():
+            for variation in variations:
+                if variation in user_lower:
+                    keywords.add(base_keyword)
+                    keywords.update(variations)
+
+        # If no specific keywords found, return all views (safe fallback)
+        if not keywords:
+            logger.debug("No specific keywords found — returning all views")
+            return {"views": views, "_user_relationships": schema_metadata.get("_user_relationships", [])}
+
+        # Score each view by relevance
+        view_scores = {}
+        for view_name, view_info in views.items():
+            score = 0
+            view_lower = view_name.lower()
+
+            for keyword in keywords:
+                if keyword in view_lower:
+                    score += 10
+
+            columns = view_info.get("columns", {})
+            for col_name in columns.keys():
+                col_lower = col_name.lower()
+                for keyword in keywords:
+                    if keyword in col_lower:
+                        score += 2
+
+            if score > 0:
+                view_scores[view_name] = score
+
+        # If no views matched, return all views (safe fallback)
+        if not view_scores:
+            logger.debug("No views matched keywords — returning all views")
+            return {"views": views, "_user_relationships": schema_metadata.get("_user_relationships", [])}
+
+        # Top 10 most relevant views
+        sorted_views = sorted(view_scores.items(), key=lambda x: x[1], reverse=True)
+        relevant_view_names = {name for name, _ in sorted_views[:10]}
+        filtered_views = {name: views[name] for name in relevant_view_names if name in views}
+
+        logger.info(f"Filtered to {len(filtered_views)}/{len(views)} views based on keywords: {keywords}")
+
+        return {
+            "views": filtered_views,
+            "_user_relationships": schema_metadata.get("_user_relationships", []),
+        }
 
     # ========== Domain Detection ==========
 
@@ -695,20 +900,141 @@ Provide a brief 2-3 sentence summary with domain-specific insights:
             logger.error(f"OpenAI API call failed: {e}")
             raise
 
+    def _build_chart_data(
+        self,
+        chart_preferences: List[Dict[str, Any]],
+        columns: List[str],
+        rows: List[List],
+    ) -> List[Dict[str, Any]]:
+        """Transform query result rows into Recharts-compatible chart data."""
+        if not rows or not columns:
+            return []
+        row_dicts = [dict(zip(columns, row)) for row in rows]
+        row_dicts = self._make_json_safe_rows([row_dicts])[0] if row_dicts else []
+        chart_data: List[Dict[str, Any]] = []
+        for pref in chart_preferences[:3]:
+            chart_type = pref.get("type", "bar")
+            if chart_type == "pie":
+                data_key = pref.get("data_key")
+                name_key = pref.get("name_key")
+                if data_key and data_key in columns and name_key and name_key in columns:
+                    data = [
+                        {"name": str(r.get(name_key, "")), "value": r.get(data_key, 0)}
+                        for r in row_dicts if r.get(data_key) is not None
+                    ]
+                else:
+                    data = row_dicts[:10]
+            else:
+                x_key = pref.get("x_key")
+                y_keys = pref.get("y_keys", [])
+                if x_key and x_key in columns:
+                    data = [
+                        {x_key: str(r.get(x_key, "")),
+                         **{yk: r.get(yk, 0) for yk in y_keys if yk in columns}}
+                        for r in row_dicts
+                    ]
+                else:
+                    data = row_dicts[:10]
+            chart_data.append({
+                "type": chart_type,
+                "title": pref.get("title", "Chart"),
+                "subtitle": pref.get("subtitle", ""),
+                "data": data,
+                "config": {k: v for k, v in pref.items() if k not in ("type", "title", "subtitle")},
+            })
+        return chart_data
+
     @staticmethod
     def _make_json_safe_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
-        Ensure all row values are JSON-serializable (convert Decimal -> float, etc.).
+        Ensure all row values are JSON-serializable.
+        Handles: Decimal, UUID, datetime/date/time, bytes, nested dicts/lists.
         """
+        import uuid as _uuid
+        from datetime import datetime as _dt, date as _date, time as _time
+
         def convert(value: Any) -> Any:
+            if value is None:
+                return None
+            if isinstance(value, bool):
+                return value
             if isinstance(value, Decimal):
                 return float(value)
-            return value
+            if isinstance(value, _uuid.UUID):
+                return str(value)
+            if isinstance(value, (_dt, _date, _time)):
+                return value.isoformat()
+            if isinstance(value, bytes):
+                return value.hex()
+            if isinstance(value, dict):
+                return {k: convert(v) for k, v in value.items()}
+            if isinstance(value, list):
+                return [convert(v) for v in value]
+            if isinstance(value, (int, float, str)):
+                return value
+            # Fallback: stringify anything else
+            return str(value)
 
         return [
             {key: convert(val) for key, val in row.items()}
             for row in rows
         ]
+
+    @staticmethod
+    def _strip_non_user_friendly_columns(
+        columns: List[str],
+        rows: List[Dict[str, Any]],
+        schema_metadata: Dict[str, Any],
+    ):
+        """
+        Remove UUID/JSONB/internal-ID columns that are not useful to business users.
+        Returns (kept_columns, filtered_rows). Always keeps at least one column.
+        """
+        import re as _re
+
+        _UUID_RE = _re.compile(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+            _re.IGNORECASE,
+        )
+        _NON_FRIENDLY_TYPES = {"uuid", "jsonb", "json", "bytea"}
+        _INTERNAL_PATTERNS = [
+            r'^id$', r'_id$', r'^tenant_', r'^workspace_',
+            r'^created_by$', r'^updated_by$', r'^deleted_by$',
+            r'^deleted_at$', r'^is_deleted$',
+        ]
+
+        def _is_internal_name(name: str) -> bool:
+            n = name.lower()
+            return any(_re.search(p, n) for p in _INTERNAL_PATTERNS)
+
+        schema_types: Dict[str, str] = {}
+        for view_info in schema_metadata.get("views", {}).values():
+            if not isinstance(view_info, dict):
+                continue
+            for col_name, col_info in view_info.get("columns", {}).items():
+                if isinstance(col_info, dict):
+                    schema_types[col_name] = col_info.get("type", "").lower()
+                elif isinstance(col_info, str):
+                    schema_types[col_name] = col_info.lower()
+
+        sample = rows[0] if rows else {}
+        skip: set = set()
+
+        for col in columns:
+            col_type = schema_types.get(col, "")
+            val = sample.get(col)
+            if col_type in _NON_FRIENDLY_TYPES:
+                skip.add(col)
+            elif isinstance(val, dict):
+                skip.add(col)
+            elif isinstance(val, str) and _UUID_RE.match(val) and _is_internal_name(col):
+                skip.add(col)
+
+        kept = [c for c in columns if c not in skip] or list(columns)
+        filtered_rows = [{c: row.get(c) for c in kept} for row in rows]
+        if skip:
+            logger.debug(f"Stripped non-user-friendly columns: {sorted(skip)}")
+        return kept, filtered_rows
 
     def _create_compact_schema_summary(self, schema_metadata: Dict[str, Any]) -> str:
         """Create a compact schema summary for token optimization."""
@@ -716,15 +1042,13 @@ Provide a brief 2-3 sentence summary with domain-specific insights:
             return "No schema available"
 
         views = schema_metadata.get("views", {})
-        tables = schema_metadata.get("tables", {})
         
-        # Prioritize views over tables
+        # VIEWS ONLY (NOT TABLES) - Strict view-only access
         all_entities = {}
-        all_entities.update(views)  # Views first
-        all_entities.update(tables)  # Tables second
+        all_entities.update(views)  # Views only - no tables
         
         if not all_entities:
-            return "No views or tables available"
+            return "No views available"
 
         lines = []
         for entity_name, entity_info in list(all_entities.items())[:15]:

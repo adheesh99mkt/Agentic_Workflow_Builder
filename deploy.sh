@@ -340,7 +340,7 @@ fi
 timeout=120
 count=0
 while [ $count -lt $timeout ]; do
-    if docker compose exec keycloak curl -sf http://localhost:8080/health/ready > /dev/null 2>&1; then
+    if docker compose exec keycloak curl -sf http://localhost:8081/health/ready > /dev/null 2>&1; then
         print_success "Keycloak is ready!"
         break
     fi
@@ -378,12 +378,12 @@ echo ""
 print_status "Services are now running:"
 echo "  - PostgreSQL: localhost:5432"
 echo "  - Redis: localhost:6379"
-echo "  - Keycloak: http://localhost:8080"
+echo "  - Keycloak: http://localhost:8081"
 echo "  - Backend API: http://localhost:8000"
 echo "  - Frontend: http://localhost:3000"
 echo ""
 print_status "Next steps:"
-echo "  1. Access Keycloak admin console at http://localhost:8080 (admin/admin)"
+echo "  1. Access Keycloak admin console at http://localhost:8081 (admin/admin)"
 echo "  2. Access the backend API at http://localhost:8000/docs"
 echo "  3. Access the frontend at http://localhost:3000"
 echo ""

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
+import asyncio
 import json
 import os
 import logging
@@ -16,6 +17,8 @@ import logging
 from backend.middleware.auth import get_current_user, TokenData
 from backend.database import get_db
 from backend.models import Agent, AgentSession, Workspace, User, SessionStatus, SessionType, AgentStatus
+from backend.services.studio.agent_template_service import agent_template_service
+from backend.services.studio.rate_limit_service import rate_limit_service
 
 logger = logging.getLogger(__name__)
 
@@ -218,6 +221,10 @@ async def clone_template(
     3. Create agent session for conversational refinement
     4. Return session ID for chat interface
     """
+    # Check rate limit
+    if not rate_limit_service.check_rate_limit(current_user.user_id, 'template_clone'):
+        rate_limit_service.raise_rate_limit_exception(current_user.user_id, 'template_clone')
+    
     # Find template
     all_templates = load_templates("agent") + load_templates("organization")
     template = next((t for t in all_templates if t.get("id") == template_id), None)
@@ -251,45 +258,34 @@ async def clone_template(
             detail="Workspace not found"
         )
     
-    # Create draft agent from template
+    # Create draft agent from template using enhanced service
     agent_name = request.agent_name or f"{template['name']} (Draft)"
     
-    # Transform template workflow into proper AgentWorkflow structure
-    template_workflow = template["workflow_template"]
-    
-    # Create proper workflow definition with required fields
-    workflow_definition = {
-        "intent": template_workflow.get("intent", {
-            "objective": f"Execute {template['name']} template",
-            "description": template.get("description", "")
-        }),
-        "sql_query": template_workflow.get("sql_template", "SELECT 1"),  # Default query if not specified
-        "validation_steps": template_workflow.get("validation_steps", [
-            {"step": "schema_validation", "description": "Validate schema compatibility"},
-            {"step": "safety_check", "description": "Perform safety checks"}
-        ]),
-        "explanation": template_workflow.get("explanation", f"Template-based agent for {template['name']}"),
-        "preview_data": None,
-        "metadata": template_workflow.get("metadata", {
-            "template_id": template["id"],
-            "template_name": template["name"],
-            "category": template.get("category", "general")
-        })
-    }
-    
-    agent = Agent(
-        workspace_id=workspace.id,
-        name=agent_name,
-        description=template.get("description", ""),
-        engine_type=template.get("engine_type", "report"),  # Use template's own engine type
-        workflow_definition=workflow_definition,
-        created_by=user.id,
-        status=AgentStatus.active,  # Active so it can be executed immediately
-    )
-    
-    db.add(agent)
-    await db.flush()  # Get agent ID
-    await db.refresh(agent)  # Ensure agent has ID
+    try:
+        # Add timeout to prevent hanging during agent creation
+        agent = await asyncio.wait_for(
+            agent_template_service.create_agent_from_template(
+                db=db,
+                workspace_id=str(workspace.id),
+                user_id=str(user.id),
+                template_data=template,
+                agent_name=agent_name,
+                initial_message=request.initial_message
+            ),
+            timeout=30.0  # 30-second timeout for template cloning
+        )
+    except asyncio.TimeoutError:
+        logger.error(f"Template {template_id} cloning timed out")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Template cloning timed out. Please try again."
+        )
+    except Exception as e:
+        logger.error(f"Failed to create agent from template {template_id}: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create agent: {str(e)}"
+        )
     
     # Create agent session for refinement
     initial_context = {

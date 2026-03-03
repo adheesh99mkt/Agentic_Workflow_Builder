@@ -52,7 +52,7 @@ const ThemeLayoutSelector: React.FC<ThemeLayoutSelectorProps> = ({ isOpen, onClo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+      <div className="bg-card border border-border rounded-md shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border">
           <div className="flex items-center gap-3">
@@ -102,7 +102,7 @@ const ThemeLayoutSelector: React.FC<ThemeLayoutSelectorProps> = ({ isOpen, onClo
                   {themeCategories.map((category) => (
                     <button
                       key={category.id}
-                      className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                      className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
                         selectedCategory === category.id
                           ? 'bg-primary text-primary-foreground'
                           : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -144,7 +144,7 @@ const ThemeLayoutSelector: React.FC<ThemeLayoutSelectorProps> = ({ isOpen, onClo
                         </CardHeader>
                         <CardContent className="p-3 pt-0">
                           {/* Theme Preview */}
-                          <div className="relative h-24 rounded-lg overflow-hidden mb-3">
+                          <div className="relative h-24 rounded-md overflow-hidden mb-3">
                             <div 
                               className="absolute inset-0"
                               style={{
@@ -153,25 +153,25 @@ const ThemeLayoutSelector: React.FC<ThemeLayoutSelectorProps> = ({ isOpen, onClo
                             />
                             <div className="absolute top-2 left-2 flex gap-1">
                               <div 
-                                className="w-3 h-3 rounded-full"
+                                className="w-3 h-3 rounded-md"
                                 style={{ backgroundColor: 'hsl(var(--background))' }}
                               />
                               <div 
-                                className="w-3 h-3 rounded-full"
+                                className="w-3 h-3 rounded-md"
                                 style={{ backgroundColor: 'hsl(var(--muted))' }}
                               />
                               <div 
-                                className="w-3 h-3 rounded-full"
+                                className="w-3 h-3 rounded-md"
                                 style={{ backgroundColor: 'hsl(var(--accent))' }}
                               />
                             </div>
                             <div className="absolute bottom-2 left-2 right-2">
                               <div 
-                                className="h-2 rounded-full mb-1"
+                                className="h-2 rounded-md mb-1"
                                 style={{ backgroundColor: 'hsl(var(--border))' }}
                               />
                               <div 
-                                className="h-2 rounded-full"
+                                className="h-2 rounded-md"
                                 style={{ backgroundColor: 'hsl(var(--muted))' }}
                               />
                             </div>
@@ -220,7 +220,7 @@ const ThemeLayoutSelector: React.FC<ThemeLayoutSelectorProps> = ({ isOpen, onClo
                     </CardHeader>
                     <CardContent>
                       {/* Layout Preview */}
-                      <div className="h-32 bg-muted rounded-lg mb-4 relative overflow-hidden">
+                      <div className="h-32 bg-muted rounded-md mb-4 relative overflow-hidden">
                         <LayoutPreview template={template} />
                       </div>
                       

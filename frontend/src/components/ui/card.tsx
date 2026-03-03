@@ -29,10 +29,10 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
             <div
                 ref={ref}
                 className={cn(
-                    "rounded-lg transition-all",
+                    "rounded-md transition-all",
                     variants[variant],
                     paddings[padding],
-                    hover && `hover:shadow-md ${themeColors.border.primary}`,
+                    hover && `hover:shadow-md border-${themeColors.primary}`,
                     clickable && "cursor-pointer active:scale-[0.98]",
                     className
                 )}

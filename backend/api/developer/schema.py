@@ -148,7 +148,7 @@ async def introspect_db_schema(
     
     return SchemaUploadResponse(
         version=new_version,
-        tables_count=len(schema_metadata["tables"]),
+        tables_count=0,  # Deprecated - using views only
         views_count=len(schema_metadata.get("views", {})),
         uploaded_at=datetime.datetime.now().isoformat()
     )
@@ -212,7 +212,7 @@ async def list_relationships(
 
     workspace = await get_workspace_by_id_or_slug(db, current_user.workspace_id)
     metadata = workspace.schema_metadata or {}
-    tables = metadata.get("tables", {})
+    views = metadata.get("views", {})
     user_rels: list = metadata.get("_user_relationships", [])
 
     # Build set of user-defined keys to mark source correctly
@@ -273,15 +273,15 @@ async def add_relationship(
     workspace = await get_workspace_by_id_or_slug(db, current_user.workspace_id)
 
     metadata = dict(workspace.schema_metadata or {})
-    tables = metadata.get("tables", {})
+    views = metadata.get("views", {})
 
-    # Validate tables exist
-    if request.from_table not in tables:
-        raise HTTPException(status_code=400, detail=f"Table '{request.from_table}' not found in schema")
-    if request.to_table not in tables:
-        raise HTTPException(status_code=400, detail=f"Table '{request.to_table}' not found in schema")
-    if request.to_column not in tables[request.to_table].get("columns", {}):
-        raise HTTPException(status_code=400, detail=f"Column '{request.to_column}' not found in table '{request.to_table}'")
+    # Validate views exist
+    if request.from_table not in views:
+        raise HTTPException(status_code=400, detail=f"View '{request.from_table}' not found in schema")
+    if request.to_table not in views:
+        raise HTTPException(status_code=400, detail=f"View '{request.to_table}' not found in schema")
+    if request.to_column not in views[request.to_table].get("columns", {}):
+        raise HTTPException(status_code=400, detail=f"Column '{request.to_column}' not found in view '{request.to_table}'")
 
     # Prevent duplicates
     user_rels: list = list(metadata.get("_user_relationships", []))
@@ -353,12 +353,12 @@ async def delete_relationship(
     metadata["_user_relationships"] = user_rels
 
     # Also clear the foreign_key in the column if it was user_defined
-    tables = metadata.get("tables", {})
-    col_info = tables.get(from_table, {}).get("columns", {}).get(from_column)
+    views = metadata.get("views", {})
+    col_info = views.get(from_table, {}).get("columns", {}).get(from_column)
     if isinstance(col_info, dict) and col_info.get("foreign_key", {}).get("user_defined"):
         col_info["foreign_key"] = {"is_fk": False, "target_table": None, "target_column": None, "user_defined": False}
-        tables[from_table]["columns"][from_column] = col_info
-        metadata["tables"] = tables
+        views[from_table]["columns"][from_column] = col_info
+        metadata["views"] = views
 
     workspace.schema_metadata = metadata
     flag_modified(workspace, "schema_metadata")
@@ -416,7 +416,7 @@ async def manual_schema_update(
     
     return SchemaUploadResponse(
         version=new_version,
-        tables_count=len(request.schema_metadata["tables"]),
+        tables_count=0,  # Deprecated - using views only
         views_count=len(request.schema_metadata.get("views", {})),
         uploaded_at=datetime.datetime.now().isoformat()
     )

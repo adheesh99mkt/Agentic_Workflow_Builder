@@ -13,6 +13,7 @@ export interface ToggleProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
 const Toggle = React.forwardRef<HTMLInputElement, ToggleProps>(
     ({ className, checked, onChange, label, description, size = "default", disabled, id, ...props }, ref) => {
         const [internalChecked, setInternalChecked] = React.useState(checked || false);
+        // eslint-disable-next-line react-hooks/rules-of-hooks
         const inputId = id || React.useId();
 
         React.useEffect(() => {
@@ -56,7 +57,7 @@ const Toggle = React.forwardRef<HTMLInputElement, ToggleProps>(
                     onClick={handleToggle}
                     disabled={disabled}
                     className={cn(
-                        "relative inline-flex shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out",
+                        "relative inline-flex shrink-0 cursor-pointer rounded-md border-2 border-transparent transition-colors duration-200 ease-in-out",
                         "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-900",
                         sizes[size].track,
                         internalChecked
@@ -67,7 +68,7 @@ const Toggle = React.forwardRef<HTMLInputElement, ToggleProps>(
                 >
                     <span
                         className={cn(
-                            "pointer-events-none inline-block transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                            "pointer-events-none inline-block transform rounded-md bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
                             sizes[size].thumb,
                             internalChecked ? sizes[size].translate : "translate-x-0"
                         )}

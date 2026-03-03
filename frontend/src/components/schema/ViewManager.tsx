@@ -94,7 +94,7 @@ const ViewManager: React.FC<ViewManagerProps> = ({
         </CardHeader>
         <CardContent>
           {isCreating && (
-            <div className="space-y-4 mb-6 p-4 border rounded-lg bg-secondary/50">
+            <div className="space-y-4 mb-6 p-4 border rounded-md bg-secondary/50">
               <div>
                 <Label htmlFor="viewName">View Name</Label>
                 <Input
@@ -216,7 +216,7 @@ const ViewManager: React.FC<ViewManagerProps> = ({
           
           {editingView && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-              <div className="bg-background border rounded-lg w-full max-w-2xl max-h-[80vh] overflow-auto">
+              <div className="bg-background border rounded-md w-full max-w-2xl max-h-[80vh] overflow-auto">
                 <div className="p-4 border-b">
                   <h3 className="font-medium">Editing View: {editingView}</h3>
                 </div>

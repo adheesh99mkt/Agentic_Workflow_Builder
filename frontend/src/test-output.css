@@ -950,11 +950,11 @@ body {
   border-radius: 0.25rem;
 }
 
-.rounded-full {
+.rounded-md {
   border-radius: 9999px;
 }
 
-.rounded-lg {
+.rounded-md {
   border-radius: 0.5rem;
 }
 
@@ -962,7 +962,7 @@ body {
   border-radius: 0.375rem;
 }
 
-.rounded-xl {
+.rounded-md {
   border-radius: 0.75rem;
 }
 

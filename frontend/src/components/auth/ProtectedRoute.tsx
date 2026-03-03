@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../lib/auth';
 import { useUserMenu } from '../../hooks/useAuth';
 import Unauthorized from '../../pages/Unauthorized';
+import Loader from '../ui/loader';
 
 interface MenuItem {
     id: string;
@@ -28,12 +29,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     // Show loading state while checking authentication
     if (isLoading || menuLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-                    <p className="mt-4 text-muted-foreground">Loading...</p>
-                </div>
-            </div>
+            <Loader message="Loading..." submessage="Checking your authentication status..." />
         );
     }
 

@@ -20,7 +20,7 @@ export function Executions() {
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             <h1 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8">Execution History</h1>
 
-            <div className="custom-scroll bg-card border border-border rounded-lg overflow-x-auto">
+            <div className="custom-scroll bg-card border border-border rounded-md overflow-x-auto">
                 <table className="w-full min-w-[640px] text-sm text-left">
                     <thead className="bg-secondary text-muted-foreground font-medium border-b border-border">
                         <tr>

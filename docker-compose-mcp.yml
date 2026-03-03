@@ -7,21 +7,21 @@ version: '3.8'
 services:
   icap-postgres-mcp:
     build:
-      context: ../../icap-postgres-mcp
+      context: ../icap-postgres-mcp
       dockerfile: Dockerfile
     container_name: icap-postgres-mcp
     command:
-      - "${DATABASE_URI}"
+      - "${POSTGRES_MCP_URI}"
       - "--access-mode=restricted"
       - "--sse-host=0.0.0.0"
       - "--sse-port=8080"
     ports:
-      - "8080:8080"
+      - "8090:8080"
     restart: unless-stopped
     networks:
       - mcp-net
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/sse', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -29,7 +29,7 @@ services:
 
   icap-mcp:
     build:
-      context: ../../icap-mcp
+      context: ../icap-mcp
       dockerfile: Dockerfile
     container_name: icap-mcp
     depends_on:

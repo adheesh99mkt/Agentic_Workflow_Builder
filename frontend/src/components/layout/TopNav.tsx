@@ -10,7 +10,7 @@ export function TopNav() {
     const tabs = [
         { id: 'my-agents', label: 'My Agents', path: '/agents' },
         { id: 'create-agent', label: 'Create Agent', path: '/agents/create' },
-        { id: 'sessions', label: 'Sessions', path: '/sessions' },
+        // { id: 'sessions', label: 'Sessions', path: '/sessions' },
     ];
 
     // Sync tab with route if needed, or handle clicks

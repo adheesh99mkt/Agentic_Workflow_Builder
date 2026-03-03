@@ -58,11 +58,11 @@ export function DatabaseDetails() {
     };
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-8 pb-16">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-8">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
                 <div>
                     <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight flex items-center gap-3">
-                        <div className="p-2 bg-primary/10 rounded-2xl">
+                        <div className="p-2 bg-primary/10 rounded-md">
                             <Server className="w-8 h-8 text-primary" />
                         </div>
                         Database Config
@@ -73,7 +73,7 @@ export function DatabaseDetails() {
                     <Button
                         onClick={handleSave}
                         disabled={isSaving || isWorkspaceLoading}
-                        className="flex-1 md:flex-none h-12 px-6 rounded-2xl shadow-lg shadow-primary/20 flex items-center gap-2 font-bold"
+                        className="flex-1 md:flex-none h-12 px-6 rounded-md shadow-lg shadow-primary/20 flex items-center gap-2 font-bold"
                     >
                         {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                         {isSaving ? 'Saving...' : 'Save Configuration'}
@@ -83,15 +83,15 @@ export function DatabaseDetails() {
 
             {isWorkspaceLoading ? (
                 <div className="space-y-6">
-                    <div className="h-32 bg-muted animate-pulse rounded-3xl" />
-                    <div className="h-[500px] bg-muted animate-pulse rounded-3xl" />
+                    <div className="h-32 bg-muted animate-pulse rounded-md" />
+                    <div className="h-[500px] bg-muted animate-pulse rounded-md" />
                 </div>
             ) : (
                 <>
                     {/* Status Highlights */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="bg-card border border-border p-6 rounded-3xl shadow-sm flex items-center gap-4 group hover:border-primary/30 transition-colors">
-                            <div className="p-4 bg-green-500/10 rounded-2xl text-green-600 transition-transform group-hover:scale-110">
+                        <div className="bg-card border border-border p-6 rounded-md shadow-sm flex items-center gap-4 group hover:border-primary/30 transition-colors">
+                            <div className="p-4 bg-green-500/10 rounded-md text-green-600 transition-transform group-hover:scale-110">
                                 <ShieldCheck className="w-6 h-6" />
                             </div>
                             <div>
@@ -99,8 +99,8 @@ export function DatabaseDetails() {
                                 <p className="text-xl font-bold text-green-600">Verified Access</p>
                             </div>
                         </div>
-                        <div className="bg-card border border-border p-6 rounded-3xl shadow-sm flex items-center gap-4 group hover:border-primary/30 transition-colors">
-                            <div className="p-4 bg-primary/10 rounded-2xl text-primary transition-transform group-hover:scale-110">
+                        <div className="bg-card border border-border p-6 rounded-md shadow-sm flex items-center gap-4 group hover:border-primary/30 transition-colors">
+                            <div className="p-4 bg-primary/10 rounded-md text-primary transition-transform group-hover:scale-110">
                                 <Database className="w-6 h-6" />
                             </div>
                             <div>
@@ -108,8 +108,8 @@ export function DatabaseDetails() {
                                 <p className="text-xl font-bold capitalize">{workspace?.db_type || 'PostgreSQL'}</p>
                             </div>
                         </div>
-                        <div className="bg-card border border-border p-6 rounded-3xl shadow-sm flex items-center gap-4 group hover:border-primary/30 transition-colors">
-                            <div className="p-4 bg-zinc-500/10 rounded-2xl text-zinc-600 transition-transform group-hover:scale-110">
+                        <div className="bg-card border border-border p-6 rounded-md shadow-sm flex items-center gap-4 group hover:border-primary/30 transition-colors">
+                            <div className="p-4 bg-zinc-500/10 rounded-md text-zinc-600 transition-transform group-hover:scale-110">
                                 <HardDrive className="w-6 h-6" />
                             </div>
                             <div>
@@ -122,7 +122,7 @@ export function DatabaseDetails() {
                     {/* Notification Messages */}
                     {saveStatus && (
                         <div className={cn(
-                            "p-4 rounded-2xl flex items-center gap-3 animate-in slide-in-from-top-4 duration-300",
+                            "p-4 rounded-md flex items-center gap-3 animate-in slide-in-from-top-4 duration-300",
                             saveStatus.type === 'success' ? "bg-green-500/10 text-green-600 border border-green-500/20" : "bg-red-500/10 text-red-600 border border-red-500/20"
                         )}>
                             <Info className="w-5 h-5 shrink-0" />
@@ -131,13 +131,13 @@ export function DatabaseDetails() {
                     )}
 
                     {/* Main Configuration Card */}
-                    <div className="bg-card border border-border rounded-[2rem] shadow-xl shadow-zinc-200/50 dark:shadow-none overflow-hidden pb-8">
+                    <div className="bg-card border border-border rounded-md shadow-xl shadow-zinc-200/50 dark:shadow-none overflow-hidden pb-8">
                         <div className="px-4 sm:px-8 py-4 sm:py-6 border-b border-border bg-muted/20 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                             <div className="flex items-center gap-2">
                                 <Key className="w-5 h-5 text-primary" />
                                 <H2>Primary Connection Parameters</H2>
                             </div>
-                            <span className="text-[10px] font-bold bg-primary/10 text-primary px-3 py-1 rounded-full uppercase tracking-tighter">
+                            <span className="text-[10px] font-bold bg-primary/10 text-primary px-3 py-1 rounded-md uppercase tracking-tighter">
                                 Secure Vault Entry
                             </span>
                         </div>
@@ -211,7 +211,7 @@ export function DatabaseDetails() {
                         </div>
 
                         {/* Security Footer */}
-                        <div className="mx-4 sm:mx-8 mb-8 mt-4 p-4 sm:p-6 bg-amber-500/5 border border-amber-500/10 rounded-[1.5rem] flex items-start gap-4">
+                        <div className="mx-4 sm:mx-8 mb-8 mt-4 p-4 sm:p-6 bg-amber-500/5 border border-amber-500/10 rounded-md flex items-start gap-4">
                             <Info className="w-6 h-6 text-amber-600 mt-1 shrink-0" />
                             <div className="space-y-1">
                                 <p className="text-sm font-extrabold text-amber-700">Infrastructure Privacy Guard</p>

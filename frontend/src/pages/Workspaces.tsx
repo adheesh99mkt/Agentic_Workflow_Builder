@@ -42,8 +42,8 @@ export function Workspaces() {
                     { label: 'Schema Deployments', value: workspaces?.filter(t => t.schema_version > 0).length || 0, icon: Database },
                     { label: 'System Health', value: '99.9%', icon: Activity },
                 ].map((s, i) => (
-                    <div key={i} className="bg-card border border-border p-4 rounded-xl flex items-center gap-4">
-                        <div className="p-2 bg-primary/10 rounded-lg">
+                    <div key={i} className="bg-card border border-border p-4 rounded-md flex items-center gap-4">
+                        <div className="p-2 bg-primary/10 rounded-md">
                             <s.icon className="w-5 h-5 text-primary" />
                         </div>
                         <div>
@@ -57,17 +57,17 @@ export function Workspaces() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {isLoading ? (
                     Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="bg-card border border-border rounded-2xl h-48 animate-pulse" />
+                        <div key={i} className="bg-card border border-border rounded-md h-48 animate-pulse" />
                     ))
                 ) : error ? (
-                    <div className="col-span-full py-20 text-center text-muted-foreground bg-card border border-border border-dashed rounded-2xl">
+                    <div className="col-span-full py-20 text-center text-muted-foreground bg-card border border-border border-dashed rounded-md">
                         <Search className="w-12 h-12 mx-auto mb-4 opacity-10" />
                         <p>Access denied or platform service unavailable.</p>
                         <p className="text-xs mt-1">Ensure you have 'platform_admin' permissions.</p>
                     </div>
                 ) : (
                     workspaces?.map((workspace) => (
-                        <div key={workspace.id} className="group bg-card border border-border rounded-2xl p-6 hover:shadow-md transition-all relative overflow-hidden">
+                        <div key={workspace.id} className="group bg-card border border-border rounded-md p-6 hover:shadow-md transition-all relative overflow-hidden">
                             <div className="absolute top-0 right-0 p-4 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                                 <Button variant="ghost" size="icon" className="h-11 w-11">
                                     <Settings2 className="w-4 h-4" />
@@ -75,7 +75,7 @@ export function Workspaces() {
                             </div>
 
                             <div className="flex items-start gap-4 mb-4">
-                                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-900 flex items-center justify-center font-bold text-lg text-zinc-500">
+                                <div className="w-12 h-12 rounded-md bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-900 flex items-center justify-center font-bold text-lg text-zinc-500">
                                     {workspace.name[0]}
                                 </div>
                                 <div className="flex-1 min-w-0">

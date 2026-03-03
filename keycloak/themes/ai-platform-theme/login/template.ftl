@@ -244,7 +244,7 @@
     <!-- Live brand theme: fetches platform workspace theme and applies CSS vars -->
     <script>
         (function () {
-            // Backend runs on 8000; Keycloak on 8080 — use absolute URL to avoid hitting Keycloak
+            // Backend runs on 8000; Keycloak on 8081 — use absolute URL to avoid hitting Keycloak
             var backendOrigin = window.location.protocol + '//' + window.location.hostname + ':8000';
             fetch(backendOrigin + '/api/v1/theme/public-vars')
                 .then(function (r) { return r.ok ? r.json() : null; })
@@ -267,9 +267,9 @@
 
             <!-- Decorative blobs (50% opacity, matching AuthLayout) -->
             <div class="absolute inset-0 pointer-events-none" style="opacity:0.5">
-                <div class="blob-1 absolute top-1/4 left-1/4 w-40 h-40 rounded-full blur-3xl"
+                <div class="blob-1 absolute top-1/4 left-1/4 w-40 h-40 rounded-md blur-3xl"
                      style="background-color: hsl(var(--primary) / 0.2)"></div>
-                <div class="blob-2 absolute bottom-1/4 right-1/4 w-36 h-36 rounded-full blur-3xl"
+                <div class="blob-2 absolute bottom-1/4 right-1/4 w-36 h-36 rounded-md blur-3xl"
                      style="background-color: hsl(var(--secondary) / 0.4)"></div>
             </div>
 
@@ -278,7 +278,7 @@
 
                 <!-- Logo -->
                 <div class="anim-fade-up-1 space-y-2">
-                    <div class="w-28 h-28 flex items-center justify-center bg-transparent rounded-xl p-3">
+                    <div class="w-28 h-28 flex items-center justify-center bg-transparent rounded-md p-3">
                         <img src="${url.resourcesPath}/assets/SGS_AI_new.png" alt="SGS AI" class="max-h-full object-contain" />
                     </div>
                 </div>
@@ -307,9 +307,9 @@
 
             <!-- Right panel decorative blobs (20% opacity) -->
             <div class="absolute inset-0 pointer-events-none" style="opacity:0.2">
-                <div class="blob-3 absolute top-1/3 right-1/4 w-36 h-36 rounded-full blur-3xl"
+                <div class="blob-3 absolute top-1/3 right-1/4 w-36 h-36 rounded-md blur-3xl"
                      style="background: linear-gradient(135deg, hsl(var(--primary) / 0.15), hsl(var(--secondary) / 0.15))"></div>
-                <div class="blob-4 absolute bottom-1/3 left-1/4 w-32 h-32 rounded-full blur-3xl"
+                <div class="blob-4 absolute bottom-1/3 left-1/4 w-32 h-32 rounded-md blur-3xl"
                      style="background: linear-gradient(135deg, hsl(var(--secondary) / 0.15), hsl(var(--accent) / 0.15))"></div>
             </div>
 
@@ -317,18 +317,18 @@
 
                 <!-- Secure auth badge (matches AuthLayout) -->
                 <div class="anim-fade-up-3 text-center">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3"
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md mb-3"
                          style="background-color: hsl(var(--primary) / 0.08)">
-                        <div class="dot-pulse w-1.5 h-1.5 rounded-full" style="background-color: hsl(var(--primary))"></div>
+                        <div class="dot-pulse w-1.5 h-1.5 rounded-md" style="background-color: hsl(var(--primary))"></div>
                         <span class="text-xs font-medium" style="color: hsl(var(--primary))">Secure Authentication</span>
                     </div>
                 </div>
 
                 <!-- Form Card -->
-                <div class="anim-fade-up-3 bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm">
+                <div class="anim-fade-up-3 bg-card border border-border rounded-md p-6 sm:p-8 shadow-sm">
 
                     <#if displayMessage && message?has_content>
-                        <div class="mb-6 p-4 rounded-xl border flex items-start gap-3 text-sm
+                        <div class="mb-6 p-4 rounded-md border flex items-start gap-3 text-sm
                             <#if message.type = 'success'>bg-green-50 border-green-100 text-green-700 dark:bg-green-950 dark:border-green-900 dark:text-green-300
                             <#elseif message.type = 'warning'>bg-amber-50 border-amber-100 text-amber-700 dark:bg-amber-950 dark:border-amber-900 dark:text-amber-300
                             <#elseif message.type = 'error'>bg-red-50 border-red-100 text-red-700 dark:bg-red-950 dark:border-red-900 dark:text-red-300
@@ -350,7 +350,7 @@
                 <!-- Footer (matches AuthLayout footer) -->
                 <div class="anim-fade-up-4 text-center">
                     <div class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <div class="dot-pulse w-1.5 h-1.5 rounded-full" style="background-color: hsl(var(--success))"></div>
+                        <div class="dot-pulse w-1.5 h-1.5 rounded-md" style="background-color: hsl(var(--success))"></div>
                         <span>End-to-end encrypted</span>
                         <div class="w-px h-2.5 bg-border"></div>
                         <span>All rights reserved under SGS &copy; 2026</span>

@@ -314,7 +314,7 @@ set timeout=120
 set count=0
 :keycloak_loop
 if %count% lss %timeout% (
-    powershell -Command "try { Invoke-RestMethod -Uri http://localhost:8080/health/ready -Method Get -TimeoutSec 5; exit 0 } catch { exit 1 }" >nul 2>&1
+    powershell -Command "try { Invoke-RestMethod -Uri http://localhost:8081/health/ready -Method Get -TimeoutSec 5; exit 0 } catch { exit 1 }" >nul 2>&1
     if %errorlevel% equ 0 (
         echo [SUCCESS] Keycloak is ready!
         goto :backend_wait
@@ -357,12 +357,12 @@ echo.
 echo [INFO] Services are now running:
 echo   - PostgreSQL: localhost:5432
 echo   - Redis: localhost:6379
-echo   - Keycloak: http://localhost:8080
+echo   - Keycloak: http://localhost:8081
 echo   - Backend API: http://localhost:8000
 echo   - Frontend: http://localhost:3000
 echo.
 echo [INFO] Next steps:
-echo   1. Access Keycloak admin console at http://localhost:8080 (admin/admin)
+echo   1. Access Keycloak admin console at http://localhost:8081 (admin/admin)
 echo   2. Access the backend API at http://localhost:8000/docs
 echo   3. Access the frontend at http://localhost:3000
 echo.

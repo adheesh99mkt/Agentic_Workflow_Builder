@@ -189,11 +189,11 @@ class BlueprintValidatorService:
         warnings = []
         score = 100.0
 
-        tables = schema.get("tables", {})
-        if not tables:
-            return 0, ["No schema available for validation"], []
+        views = schema.get("views", {})
+        if not views:
+            return 0, ["No view schema available for validation"], []
 
-        # Extract table references from SQL
+        # Extract view references from SQL (may still refer to them as tables in the SQL)
         referenced_tables = self._extract_table_references(sql)
 
         for table in referenced_tables:
@@ -414,11 +414,11 @@ class BlueprintValidatorService:
         schema: Dict[str, Any]
     ) -> Optional[Dict[str, Any]]:
         """Find column info in schema."""
-        tables = schema.get("tables", {})
+        views = schema.get("views", {})
         col_lower = col_name.lower()
 
-        for table_info in tables.values():
-            columns = table_info.get("columns", {})
+        for view_info in views.values():
+            columns = view_info.get("columns", {})
             for c_name, c_info in columns.items():
                 if c_name.lower() == col_lower:
                     return c_info if isinstance(c_info, dict) else {"type": str(c_info)}

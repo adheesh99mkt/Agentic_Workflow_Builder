@@ -46,9 +46,12 @@ class Settings(BaseSettings):
     algorithm: str = Field(default="HS256", env="ALGORITHM")
     access_token_expire_minutes: int = Field(default=30, env="ACCESS_TOKEN_EXPIRE_MINUTES")
     
-    # OpenAI
-    openai_api_key: str = Field(..., env="OPENAI_API_KEY")
+    # OpenAI / LiteLLM
+    openai_api_key: str = Field(default="placeholder", env="OPENAI_API_KEY")
     openai_model: str = Field(default="gpt-4", env="OPENAI_MODEL")
+    # If set, all AI calls route through the LiteLLM proxy instead of direct OpenAI
+    litellm_proxy_url: Optional[str] = Field(default=None, env="LITELLM_PROXY_URL")
+    litellm_master_key: Optional[str] = Field(default=None, env="LITELLM_MASTER_KEY")
     
     # Security
     encryption_key: str = Field(..., env="ENCRYPTION_KEY")
@@ -64,7 +67,7 @@ class Settings(BaseSettings):
 
     # ICAP MCP Services
     icap_mcp_url: str = Field(default="http://localhost:8001", env="ICAP_MCP_URL")
-    icap_postgres_mcp_url: str = Field(default="http://localhost:8080/api.mcp/sse", env="ICAP_POSTGRES_MCP_URL")
+    icap_postgres_mcp_url: str = Field(default="http://localhost:8090/api.mcp/sse", env="ICAP_POSTGRES_MCP_URL")
 
     # CORS
     cors_origins: list[str] = [
@@ -72,8 +75,8 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:3000",
         "http://127.0.0.1:5173",
-        "http://localhost:8080",   # Keycloak login page fetches /api/v1/theme/public-vars
-        "http://127.0.0.1:8080",
+        "http://localhost:8081",   # Keycloak login page fetches /api/v1/theme/public-vars
+        "http://127.0.0.1:8081",
     ]
     
     # Client Origin URL (for Redirects)

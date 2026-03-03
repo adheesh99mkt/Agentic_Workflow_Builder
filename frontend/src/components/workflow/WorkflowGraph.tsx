@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import ReactFlow, {
     Controls,
     Background,
-    MiniMap,
+    // MiniMap,
     useNodesState,
     useEdgesState,
     Node,
@@ -135,19 +135,41 @@ export function WorkflowGraph({ workflow, interactive = false }: WorkflowGraphPr
     };
 
     return (
-        <div className="w-full h-[360px] sm:h-[500px] bg-secondary/20 rounded-lg border border-border overflow-hidden">
+        <div className="w-full h-[400px] sm:h-[550px] bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/50 dark:to-slate-800/50 rounded-lg border border-border/50 overflow-hidden shadow-sm">
             <ReactFlow
                 nodes={nodes}
                 edges={edges}
                 onNodesChange={interactive ? onNodesChange : undefined}
                 onEdgesChange={interactive ? onEdgesChange : undefined}
                 fitView
+                fitViewOptions={{
+                    padding: 0.2,
+                    includeHiddenNodes: false,
+                }}
                 attributionPosition="bottom-right"
                 proOptions={{ hideAttribution: true }}
                 nodeTypes={nodeTypes}
+                connectionLineStyle={{ stroke: '#4dabf7', strokeWidth: 2 }}
+                zoomOnScroll={true}
+                zoomOnPinch={true}
+                panOnDrag={true}
             >
-                <Background color="#444" gap={16} />
-                <Controls showInteractive={interactive} />
+                <Background color="#94a3b8" gap={16} size={1} />
+                <Controls showInteractive={interactive} className="shadow-lg" />
+                {/* <MiniMap
+                    nodeColor={(n) => {
+                        switch (n.type) {
+                            case 'agent': return '#6366f1';
+                            case 'visualization': return '#8b5cf6';
+                            case 'summary': return '#3b82f6';
+                            case 'insights': return '#eab308';
+                            case 'professional': return '#ef4444';
+                            default: return '#64748b';
+                        }
+                    }}
+                    maskColor="rgb(241 245 249 / 0.6)"
+                    className="rounded-lg border border-border/50"
+                /> */}
             </ReactFlow>
         </div>
     );

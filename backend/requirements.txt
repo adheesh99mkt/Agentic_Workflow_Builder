@@ -38,6 +38,9 @@ requests==2.31.0
 # MCP (Model Context Protocol) client — for icap-postgres-mcp integration
 mcp>=1.0.0
 
+# Retry logic — used by enhanced_icap_mcp_client
+tenacity>=8.0.0
+
 # Caching (Optional)
 redis==5.0.1
 

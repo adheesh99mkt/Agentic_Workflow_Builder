@@ -12,13 +12,13 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
     ({ className, variant = "default", size = "default", icon, dot, children, ...props }, ref) => {
         const variants = {
-            default: `${themeColors.bg.primary}/10 ${themeColors.text.primary} ${themeColors.border.primary}/20`,
-            success: `${themeColors.bg.success}/10 ${themeColors.text.success} ${themeColors.border.success}/20`,
-            warning: `${themeColors.bg.warning}/10 ${themeColors.text.warning} ${themeColors.border.warning}/20`,
-            error: `${themeColors.bg.error}/10 ${themeColors.text.error} ${themeColors.border.error}/20`,
-            info: `${themeColors.bg.info}/10 ${themeColors.text.info} ${themeColors.border.info}/20`,
-            secondary: `${themeColors.bg.secondary} ${themeColors.text.secondary} ${themeColors.border.primary}`,
-            outline: `bg-transparent ${themeColors.text.secondary} ${themeColors.border.primary}`,
+            default: `bg-${themeColors.primary}/10 text-${themeColors.primary} border-${themeColors.primary}/20`,
+            warning: `bg-${themeColors.warning}/10 text-${themeColors.warning} border-${themeColors.warning}/20`,
+            success: `bg-${themeColors.success}/10 text-${themeColors.success} border-${themeColors.success}/20`,
+            error: `bg-${themeColors.error}/10 text-${themeColors.error} border-${themeColors.error}/20`,
+            info: `bg-${themeColors.info}/10 text-${themeColors.info} border-${themeColors.info}/20`,
+            secondary: `bg-${themeColors.secondary} text-${themeColors.secondaryForeground} border-${themeColors.secondary}`,
+            outline: `bg-transparent text-${themeColors.secondaryForeground} border-${themeColors.secondary}`,
         };
 
         const sizes = {
@@ -28,20 +28,20 @@ const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
         };
 
         const dotColors = {
-            default: themeColors.bg.primary,
-            success: themeColors.bg.success,
-            warning: themeColors.bg.warning,
-            error: themeColors.bg.error,
-            info: themeColors.bg.info,
-            secondary: themeColors.bg.secondary,
-            outline: themeColors.bg.secondary,
+            default: themeColors.primary,
+            success: themeColors.success,
+            warning: themeColors.warning,
+            error: themeColors.error,
+            info: themeColors.info,
+            secondary: themeColors.secondary,
+            outline: themeColors.secondary,
         };
 
         return (
             <div
                 ref={ref}
                 className={cn(
-                    "inline-flex items-center font-medium rounded-full border",
+                    "inline-flex items-center font-medium rounded-md border",
                     variants[variant],
                     sizes[size],
                     className
@@ -49,7 +49,7 @@ const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
                 {...props}
             >
                 {dot && (
-                    <span className={cn("h-2 w-2 rounded-full flex-shrink-0", dotColors[variant])} />
+                    <span className={cn("h-2 w-2 rounded-md flex-shrink-0", dotColors[variant])} />
                 )}
                 {icon && <span className="flex-shrink-0">{icon}</span>}
                 {children}

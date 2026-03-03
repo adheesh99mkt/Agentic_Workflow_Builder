@@ -16,6 +16,7 @@ from backend.models import Agent, AgentStatus, Workspace, User
 from backend.middleware.auth import get_current_user, TokenData
 from backend.agents.base import agent_registry, AgentContext
 from backend.services.studio.mcp_memory import mcp_memory_service
+from backend.services.studio.rate_limit_service import rate_limit_service
 import logging
 
 logger = logging.getLogger(__name__)
@@ -76,6 +77,10 @@ async def create_agent(
     3. Run agent creation pipeline (LLM-driven: intent → schema match → SQL → validate)
     4. Persist agent record in the user's workspace
     """
+    # Check rate limit
+    if not rate_limit_service.check_rate_limit(current_user.user_id, 'agent_creation'):
+        rate_limit_service.raise_rate_limit_exception(current_user.user_id, 'agent_creation')
+    
     # Validate engine
     if agent_data.engine_type not in agent_registry.list_engines():
         raise HTTPException(

@@ -161,7 +161,7 @@ export function EnhancedSignup() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.3 }}
-            className="bg-card border border-border rounded-xl shadow-sm overflow-hidden"
+            className="bg-card border border-border rounded-md shadow-sm overflow-hidden"
           >
             <div className="p-5 space-y-4">
               {PURPOSE_OPTIONS.map(({ key, icon: Icon, title, desc }, i) => (
@@ -211,7 +211,7 @@ export function EnhancedSignup() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.3 }}
-            className="bg-card border border-border rounded-xl shadow-sm overflow-hidden"
+            className="bg-card border border-border rounded-md shadow-sm overflow-hidden"
           >
             <div className="px-5 py-3.5 border-b border-border flex items-center gap-2">
               <button
@@ -291,7 +291,7 @@ export function EnhancedSignup() {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.3 }}
-          className="bg-card border border-border rounded-xl shadow-sm p-8 flex flex-col items-center text-center gap-6"
+          className="bg-card border border-border rounded-md shadow-sm p-8 flex flex-col items-center text-center gap-6"
         >
           <motion.div
             className="relative"
@@ -299,10 +299,10 @@ export function EnhancedSignup() {
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 220, damping: 15, delay: 0.1 }}
           >
-            <div className="w-20 h-20 rounded-full bg-success flex items-center justify-center text-white">
+            <div className="w-20 h-20 rounded-md bg-success flex items-center justify-center text-white">
               <CheckCircle2 className="w-10 h-10" />
             </div>
-            <div className="absolute inset-0 w-20 h-20 rounded-full bg-success/20 animate-ping" />
+            <div className="absolute inset-0 w-20 h-20 rounded-md bg-success/20 animate-ping" />
           </motion.div>
 
           <motion.div
@@ -359,7 +359,7 @@ export function EnhancedSignup() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -16 }}
           transition={{ duration: 0.3 }}
-          className="bg-card border border-border rounded-xl shadow-sm overflow-hidden"
+          className="bg-card border border-border rounded-md shadow-sm overflow-hidden"
         >
           {/* Back header */}
           <div className="px-5 py-3.5 border-b border-border flex items-center gap-2">

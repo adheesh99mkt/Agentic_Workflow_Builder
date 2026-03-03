@@ -452,7 +452,7 @@ function MiniThumb({ id, selected, onClick }: { id: TemplateId; selected: boolea
           <Check style={{ width: 9, height: 9, color: 'hsl(var(--primary-foreground))' }} />
         </div>
       )}
-      <div className="absolute inset-0 rounded-[8px] opacity-0 group-hover:opacity-100 transition-opacity" style={{ border: '2px solid hsl(var(--primary)/0.5)' }} />
+      <div className="absolute inset-0 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" style={{ border: '2px solid hsl(var(--primary)/0.5)' }} />
     </button>
   );
 }
@@ -514,7 +514,7 @@ function TargetRow({
 }: { name: string; subtitle?: string; initial: string; active: boolean; onChange: () => void }) {
   return (
     <label
-      className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all hover:bg-muted/40"
+      className="flex items-center gap-3 p-3 rounded-md border cursor-pointer transition-all hover:bg-muted/40"
       style={{
         borderColor: active ? 'hsl(var(--primary)/0.55)' : 'hsl(var(--border))',
         backgroundColor: active ? 'hsl(var(--primary)/0.05)' : 'transparent',
@@ -534,7 +534,7 @@ function TargetRow({
       {/* Avatar + name */}
       <div className="flex items-center gap-2.5 flex-1 min-w-0">
         <div
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0"
+          className="w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold flex-shrink-0"
           style={{ backgroundColor: 'hsl(var(--primary)/0.12)', color: 'hsl(var(--primary))' }}
         >
           {initial}
@@ -569,7 +569,7 @@ function DistributionSection({
     const activeCount = workspaces.filter(w => w.status === 'active').length;
     return (
       <section
-        className="rounded-xl border p-4 space-y-4"
+        className="rounded-md border p-4 space-y-4"
         style={{ borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--card))' }}
       >
         <div>
@@ -584,11 +584,11 @@ function DistributionSection({
 
         {/* Auto-propagation info banner */}
         <div
-          className="flex items-start gap-3 p-3.5 rounded-xl"
+          className="flex items-start gap-3 p-3.5 rounded-md"
           style={{ backgroundColor: 'hsl(var(--primary)/0.06)', border: '1px solid hsl(var(--primary)/0.2)' }}
         >
           <div
-            className="mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+            className="mt-0.5 w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0"
             style={{ backgroundColor: 'hsl(var(--primary)/0.15)' }}
           >
             <Check className="w-4 h-4" style={{ color: 'hsl(var(--primary))' }} />
@@ -622,7 +622,7 @@ function DistributionSection({
           {workspacesLoading ? (
             <div className="space-y-1.5">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-12 rounded-lg animate-pulse" style={{ backgroundColor: 'hsl(var(--muted)/0.4)' }} />
+                <div key={i} className="h-12 rounded-md animate-pulse" style={{ backgroundColor: 'hsl(var(--muted)/0.4)' }} />
               ))}
             </div>
           ) : (
@@ -634,7 +634,7 @@ function DistributionSection({
                 return (
                   <div
                     key={ws.id}
-                    className="flex items-center gap-3 p-2.5 rounded-lg border"
+                    className="flex items-center gap-3 p-2.5 rounded-md border"
                     style={{
                       borderColor: 'hsl(var(--border))',
                       backgroundColor: 'hsl(var(--muted)/0.25)',
@@ -642,7 +642,7 @@ function DistributionSection({
                     }}
                   >
                     <div
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0"
+                      className="w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold flex-shrink-0"
                       style={{ backgroundColor: 'hsl(var(--primary)/0.1)', color: 'hsl(var(--primary))' }}
                     >
                       {ws.name[0]}
@@ -658,7 +658,7 @@ function DistributionSection({
                         color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))',
                       }}
                     >
-                      <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))' }} />
+                      <div className="w-1.5 h-1.5 rounded-md" style={{ backgroundColor: isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))' }} />
                       {isActive ? 'Will receive' : 'Inactive'}
                     </div>
                   </div>
@@ -680,7 +680,7 @@ function DistributionSection({
 
   return (
     <section
-      className="rounded-xl border p-4 space-y-4"
+      className="rounded-md border p-4 space-y-4"
       style={{ borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--card))' }}
     >
       <div>
@@ -695,7 +695,7 @@ function DistributionSection({
 
       {/* Toggle */}
       <div
-        className="flex items-center justify-between p-3.5 rounded-xl"
+        className="flex items-center justify-between p-3.5 rounded-md"
         style={{ backgroundColor: 'hsl(var(--muted)/0.45)', border: '1px solid hsl(var(--border))' }}
       >
         <div>
@@ -740,7 +740,7 @@ function DistributionSection({
           {workspacesLoading ? (
             <div className="space-y-1.5">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-14 rounded-lg animate-pulse" style={{ backgroundColor: 'hsl(var(--muted)/0.4)' }} />
+                <div key={i} className="h-14 rounded-md animate-pulse" style={{ backgroundColor: 'hsl(var(--muted)/0.4)' }} />
               ))}
             </div>
           ) : (
@@ -762,14 +762,14 @@ function DistributionSection({
 
           {!workspacesLoading && selected.size === 0 && (
             <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0" style={{ backgroundColor: 'hsl(var(--warning, 25 95% 53%))' }} />
+              <span className="w-1.5 h-1.5 rounded-md inline-block flex-shrink-0" style={{ backgroundColor: 'hsl(var(--warning, 25 95% 53%))' }} />
               Select at least one consumer workspace to enable Apply
             </p>
           )}
 
           {selected.size > 0 && (
             <div
-              className="flex items-center gap-2 p-2.5 rounded-lg"
+              className="flex items-center gap-2 p-2.5 rounded-md"
               style={{ backgroundColor: 'hsl(var(--primary)/0.06)', border: '1px solid hsl(var(--primary)/0.2)' }}
             >
               <Check className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'hsl(var(--primary))' }} />
@@ -921,7 +921,7 @@ export function ThemePage() {
           </p>
         </div>
         <span
-          className="px-2.5 py-1 text-xs rounded-full font-medium flex-shrink-0"
+          className="px-2.5 py-1 text-xs rounded-md font-medium flex-shrink-0"
           style={{ backgroundColor: 'hsl(var(--primary)/0.1)', color: 'hsl(var(--primary))' }}
         >
           {isPlatformAdmin ? 'Platform Admin' : 'Consumer Admin'}
@@ -930,7 +930,7 @@ export function ThemePage() {
 
       {/* ── Section 1: Template Gallery ────────────────────────────────────── */}
       <section
-        className="rounded-xl border p-4 space-y-4"
+        className="rounded-md border p-4 space-y-4"
         style={{ borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--card))' }}
       >
         <div className="flex items-center justify-between">
@@ -961,7 +961,7 @@ export function ThemePage() {
                   <p className="text-xs font-medium text-foreground">{t.name}</p>
                   <p className="text-[10px] text-muted-foreground max-w-[148px] leading-tight">{t.desc}</p>
                   {t.tag && (
-                    <span className="inline-block mt-0.5 text-[9px] px-1.5 py-0.5 rounded-full font-medium" style={{ backgroundColor: 'hsl(var(--primary)/0.1)', color: 'hsl(var(--primary))' }}>
+                    <span className="inline-block mt-0.5 text-[9px] px-1.5 py-0.5 rounded-md font-medium" style={{ backgroundColor: 'hsl(var(--primary)/0.1)', color: 'hsl(var(--primary))' }}>
                       {t.tag}
                     </span>
                   )}
@@ -973,7 +973,7 @@ export function ThemePage() {
 
         {/* ── Expanded preview with slides ───────────────────────────────── */}
         {expanded && (
-          <div className="rounded-xl overflow-hidden border" style={{ borderColor: 'hsl(var(--border))' }}>
+          <div className="rounded-md overflow-hidden border" style={{ borderColor: 'hsl(var(--border))' }}>
             {/* Preview area */}
             <div className="relative" style={{ height: 360, backgroundColor: 'hsl(var(--muted)/0.25)' }}>
               <div className="absolute inset-4">
@@ -982,7 +982,7 @@ export function ThemePage() {
 
               {/* Badges */}
               <div className="absolute top-5 left-5 flex items-center gap-2">
-                <span className="px-2.5 py-1 text-xs font-semibold rounded-lg shadow-sm" style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--foreground))' }}>
+                <span className="px-2.5 py-1 text-xs font-semibold rounded-md shadow-sm" style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--foreground))' }}>
                   {TEMPLATES.find(t => t.id === selectedTemplate)?.name}
                 </span>
                 <span className="px-2 py-0.5 text-[10px] rounded-md" style={{ backgroundColor: 'hsl(var(--primary)/0.12)', color: 'hsl(var(--primary))' }}>
@@ -993,7 +993,7 @@ export function ThemePage() {
               {/* Fullscreen button */}
               <button
                 onClick={() => setFullscreen(true)}
-                className="absolute top-5 right-5 p-2 rounded-lg shadow-sm transition-colors hover:bg-muted"
+                className="absolute top-5 right-5 p-2 rounded-md shadow-sm transition-colors hover:bg-muted"
                 style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}
                 title="Full-screen preview"
               >
@@ -1002,12 +1002,12 @@ export function ThemePage() {
 
               {/* Arrow navigation */}
               {slideIdx > 0 && (
-                <button onClick={() => setSlideIdx(p => p - 1)} className="absolute left-5 top-1/2 -translate-y-1/2 p-1.5 rounded-full shadow-md hover:bg-muted transition-colors" style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}>
+                <button onClick={() => setSlideIdx(p => p - 1)} className="absolute left-5 top-1/2 -translate-y-1/2 p-1.5 rounded-md shadow-md hover:bg-muted transition-colors" style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}>
                   <ChevronLeft className="w-4 h-4 text-foreground" />
                 </button>
               )}
               {slideIdx < PAGE_SLIDES.length - 1 && (
-                <button onClick={() => setSlideIdx(p => p + 1)} className="absolute right-5 top-1/2 -translate-y-1/2 p-1.5 rounded-full shadow-md hover:bg-muted transition-colors" style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}>
+                <button onClick={() => setSlideIdx(p => p + 1)} className="absolute right-5 top-1/2 -translate-y-1/2 p-1.5 rounded-md shadow-md hover:bg-muted transition-colors" style={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}>
                   <ChevronRight className="w-4 h-4 text-foreground" />
                 </button>
               )}
@@ -1041,7 +1041,7 @@ export function ThemePage() {
 
       {/* ── Section 2: Colour Palette ──────────────────────────────────────── */}
       <section
-        className="rounded-xl border p-4 space-y-5"
+        className="rounded-md border p-4 space-y-5"
         style={{ borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--card))' }}
       >
         <div>
@@ -1060,7 +1060,7 @@ export function ThemePage() {
             {/* Swatch + label */}
             <div className="flex items-center gap-3">
               <div
-                className="w-16 h-16 rounded-xl border-2 shadow-inner flex-shrink-0 transition-colors duration-200"
+                className="w-16 h-16 rounded-md border-2 shadow-inner flex-shrink-0 transition-colors duration-200"
                 style={{ backgroundColor: thumbHex, borderColor: 'hsl(var(--border))' }}
               />
               <div>
@@ -1075,7 +1075,7 @@ export function ThemePage() {
             {/* Hex input */}
             <div className="flex gap-2">
               <div
-                className="flex-1 flex items-center gap-2 px-3 h-10 rounded-lg border text-sm"
+                className="flex-1 flex items-center gap-2 px-3 h-10 rounded-md border text-sm"
                 style={{ borderColor: 'hsl(var(--input))', backgroundColor: 'hsl(var(--background))' }}
               >
                 <span className="text-muted-foreground text-sm font-mono">#</span>
@@ -1090,7 +1090,7 @@ export function ThemePage() {
               </div>
               <button
                 onClick={() => { navigator.clipboard.writeText(thumbHex); setCopied(true); setTimeout(() => setCopied(false), 1800); }}
-                className="flex items-center gap-1.5 px-3 h-10 rounded-lg border text-xs font-medium transition-colors hover:bg-muted"
+                className="flex items-center gap-1.5 px-3 h-10 rounded-md border text-xs font-medium transition-colors hover:bg-muted"
                 style={{ borderColor: 'hsl(var(--input))' }}
               >
                 {copied ? <Check className="w-3.5 h-3.5" style={{ color: 'hsl(var(--primary))' }} /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
@@ -1135,7 +1135,7 @@ export function ThemePage() {
                       title={preset.name}
                     >
                       <div
-                        className="w-9 h-9 rounded-lg shadow-sm transition-transform duration-150 group-hover:scale-110 group-hover:shadow-md"
+                        className="w-9 h-9 rounded-md shadow-sm transition-transform duration-150 group-hover:scale-110 group-hover:shadow-md"
                         style={{
                           backgroundColor: preset.hex,
                           border: `2px solid ${isActive ? 'hsl(var(--foreground)/0.6)' : 'transparent'}`,
@@ -1235,7 +1235,7 @@ export function ThemePage() {
             {/* Preview */}
             <button
               onClick={() => { setExpanded(true); setFullscreen(true); }}
-              className="flex items-center gap-1.5 h-9 px-4 rounded-lg border text-sm font-medium transition-colors hover:bg-muted"
+              className="flex items-center gap-1.5 h-9 px-4 rounded-md border text-sm font-medium transition-colors hover:bg-muted"
               style={{ borderColor: 'hsl(var(--border))' }}
             >
               <Eye className="w-4 h-4" />
@@ -1246,7 +1246,7 @@ export function ThemePage() {
             <button
               onClick={handleApply}
               disabled={!canApply}
-              className="flex items-center gap-1.5 h-9 px-5 rounded-lg text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 h-9 px-5 rounded-md text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               style={{
                 backgroundColor: applied ? 'hsl(142 76% 36%)' : 'hsl(var(--primary))',
                 color: 'hsl(var(--primary-foreground))',
@@ -1260,7 +1260,7 @@ export function ThemePage() {
                 <>
                   Apply Theme
                   {mirrorOn && selected.size > 0 && (
-                    <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded-full font-medium" style={{ backgroundColor: 'hsl(var(--primary-foreground)/0.2)' }}>
+                    <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded-md font-medium" style={{ backgroundColor: 'hsl(var(--primary-foreground)/0.2)' }}>
                       +{selected.size}
                     </span>
                   )}
@@ -1302,7 +1302,7 @@ export function ThemePage() {
             </div>
             <button
               onClick={() => setFullscreen(false)}
-              className="ml-auto p-1.5 rounded-lg hover:bg-muted transition-colors"
+              className="ml-auto p-1.5 rounded-md hover:bg-muted transition-colors"
             >
               <X className="w-4 h-4 text-muted-foreground" />
             </button>
@@ -1310,18 +1310,18 @@ export function ThemePage() {
 
           {/* Full layout */}
           <div className="flex-1 p-6 overflow-hidden" style={{ backgroundColor: 'hsl(var(--muted)/0.2)' }}>
-            <div className="h-full rounded-xl overflow-hidden shadow-2xl border" style={{ borderColor: 'hsl(var(--border))' }}>
+            <div className="h-full rounded-md overflow-hidden shadow-2xl border" style={{ borderColor: 'hsl(var(--border))' }}>
               <Layout slide={slideId} />
             </div>
           </div>
 
           {/* Arrow nav */}
           <div className="h-12 flex items-center justify-center gap-4 border-t" style={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))' }}>
-            <button onClick={() => setSlideIdx(p => Math.max(p - 1, 0))} disabled={slideIdx === 0} className="p-1.5 rounded-lg disabled:opacity-30 hover:bg-muted transition-colors">
+            <button onClick={() => setSlideIdx(p => Math.max(p - 1, 0))} disabled={slideIdx === 0} className="p-1.5 rounded-md disabled:opacity-30 hover:bg-muted transition-colors">
               <ChevronLeft className="w-5 h-5 text-foreground" />
             </button>
             <span className="text-xs text-muted-foreground font-mono">{PAGE_SLIDES[slideIdx]?.name}  ({slideIdx + 1}/{PAGE_SLIDES.length})</span>
-            <button onClick={() => setSlideIdx(p => Math.min(p + 1, PAGE_SLIDES.length - 1))} disabled={slideIdx === PAGE_SLIDES.length - 1} className="p-1.5 rounded-lg disabled:opacity-30 hover:bg-muted transition-colors">
+            <button onClick={() => setSlideIdx(p => Math.min(p + 1, PAGE_SLIDES.length - 1))} disabled={slideIdx === PAGE_SLIDES.length - 1} className="p-1.5 rounded-md disabled:opacity-30 hover:bg-muted transition-colors">
               <ChevronRight className="w-5 h-5 text-foreground" />
             </button>
           </div>

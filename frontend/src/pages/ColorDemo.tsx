@@ -14,7 +14,7 @@ export function ColorDemo() {
           <div className="flex flex-col md:flex-row gap-6">
             <div className="flex-1">
               <div 
-                className="h-32 rounded-lg border-2 border-border flex items-center justify-center"
+                className="h-32 rounded-md border-2 border-border flex items-center justify-center"
                 style={{ backgroundColor: `hsl(${currentTheme.colors.primary.h}, ${currentTheme.colors.primary.s}%, ${currentTheme.colors.primary.l}%)` }}
               >
                 <span className="text-white font-bold text-lg">Primary</span>
@@ -28,7 +28,7 @@ export function ColorDemo() {
             </div>
             
             <div className="flex-1">
-              <div className="h-32 rounded-lg border-2 border-border bg-primary flex items-center justify-center">
+              <div className="h-32 rounded-md border-2 border-border bg-primary flex items-center justify-center">
                 <span className="text-primary-foreground font-bold text-lg">Primary (CSS Variable)</span>
               </div>
               <div className="mt-2 text-sm text-muted-foreground">
@@ -43,19 +43,19 @@ export function ColorDemo() {
           <h2 className="text-xl font-semibold text-foreground mb-4">Color Palette</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="text-center">
-              <div className="h-16 rounded-lg bg-primary mb-2"></div>
+              <div className="h-16 rounded-md bg-primary mb-2"></div>
               <div className="text-xs text-muted-foreground">Primary</div>
             </div>
             <div className="text-center">
-              <div className="h-16 rounded-lg bg-secondary mb-2"></div>
+              <div className="h-16 rounded-md bg-secondary mb-2"></div>
               <div className="text-xs text-muted-foreground">Secondary</div>
             </div>
             <div className="text-center">
-              <div className="h-16 rounded-lg bg-success mb-2"></div>
+              <div className="h-16 rounded-md bg-success mb-2"></div>
               <div className="text-xs text-muted-foreground">Success</div>
             </div>
             <div className="text-center">
-              <div className="h-16 rounded-lg bg-warning mb-2"></div>
+              <div className="h-16 rounded-md bg-warning mb-2"></div>
               <div className="text-xs text-muted-foreground">Warning</div>
             </div>
           </div>
@@ -95,7 +95,7 @@ export function ColorDemo() {
         </div>
         
         {/* Theme Info */}
-        <div className="bg-card border border-border rounded-lg p-6">
+        <div className="bg-card border border-border rounded-md p-6">
           <h3 className="text-lg font-semibold text-foreground mb-3">Current Theme Info</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div>

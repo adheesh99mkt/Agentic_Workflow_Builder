@@ -87,7 +87,7 @@ export function Users() {
     const getRoleBadge = (user: User) => {
         if (user.role === 'platform_admin') {
             return (
-                <span className="px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-700 border border-purple-200">
+                <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-700 border border-purple-200">
                     Super Admin
                 </span>
             );
@@ -101,7 +101,7 @@ export function Users() {
 
         return (
             <span className={cn(
-                "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
+                "px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider",
                 isAdmin ? "bg-blue-100 text-blue-700 border border-blue-200" :
                     "bg-zinc-100 text-zinc-600 border border-zinc-200"
             )}>
@@ -132,13 +132,13 @@ export function Users() {
             {/* Invite Modal */}
             {isInviteOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-                    <div className="custom-scroll bg-card w-full max-w-md max-h-[90vh] overflow-y-auto border border-border rounded-2xl shadow-2xl p-6">
+                    <div className="custom-scroll bg-card w-full max-w-md max-h-[90vh] overflow-y-auto border border-border rounded-md shadow-2xl p-6">
                         <div className="flex justify-between items-center mb-6">
                             <h3 className="text-xl font-bold flex items-center gap-2">
                                 <UserPlus className="w-5 h-5 text-primary" />
                                 Invite New Member
                             </h3>
-                            <Button onClick={() => setIsInviteOpen(false)} variant="ghost" size="icon" className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-full">
+                            <Button onClick={() => setIsInviteOpen(false)} variant="ghost" size="icon" className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-md">
                                 <X className="w-4 h-4" />
                             </Button>
                         </div>
@@ -167,7 +167,7 @@ export function Users() {
                                 {isInviting ? "Sending Invite..." : "Send Invite"}
                             </Button>
                             {inviteError && (
-                                <div className="p-3 bg-red-50 text-red-600 text-xs rounded-xl flex items-center gap-2">
+                                <div className="p-3 bg-red-50 text-red-600 text-xs rounded-md flex items-center gap-2">
                                     <AlertCircle className="w-4 h-4 flex-shrink-0" />
                                     {inviteError}
                                 </div>
@@ -180,13 +180,13 @@ export function Users() {
             {/* Edit Modal */}
             {isEditOpen && editingUser && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-                    <div className="custom-scroll bg-card w-full max-w-md max-h-[90vh] overflow-y-auto border border-border rounded-2xl shadow-2xl p-6">
+                    <div className="custom-scroll bg-card w-full max-w-md max-h-[90vh] overflow-y-auto border border-border rounded-md shadow-2xl p-6">
                         <div className="flex justify-between items-center mb-6">
                             <h3 className="text-xl font-bold flex items-center gap-2">
                                 <Edit2 className="w-5 h-5 text-primary" />
                                 Edit Member
                             </h3>
-                            <Button onClick={() => setIsEditOpen(false)} variant="ghost" size="icon" className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-full">
+                            <Button onClick={() => setIsEditOpen(false)} variant="ghost" size="icon" className="h-11 w-11 inline-flex items-center justify-center hover:bg-muted rounded-md">
                                 <X className="w-4 h-4" />
                             </Button>
                         </div>
@@ -227,18 +227,18 @@ export function Users() {
                     />
                 </div>
                 <div className="flex flex-wrap gap-3 md:justify-end">
-                    <div className="px-4 py-2 bg-card border border-border rounded-xl text-center min-w-[96px] sm:min-w-[100px]">
+                    <div className="px-4 py-2 bg-card border border-border rounded-md text-center min-w-[96px] sm:min-w-[100px]">
                         <div className="text-xs text-muted-foreground uppercase font-semibold">Total</div>
                         <div className="text-xl font-bold">{users?.length || 0}</div>
                     </div>
-                    <div className="px-4 py-2 bg-card border border-border rounded-xl text-center min-w-[96px] sm:min-w-[100px]">
+                    <div className="px-4 py-2 bg-card border border-border rounded-md text-center min-w-[96px] sm:min-w-[100px]">
                         <div className="text-xs text-muted-foreground uppercase font-semibold">Verified</div>
                         <div className="text-xl font-bold text-green-600">{users?.filter(u => u.email_verified).length || 0}</div>
                     </div>
                 </div>
             </div>
 
-            <div className="custom-scroll bg-card border border-border rounded-2xl overflow-x-auto shadow-sm">
+            <div className="custom-scroll bg-card border border-border rounded-md overflow-x-auto shadow-sm">
                 <table className="w-full min-w-[760px] text-left border-collapse">
                     <thead>
                         <tr className="bg-muted/30 border-b border-border">
@@ -262,7 +262,7 @@ export function Users() {
                             <tr key={user.id} className="hover:bg-muted/20 transition-colors">
                                 <td className="px-4 sm:px-6 py-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                                        <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary font-bold">
                                             {user.email[0].toUpperCase()}
                                         </div>
                                         <div>

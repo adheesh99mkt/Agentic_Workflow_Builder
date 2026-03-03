@@ -30,7 +30,7 @@ class IcapMcpClient:
     def __init__(self, icap_mcp_url: str, postgres_mcp_url: str) -> None:
         # icap-mcp REST API  (e.g. http://localhost:8001)
         self.icap_mcp_url = icap_mcp_url.rstrip("/")
-        # icap-postgres-mcp SSE endpoint (e.g. http://localhost:8080/api.mcp/sse)
+        # icap-postgres-mcp SSE endpoint (e.g. http://localhost:8090/api.mcp/sse)
         self.postgres_mcp_url = postgres_mcp_url
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -153,5 +153,5 @@ class IcapMcpClient:
 
 icap_mcp_client = IcapMcpClient(
     icap_mcp_url=getattr(settings, "icap_mcp_url", "http://localhost:8001"),
-    postgres_mcp_url=getattr(settings, "icap_postgres_mcp_url", "http://localhost:8080/api.mcp/sse"),
+    postgres_mcp_url=getattr(settings, "icap_postgres_mcp_url", "http://localhost:8090/api.mcp/sse"),
 )

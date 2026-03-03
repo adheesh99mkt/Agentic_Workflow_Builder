@@ -91,7 +91,7 @@ export function Signup() {
                 subtitle="We've sent a verification link to your inbox"
             >
                 <div className="text-center space-y-6 py-4">
-                    <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto">
+                    <div className="w-16 h-16 bg-green-100 text-green-600 rounded-md flex items-center justify-center mx-auto">
                         <CheckCircle2 className="w-10 h-10" />
                     </div>
                     <div className="space-y-2">
@@ -202,7 +202,7 @@ export function Signup() {
                 </div>
 
                 {error && (
-                    <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs rounded-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
+                    <div className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs rounded-md flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
                         <AlertCircle className="w-4 h-4 flex-shrink-0" />
                         {error}
                     </div>
@@ -211,7 +211,7 @@ export function Signup() {
                 <Button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full h-11 text-sm font-bold rounded-xl mt-2 transition-all hover:scale-[1.01] active:scale-[0.99]"
+                    className="w-full h-11 text-sm font-bold rounded-md mt-2 transition-all hover:scale-[1.01] active:scale-[0.99]"
                 >
                     {isLoading ? (
                         <>

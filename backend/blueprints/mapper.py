@@ -208,17 +208,17 @@ class SchemaMapper:
         """
         Strategy 1: Exact name match
         """
-        tables = schema.get("tables", [])
+        views = schema.get("views", [])
         
-        for table in tables:
-            table_name = table.get("table_name")
-            columns = table.get("columns", [])
+        for view in views:
+            view_name = view.get("view_name") or view.get("table_name")  # Support both naming conventions
+            columns = view.get("columns", [])
             
             for column in columns:
                 column_name = column.get("column_name")
                 
                 if column_name.lower() == concept.lower():
-                    return (table_name, column_name, 1.0)
+                    return (view_name, column_name, 1.0)
         
         return None
     
@@ -237,11 +237,11 @@ class SchemaMapper:
         if not possible_names:
             return None
         
-        tables = schema.get("tables", [])
+        views = schema.get("views", [])
         
-        for table in tables:
-            table_name = table.get("table_name")
-            columns = table.get("columns", [])
+        for view in views:
+            view_name = view.get("view_name") or view.get("table_name")  # Support both naming conventions
+            columns = view.get("columns", [])
             
             for column in columns:
                 column_name = column.get("column_name")
@@ -249,7 +249,7 @@ class SchemaMapper:
                 if column_name.lower() in possible_names:
                     # Calculate confidence based on position in list
                     confidence = 0.9 - (possible_names.index(column_name.lower()) * 0.1)
-                    return (table_name, column_name, max(confidence, 0.5))
+                    return (view_name, column_name, max(confidence, 0.5))
         
         return None
     
@@ -278,11 +278,11 @@ class SchemaMapper:
         if not expected_types:
             return None
         
-        tables = schema.get("tables", [])
+        views = schema.get("views", [])
         
-        for table in tables:
-            table_name = table.get("table_name")
-            columns = table.get("columns", [])
+        for view in views:
+            view_name = view.get("view_name") or view.get("table_name")  # Support both naming conventions
+            columns = view.get("columns", [])
             
             for column in columns:
                 column_name = column.get("column_name")
@@ -292,7 +292,7 @@ class SchemaMapper:
                 if self._similarity(concept, column_name) > 0.6:
                     # Check if type matches
                     if any(t in column_type for t in expected_types):
-                        return (table_name, column_name, 0.7)
+                        return (view_name, column_name, 0.7)
         
         return None
     
@@ -305,14 +305,14 @@ class SchemaMapper:
         """
         Strategy 4: Fuzzy string matching
         """
-        tables = schema.get("tables", [])
+        views = schema.get("views", [])
         
         best_match = None
         best_similarity = 0.0
         
-        for table in tables:
-            table_name = table.get("table_name")
-            columns = table.get("columns", [])
+        for view in views:
+            view_name = view.get("view_name") or view.get("table_name")  # Support both naming conventions
+            columns = view.get("columns", [])
             
             for column in columns:
                 column_name = column.get("column_name")
@@ -321,7 +321,7 @@ class SchemaMapper:
                 
                 if similarity > best_similarity and similarity > 0.7:
                     best_similarity = similarity
-                    best_match = (table_name, column_name, similarity * 0.8)
+                    best_match = (view_name, column_name, similarity * 0.8)
         
         return best_match
     

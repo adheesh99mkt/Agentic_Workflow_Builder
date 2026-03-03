@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAgent } from '../hooks/useAgents';
 import { useExecutions, useRunAgent } from '../hooks/useExecutions';
 import {
-    Play, Activity, Clock, FileText, CheckCircle, XCircle, ChevronsLeft,
+    Play, Activity, FileText, CheckCircle, XCircle, ChevronsLeft,
     TrendingUp, TrendingDown, AlertTriangle, BarChart2, Table, Lightbulb,
     ShieldAlert
 } from 'lucide-react';
@@ -16,6 +16,7 @@ import {
     XAxis, YAxis, Tooltip, Legend, CartesianGrid, ResponsiveContainer
 } from 'recharts';
 import type { ExecutionData, ChartSuggestion } from '../services/studio/executionService';
+import Loader from '../components/ui/loader';
 
 const CHART_COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
 
@@ -35,14 +36,14 @@ function SmartChart({ rows, suggestion }: { rows: Record<string, any>[]; suggest
             value: Number(r[valKey] ?? 0),
         }));
         return (
-            <ResponsiveContainer width="100%" height={280}>
-                <PieChart>
+            <ResponsiveContainer width="100%" height={300}>
+                <PieChart margin={{ top: 10, right: 30, left: 20, bottom: 20 }}>
                     <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%"
-                        innerRadius={type === 'doughnut' ? 60 : 0} outerRadius={110} label>
+                        innerRadius={type === 'doughnut' ? 60 : 0} outerRadius={110} label={({ name, percent }) => `${name} ${percent ? (percent * 100).toFixed(0) : '0'}%`}>
                         {pieData.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
                     </Pie>
-                    <Tooltip />
-                    <Legend />
+                    <Tooltip formatter={(value) => [Number(value).toLocaleString(), 'Value']} />
+                    <Legend layout="horizontal" verticalAlign="bottom" align="center" />
                 </PieChart>
             </ResponsiveContainer>
         );
@@ -53,12 +54,25 @@ function SmartChart({ rows, suggestion }: { rows: Record<string, any>[]; suggest
         const xKey = cfg.xAxis || Object.keys(rows[0])[0];
         const yKey = cfg.yAxis || Object.keys(rows[0])[1];
         return (
-            <ResponsiveContainer width="100%" height={280}>
-                <ScatterChart>
+            <ResponsiveContainer width="100%" height={300}>
+                <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey={xKey} name={xKey} tick={{ fontSize: 11 }} />
-                    <YAxis dataKey={yKey} name={yKey} tick={{ fontSize: 11 }} />
-                    <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+                    <XAxis 
+                        dataKey={xKey} 
+                        name={xKey} 
+                        tick={{ fontSize: 11 }} 
+                        tickFormatter={(value) => typeof value === 'number' ? value.toLocaleString() : value}
+                    />
+                    <YAxis 
+                        dataKey={yKey} 
+                        name={yKey} 
+                        tick={{ fontSize: 11 }} 
+                        tickFormatter={(value) => typeof value === 'number' ? value.toLocaleString() : value}
+                    />
+                    <Tooltip 
+                        formatter={(value) => [Number(value).toLocaleString(), 'Value']}
+                        labelFormatter={(label) => `${xKey}: ${label}`}
+                    />
                     <Scatter data={rows.slice(0, 200)} fill={CHART_COLORS[0]} />
                 </ScatterChart>
             </ResponsiveContainer>
@@ -70,8 +84,8 @@ function SmartChart({ rows, suggestion }: { rows: Record<string, any>[]; suggest
         const xKey = cfg.xAxis || Object.keys(rows[0])[0];
         const yKey = cfg.yAxis || Object.keys(rows[0])[1];
         return (
-            <ResponsiveContainer width="100%" height={280}>
-                <AreaChart data={rows.slice(0, 100)}>
+            <ResponsiveContainer width="100%" height={300}>
+                <AreaChart data={rows.slice(0, 100)} margin={{ top: 10, right: 30, left: 20, bottom: 20 }}>
                     <defs>
                         <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor={CHART_COLORS[0]} stopOpacity={0.3} />
@@ -79,10 +93,25 @@ function SmartChart({ rows, suggestion }: { rows: Record<string, any>[]; suggest
                         </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey={xKey} tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Area type="monotone" dataKey={yKey} stroke={CHART_COLORS[0]} fill="url(#areaGrad)" />
+                    <XAxis 
+                        dataKey={xKey} 
+                        tick={{ fontSize: 11 }} 
+                        tickFormatter={(value) => typeof value === 'number' ? value.toLocaleString() : value}
+                    />
+                    <YAxis 
+                        tick={{ fontSize: 11 }} 
+                        tickFormatter={(value) => typeof value === 'number' ? value.toLocaleString() : value}
+                    />
+                    <Tooltip formatter={(value) => [Number(value).toLocaleString(), yKey]} />
+                    <Area 
+                        type="monotone" 
+                        dataKey={yKey} 
+                        stroke={CHART_COLORS[0]} 
+                        fill="url(#areaGrad)" 
+                        strokeWidth={2}
+                        dot={{ r: 2 }}
+                        activeDot={{ r: 6 }}
+                    />
                 </AreaChart>
             </ResponsiveContainer>
         );
@@ -93,13 +122,27 @@ function SmartChart({ rows, suggestion }: { rows: Record<string, any>[]; suggest
         const xKey = cfg.xAxis || Object.keys(rows[0])[0];
         const yKey = cfg.yAxis || Object.keys(rows[0])[1];
         return (
-            <ResponsiveContainer width="100%" height={280}>
-                <LineChart data={rows.slice(0, 100)}>
+            <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={rows.slice(0, 100)} margin={{ top: 10, right: 30, left: 20, bottom: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey={xKey} tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey={yKey} stroke={CHART_COLORS[0]} strokeWidth={2} dot={false} />
+                    <XAxis 
+                        dataKey={xKey} 
+                        tick={{ fontSize: 11 }} 
+                        tickFormatter={(value) => typeof value === 'number' ? value.toLocaleString() : value}
+                    />
+                    <YAxis 
+                        tick={{ fontSize: 11 }} 
+                        tickFormatter={(value) => typeof value === 'number' ? value.toLocaleString() : value}
+                    />
+                    <Tooltip formatter={(value) => [Number(value).toLocaleString(), yKey]} />
+                    <Line 
+                        type="monotone" 
+                        dataKey={yKey} 
+                        stroke={CHART_COLORS[0]} 
+                        strokeWidth={2} 
+                        dot={{ r: 4, strokeWidth: 0, fill: CHART_COLORS[0] }}
+                        activeDot={{ r: 6, stroke: '#fff', strokeWidth: 2 }}
+                    />
                 </LineChart>
             </ResponsiveContainer>
         );
@@ -111,15 +154,54 @@ function SmartChart({ rows, suggestion }: { rows: Record<string, any>[]; suggest
     const isHorizontal = type === 'bar' || cfg.orientation === 'horizontal';
 
     return (
-        <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={rows.slice(0, 30)} layout={isHorizontal ? 'vertical' : 'horizontal'}>
+        <ResponsiveContainer width="100%" height={300}>
+            <BarChart 
+                data={rows.slice(0, 30)} 
+                layout={isHorizontal ? 'vertical' : 'horizontal'}
+                margin={{ top: 10, right: 30, left: 20, bottom: 20 }}
+            >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                {isHorizontal
-                    ? <><YAxis type="category" dataKey={xKey} tick={{ fontSize: 11 }} width={120} /><XAxis type="number" tick={{ fontSize: 11 }} /></>
-                    : <><XAxis dataKey={xKey} tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /></>
-                }
-                <Tooltip />
-                <Bar dataKey={yKey} fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
+                {isHorizontal ? (
+                    <>
+                        <YAxis 
+                            type="category" 
+                            dataKey={xKey} 
+                            tick={{ fontSize: 11 }} 
+                            width={120} 
+                            tickFormatter={(value) => String(value).length > 15 ? String(value).substring(0, 12) + '...' : value}
+                        />
+                        <XAxis 
+                            type="number" 
+                            tick={{ fontSize: 11 }} 
+                            tickFormatter={(value) => Number(value).toLocaleString()}
+                        />
+                    </>
+                ) : (
+                    <>
+                        <XAxis 
+                            dataKey={xKey} 
+                            tick={{ fontSize: 11 }} 
+                            angle={-45} 
+                            textAnchor="end" 
+                            height={70}
+                            tickFormatter={(value) => String(value).length > 10 ? String(value).substring(0, 8) + '...' : value}
+                        />
+                        <YAxis 
+                            tick={{ fontSize: 11 }} 
+                            tickFormatter={(value) => Number(value).toLocaleString()}
+                        />
+                    </>
+                )}
+                <Tooltip 
+                    formatter={(value) => [Number(value).toLocaleString(), yKey]}
+                    labelFormatter={(label) => `${xKey}: ${label}`}
+                />
+                <Bar 
+                    dataKey={yKey} 
+                    fill={CHART_COLORS[0]} 
+                    radius={[4, 4, 0, 0]} 
+                    barSize={isHorizontal ? 16 : undefined}
+                />
             </BarChart>
         </ResponsiveContainer>
     );
@@ -128,6 +210,7 @@ function SmartChart({ rows, suggestion }: { rows: Record<string, any>[]; suggest
 // ── Execution Results Panel ──────────────────────────────────────────────────
 function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engineType: string }) {
     const [page, setPage] = useState(0);
+    const [showAllCharts, setShowAllCharts] = useState(false);
     const PAGE_SIZE = 20;
 
     const qr = data.query_results;
@@ -137,7 +220,8 @@ function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engi
     const insights = data.insights ?? [];
     const chartSuggestions = (data.chart_suggestions ?? [])
         .filter(s => s.type !== 'table' && s.type !== 'kpi_card');
-    const topChart = chartSuggestions[0];
+    
+    const visibleCharts = showAllCharts ? chartSuggestions : [chartSuggestions[0]].filter(Boolean);
 
     const statEntries = Object.entries(stats);
     const pagedRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
@@ -146,12 +230,49 @@ function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engi
     const riskScore = data.risk_score;
     const anomalyCount = data.analysis?.anomalies?.length ?? 0;
     const qualityScore = data.analysis?.data_quality?.score;
+    
+    // Export functions
+    const exportData = (format: 'csv' | 'json' | 'xlsx') => {
+        if (!rows.length || !cols.length) return;
+        
+        if (format === 'csv') {
+            const csvContent = [
+                cols.join(','),
+                ...rows.map(row => cols.map(col => {
+                    const value = row[col] ?? '';
+                    // Escape commas and wrap in quotes if needed
+                    return typeof value === 'string' && value.includes(',') ? `"\${value}"` : value;
+                }).join(','))
+            ].join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `agent-results-\${Date.now()}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } else if (format === 'json') {
+            const jsonData = JSON.stringify(rows, null, 2);
+            const blob = new Blob([jsonData], { type: 'application/json' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `agent-results-\${Date.now()}.json`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    };
 
     return (
         <div className="space-y-6">
             {/* Summary */}
             {data.summary && (
-                <div className="bg-primary/5 border border-primary/15 rounded-xl p-4">
+                <div className="bg-primary/5 border border-primary/15 rounded-md p-4">
                     <p className="text-sm leading-relaxed">{data.summary}</p>
                 </div>
             )}
@@ -160,7 +281,7 @@ function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engi
             {engineType === 'analysis' && (riskScore !== undefined || qualityScore !== undefined || anomalyCount > 0) && (
                 <div className="flex flex-wrap gap-3">
                     {riskScore !== undefined && (
-                        <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border ${
+                        <div className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium border ${
                             riskScore > 0.7 ? 'bg-red-500/10 border-red-500/20 text-red-500'
                             : riskScore > 0.4 ? 'bg-amber-500/10 border-amber-500/20 text-amber-500'
                             : 'bg-green-500/10 border-green-500/20 text-green-500'
@@ -170,13 +291,13 @@ function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engi
                         </div>
                     )}
                     {qualityScore !== undefined && (
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border bg-secondary border-border">
+                        <div className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium border bg-secondary border-border">
                             <CheckCircle className="w-4 h-4 text-green-500" />
                             Data Quality: {(qualityScore * 100).toFixed(0)}%
                         </div>
                     )}
                     {anomalyCount > 0 && (
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border bg-amber-500/10 border-amber-500/20 text-amber-500">
+                        <div className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium border bg-amber-500/10 border-amber-500/20 text-amber-500">
                             <AlertTriangle className="w-4 h-4" />
                             {anomalyCount} Anomalies
                         </div>
@@ -187,10 +308,15 @@ function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engi
             {/* Stats cards — report engine */}
             {engineType === 'report' && statEntries.length > 0 && (
                 <div>
-                    <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3">Column Stats</div>
+                    <div className="flex items-center justify-between mb-3">
+                        <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Column Stats</div>
+                        <div className="text-xs text-muted-foreground">
+                            {qr?.row_count ?? rows.length} rows • {cols.length} cols
+                        </div>
+                    </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                         {statEntries.map(([col, s]) => (
-                            <div key={col} className="bg-card border border-border rounded-xl p-3 space-y-1">
+                            <div key={col} className="bg-card border border-border rounded-md p-3 space-y-1">
                                 <div className="text-[10px] text-muted-foreground uppercase tracking-wide truncate">
                                     {col.replace(/_/g, ' ')}
                                 </div>
@@ -220,7 +346,7 @@ function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engi
                     </div>
                     <div className="space-y-2">
                         {insights.map((insight, i) => (
-                            <div key={i} className="flex gap-3 bg-card border border-border rounded-xl p-3 text-sm">
+                            <div key={i} className="flex gap-3 bg-card border border-border rounded-md p-3 text-sm">
                                 <span className="text-primary font-bold mt-0.5 flex-shrink-0">{i + 1}.</span>
                                 <span className="leading-relaxed">{insight}</span>
                             </div>
@@ -229,34 +355,77 @@ function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engi
                 </div>
             )}
 
-            {/* Chart */}
-            {topChart && rows.length > 0 && (
-                <div className="bg-card border border-border rounded-xl p-4">
-                    <div className="flex items-center gap-2 mb-4">
-                        <BarChart2 className="w-4 h-4 text-primary" />
-                        <div className="min-w-0">
-                            <div className="font-semibold text-sm">{topChart.title}</div>
-                            {topChart.description && (
-                                <div className="text-xs text-muted-foreground">{topChart.description}</div>
-                            )}
+            {/* Charts Section */}
+            {chartSuggestions.length > 0 && rows.length > 0 && (
+                <div className="bg-card border border-border rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                            <BarChart2 className="w-4 h-4 text-primary" />
+                            <div>
+                                <div className="font-semibold text-sm">Visualizations</div>
+                                <div className="text-xs text-muted-foreground">
+                                    {visibleCharts.length} of {chartSuggestions.length} charts
+                                </div>
+                            </div>
                         </div>
-                        <span className="ml-auto flex-shrink-0 text-[10px] font-mono text-muted-foreground bg-secondary px-1.5 py-0.5 rounded">
-                            {topChart.type}
-                        </span>
+                        <div className="flex items-center gap-2">
+                            {chartSuggestions.length > 1 && (
+                                <button 
+                                    onClick={() => setShowAllCharts(!showAllCharts)}
+                                    className="text-xs px-2 py-1 rounded border border-border hover:bg-secondary transition-colors"
+                                >
+                                    {showAllCharts ? 'Show Less' : 'Show All'}
+                                </button>
+                            )}
+                            <button 
+                                onClick={() => exportData('json')}
+                                className="text-xs px-2 py-1 rounded border border-border hover:bg-secondary transition-colors flex items-center gap-1"
+                            >
+                                Export Data
+                            </button>
+                        </div>
                     </div>
-                    <SmartChart rows={rows} suggestion={topChart} />
+                    
+                    <div className="space-y-6">
+                        {visibleCharts.map((chart, index) => (
+                            <div key={index} className="p-4 bg-white/50 dark:bg-black/10 rounded-md">
+                                <div className="flex items-center gap-2 mb-3">
+                                    <div className="min-w-0">
+                                        <div className="font-semibold text-sm">{chart.title}</div>
+                                        {chart.description && (
+                                            <div className="text-xs text-muted-foreground">{chart.description}</div>
+                                        )}
+                                    </div>
+                                    <span className="ml-auto flex-shrink-0 text-[10px] font-mono text-muted-foreground bg-secondary px-1.5 py-0.5 rounded-md">
+                                        {chart.type}
+                                    </span>
+                                </div>
+                                <SmartChart rows={rows} suggestion={chart} />
+                            </div>
+                        ))}
+                    </div>
                 </div>
             )}
 
             {/* Data Table */}
             {cols.length > 0 && rows.length > 0 && (
-                <div className="bg-card border border-border rounded-xl overflow-hidden">
+                <div className="bg-card border border-border rounded-lg overflow-hidden">
                     <div className="px-4 py-3 border-b border-border flex items-center justify-between">
                         <div className="flex items-center gap-2 text-sm font-semibold">
                             <Table className="w-4 h-4 text-primary" />
-                            Data ({(qr?.row_count ?? rows.length).toLocaleString()} rows)
+                            Raw Data
                         </div>
-                        <span className="text-xs text-muted-foreground">{cols.length} columns</span>
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground">
+                                {qr?.row_count ?? rows.length} rows • {cols.length} cols
+                            </span>
+                            <button 
+                                onClick={() => exportData('csv')}
+                                className="text-xs px-2 py-1 rounded border border-border hover:bg-secondary transition-colors"
+                            >
+                                Export CSV
+                            </button>
+                        </div>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs">
@@ -291,11 +460,11 @@ function ExecutionResultsPanel({ data, engineType }: { data: ExecutionData; engi
                             <span>Page {page + 1} / {totalPages}</span>
                             <div className="flex gap-2">
                                 <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
-                                    className="px-2 py-1 rounded border border-border hover:bg-secondary disabled:opacity-40 transition-colors">
+                                    className="px-2 py-1 rounded-md border border-border hover:bg-secondary disabled:opacity-40 transition-colors">
                                     Prev
                                 </button>
                                 <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
-                                    className="px-2 py-1 rounded border border-border hover:bg-secondary disabled:opacity-40 transition-colors">
+                                    className="px-2 py-1 rounded-md border border-border hover:bg-secondary disabled:opacity-40 transition-colors">
                                     Next
                                 </button>
                             </div>
@@ -333,34 +502,41 @@ export function AgentDetails() {
         }
     };
 
-    if (agentLoading) return <div className="p-8">Loading agent...</div>;
+    if (agentLoading) return <Loader message="Loading agents..." submessage="Please wait..." />
+;
     if (agentError || !agent) return <div className="p-8">Agent not found</div>;
 
     return (
         <div className="flex h-full flex-col">
             {/* Header */}
-            <div className="border-b border-border bg-card px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-start">
-                <div>
-                    <button onClick={() => navigate('/agents')}
-                        className="text-muted-foreground hover:text-foreground text-sm flex items-center gap-1 mb-2 transition-colors">
-                        <ChevronsLeft className="w-5 h-5" /> Back to Agents
-                    </button>
-                    <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-3 flex-wrap">
-                        {agent.name}
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium uppercase ${
+            <div className="border-b border-border bg-card px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                        <button onClick={() => navigate('/agents')}
+                            className="text-muted-foreground hover:text-foreground text-sm flex items-center gap-1 transition-colors">
+                            <ChevronsLeft className="w-4 h-4" /> Back
+                        </button>
+                        <span className="text-muted-foreground text-sm hidden sm:block">/</span>
+                        <span className="text-muted-foreground text-sm truncate">Agents</span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <h1 className="text-lg sm:text-xl font-bold truncate max-w-[200px] sm:max-w-md">
+                            {agent.name}
+                        </h1>
+                        <span className={`px-2 py-1 rounded-md text-xs font-medium uppercase ${
                             agent.status === 'active'
                                 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
                                 : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
                         }`}>
                             {agent.status}
                         </span>
-                    </h1>
-                    <p className="text-muted-foreground mt-1 max-w-2xl">{agent.description}</p>
+                    </div>
+                    <p className="text-muted-foreground text-sm mt-1 truncate max-w-full sm:max-w-2xl">{agent.description}</p>
                 </div>
                 <button
                     onClick={handleRun}
                     disabled={isRunning || runAgent.isPending}
-                    className="bg-primary text-primary-foreground px-6 h-11 rounded-md font-medium hover:opacity-90 inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-50"
+                    className="bg-primary text-primary-foreground px-4 py-2 h-10 rounded-md font-medium hover:opacity-90 inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap self-end sm:self-auto"
                 >
                     {isRunning || runAgent.isPending
                         ? <Activity className="w-4 h-4 animate-spin" />
@@ -371,111 +547,109 @@ export function AgentDetails() {
             </div>
 
             <div className="custom-scroll flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-                    {/* Left Column */}
-                    <div className="lg:col-span-2 space-y-8">
-                        {/* Summary stats */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div className="bg-card border border-border p-4 rounded-lg">
-                                <div className="text-sm text-muted-foreground mb-1">Total Runs</div>
-                                <div className="text-2xl font-bold">{executions?.length || 0}</div>
+                {/* 2-Partition Layout: Workflow Graph | Output Visualization */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full">
+                    
+                    {/* Left Partition: Workflow Graph */}
+                    <div className="bg-card border border-border rounded-md p-6 h-full flex flex-col">
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="font-semibold text-lg flex items-center gap-2">
+                                <FileText className="w-5 h-5 text-primary" /> Workflow Graph
+                            </h3>
+                            <div className="text-xs text-muted-foreground bg-secondary px-2 py-1 rounded-md">
+                                {agent.engine_type}
                             </div>
-                            <div className="bg-card border border-border p-4 rounded-lg">
-                                <div className="text-sm text-muted-foreground mb-1">Success Rate</div>
-                                <div className="text-2xl font-bold">
-                                    {executions?.length
-                                        ? Math.round((executions.filter(e => e.status === 'COMPLETED').length / executions.length) * 100)
-                                        : 0}%
+                        </div>
+                        <div className="flex-1 min-h-0">
+                            <WorkflowGraph workflow={agent.workflow_definition} interactive={true} />
+                        </div>
+                        <div className="mt-4 pt-4 border-t border-border text-sm text-muted-foreground">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <div className="text-xs uppercase tracking-wide mb-1">Total Runs</div>
+                                    <div className="font-bold text-lg">{executions?.length || 0}</div>
                                 </div>
-                            </div>
-                            <div className="bg-card border border-border p-4 rounded-lg">
-                                <div className="text-sm text-muted-foreground mb-1">Last Run</div>
-                                <div className="text-lg font-medium">
-                                    {executions?.[0] ? new Date(executions[0].created_at).toLocaleDateString() : '-'}
+                                <div>
+                                    <div className="text-xs uppercase tracking-wide mb-1">Success Rate</div>
+                                    <div className="font-bold text-lg">
+                                        {executions?.length
+                                            ? Math.round((executions.filter(e => e.status === 'COMPLETED').length / executions.length) * 100)
+                                            : 0}%
+                                    </div>
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        {/* Results panel — appears after running */}
-                        {lastResult && (
-                            <div>
-                                <div className="flex items-center justify-between mb-4">
-                                    <h3 className="font-semibold text-base flex items-center gap-2">
-                                        <BarChart2 className="w-4 h-4 text-primary" /> Last Run Results
-                                    </h3>
-                                    <button onClick={() => setLastResult(null)}
-                                        className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-                                        Dismiss
+                    {/* Right Partition: Output Visualization */}
+                    <div className="bg-card border border-border rounded-md p-6 h-full flex flex-col">
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="font-semibold text-lg flex items-center gap-2">
+                                <BarChart2 className="w-5 h-5 text-primary" /> Output & Visualization
+                            </h3>
+                            <div className="text-xs text-muted-foreground">
+                                {lastResult ? 'Results Ready' : 'Run agent to see output'}
+                            </div>
+                        </div>
+                        
+                        <div className="flex-1 min-h-0 overflow-y-auto custom-scroll">
+                            {/* Results panel — appears after running */}
+                            {lastResult ? (
+                                <div className="space-y-6">
+                                    <ExecutionResultsPanel data={lastResult} engineType={agent.engine_type} />
+                                </div>
+                            ) : (
+                                <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground">
+                                    <div className="p-6 bg-secondary/50 rounded-full mb-4">
+                                        <BarChart2 className="w-12 h-12 opacity-30" />
+                                    </div>
+                                    <h4 className="font-medium mb-2">No Results Yet</h4>
+                                    <p className="text-sm max-w-md">
+                                        Run the agent to see visualization charts, data tables, and insights appear here.
+                                    </p>
+                                    <button
+                                        onClick={handleRun}
+                                        disabled={isRunning || runAgent.isPending}
+                                        className="mt-4 bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium hover:opacity-90 inline-flex items-center gap-2 transition-all disabled:opacity-50"
+                                    >
+                                        {isRunning || runAgent.isPending
+                                            ? <Activity className="w-4 h-4 animate-spin" />
+                                            : <Play className="w-4 h-4" />
+                                        }
+                                        Run Agent Now
                                     </button>
                                 </div>
-                                <ExecutionResultsPanel data={lastResult} engineType={agent.engine_type} />
+                            )}
+                        </div>
+                        
+                        {/* Recent Executions Summary */}
+                        {executions && executions.length > 0 && (
+                            <div className="mt-6 pt-4 border-t border-border">
+                                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                                    Recent Executions
+                                </div>
+                                <div className="space-y-2 max-h-32 overflow-y-auto">
+                                    {executions.slice(0, 5).map(exec => (
+                                        <div key={exec.id} className="flex items-center justify-between text-xs p-2 rounded bg-secondary/30">
+                                            <div className="flex items-center gap-2">
+                                                {exec.status === 'COMPLETED' ? (
+                                                    <CheckCircle className="w-3 h-3 text-green-500" />
+                                                ) : exec.status === 'FAILED' ? (
+                                                    <XCircle className="w-3 h-3 text-red-500" />
+                                                ) : (
+                                                    <Activity className="w-3 h-3 text-blue-500 animate-pulse" />
+                                                )}
+                                                <span className="truncate max-w-[120px]">{new Date(exec.created_at).toLocaleTimeString()}</span>
+                                            </div>
+                                            <div className="text-muted-foreground">
+                                                {exec.row_count ? `${exec.row_count} rows` : '—'}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         )}
-
-                        {/* Execution History */}
-                        <div className="bg-card border border-border rounded-lg overflow-hidden">
-                            <div className="px-6 py-4 border-b border-border flex items-center gap-2">
-                                <Clock className="w-4 h-4" />
-                                <h3 className="font-semibold">Recent Executions</h3>
-                            </div>
-                            <div className="divide-y divide-border">
-                                {executions?.slice(0, 10).map(exec => (
-                                    <div key={exec.id}
-                                        className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-muted/50">
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            {exec.status === 'COMPLETED'
-                                                ? <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                                                : exec.status === 'FAILED'
-                                                    ? <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
-                                                    : <Activity className="w-4 h-4 text-blue-500 animate-pulse flex-shrink-0" />}
-                                            <div className="min-w-0">
-                                                <div className="font-medium text-sm">{exec.status}</div>
-                                                <div className="text-xs text-muted-foreground truncate">
-                                                    {new Date(exec.created_at).toLocaleString()}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="text-left sm:text-right text-xs">
-                                            <div>{exec.row_count ? `${exec.row_count.toLocaleString()} rows` : '-'}</div>
-                                            <div className="text-muted-foreground">
-                                                {exec.execution_time_ms ? `${(exec.execution_time_ms / 1000).toFixed(2)}s` : ''}
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                                {executions?.length === 0 && (
-                                    <div className="p-8 text-center text-muted-foreground">
-                                        No executions yet. Click "Run Agent" to see results here.
-                                    </div>
-                                )}
-                            </div>
-                        </div>
                     </div>
-
-                    {/* Right Column */}
-                    <div className="space-y-6">
-                        <div className="bg-card border border-border rounded-lg p-6">
-                            <h3 className="font-semibold mb-4 flex items-center gap-2">
-                                <FileText className="w-4 h-4" /> Configuration
-                            </h3>
-                            <div className="space-y-4 text-sm">
-                                <div>
-                                    <label className="text-muted-foreground block text-xs uppercase mb-1">Engine Type</label>
-                                    <div className="font-mono bg-secondary px-2 py-1 rounded w-fit">{agent.engine_type}</div>
-                                </div>
-                                <div>
-                                    <label className="text-muted-foreground block text-xs uppercase mb-1">Created At</label>
-                                    <div>{new Date(agent.created_at).toLocaleString()}</div>
-                                </div>
-                                <div className="pt-4 border-t border-border">
-                                    <label className="text-muted-foreground block text-xs uppercase mb-2">Workflow Graph</label>
-                                    <WorkflowGraph workflow={agent.workflow_definition} />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                 </div>
             </div>
         </div>

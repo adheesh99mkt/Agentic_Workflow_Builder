@@ -3,7 +3,7 @@
 
 Write-Host "Getting access token from Keycloak..." -ForegroundColor Cyan
 
-$response = Invoke-RestMethod -Uri "http://localhost:8080/realms/ai-platform/protocol/openid-connect/token" -Method Post -Body @{
+$response = Invoke-RestMethod -Uri "http://localhost:8081/realms/ai-platform/protocol/openid-connect/token" -Method Post -Body @
     client_id = "backend-client"
     client_secret = "se2j641SeUdDLDOW4r5wFSSBy6bljrXI"
     username = "testadmin"

@@ -134,7 +134,7 @@ After successful deployment:
 
 | Service | URL | Credentials |
 |---------|-----|-------------|
-| Keycloak Admin | http://localhost:8080 | admin/admin |
+| Keycloak Admin | http://localhost:8081 | admin/admin |
 | Backend API | http://localhost:8000 | OAuth2 protected |
 | Backend Docs | http://localhost:8000/docs | Swagger UI |
 | Frontend | http://localhost:3000 | User authentication |

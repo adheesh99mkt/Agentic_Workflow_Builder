@@ -30,21 +30,21 @@ const ProfessionalNode: React.FC<NodeProps<{ data: ProfessionalNodeData }>> = ({
   };
 
   return (
-    <div className="bg-card border border-border rounded-xl p-4 shadow-lg min-w-[220px]">
+    <div className="bg-card border border-border rounded-md p-4 shadow-lg min-w-[220px]">
       <Handle type="target" position={Position.Top} isConnectable={true} />
       
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-red-500/10 text-red-500">
+          <div className="p-1.5 rounded-md bg-red-500/10 text-red-500">
             <ShieldAlert className="w-4 h-4" />
           </div>
           <span className="font-semibold text-sm truncate max-w-[120px]">{data.data.label}</span>
         </div>
-        <div className={`w-3 h-3 rounded-full ${getStatusColor(data.data.status)}`}></div>
+        <div className={`w-3 h-3 rounded-md ${getStatusColor(data.data.status)}`}></div>
       </div>
       
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-xs px-2 py-1 rounded bg-secondary text-muted-foreground capitalize">
+        <span className="text-xs px-2 py-1 rounded-md bg-secondary text-muted-foreground capitalize">
           professional
         </span>
         <div className="ml-auto">

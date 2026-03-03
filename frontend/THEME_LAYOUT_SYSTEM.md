@@ -151,7 +151,7 @@ const SettingsPanel = () => {
 const ThemePreview = ({ theme }: { theme: ThemeConfig }) => {
   return (
     <div 
-      className="p-4 rounded-lg"
+      className="p-4 rounded-md"
       style={{
         backgroundColor: `hsl(${theme.colors.background.h}, ${theme.colors.background.s}%, ${theme.colors.background.l}%)`,
         color: `hsl(${theme.colors.foreground.h}, ${theme.colors.foreground.s}%, ${theme.colors.foreground.l}%)`

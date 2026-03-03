@@ -10,7 +10,7 @@ export default function Unauthorized() {
             <div className="max-w-md w-full px-4 sm:px-6 py-8 text-center">
                 {/* Icon */}
                 <div className="flex justify-center mb-6">
-                    <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center">
+                    <div className="w-20 h-20 bg-destructive/10 rounded-md flex items-center justify-center">
                         <ShieldX className="w-10 h-10 text-destructive" />
                     </div>
                 </div>

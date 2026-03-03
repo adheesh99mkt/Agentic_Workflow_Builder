@@ -37,7 +37,7 @@ const TextColorDemo = () => {
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Theme information */}
-        <div className="space-y-3 p-4 rounded-lg border border-border">
+        <div className="space-y-3 p-4 rounded-md border border-border">
           <h3 className="font-medium text-foreground mb-3">Current Theme</h3>
           <p className="text-primary">Name: {currentTheme.metadata.name}</p>
           <p className="text-secondary">ID: {currentTheme.metadata.id}</p>
@@ -46,7 +46,7 @@ const TextColorDemo = () => {
         </div>
         
         {/* Theme properties */}
-        <div className="space-y-3 p-4 rounded-lg border border-border">
+        <div className="space-y-3 p-4 rounded-md border border-border">
           <h3 className="font-medium text-foreground mb-3">Theme Properties</h3>
           <p className="text-primary">Primary color: {currentTheme.colors.primary.h}° {currentTheme.colors.primary.s}% {currentTheme.colors.primary.l}%</p>
           <p className="text-secondary">Background: {currentTheme.colors.background.h}° {currentTheme.colors.background.s}% {currentTheme.colors.background.l}%</p>
@@ -69,24 +69,24 @@ const TextColorDemo = () => {
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-        <div className="p-4 rounded-lg bg-primary">
+        <div className="p-4 rounded-md bg-primary">
           <p className="text-inverse">Primary Background - Text Inverse for readability</p>
         </div>
         
-        <div className="p-4 rounded-lg bg-success">
+        <div className="p-4 rounded-md bg-success">
           <p className="text-inverse">Success Background - Text Inverse works on different colors</p>
         </div>
         
-        <div className="p-4 rounded-lg bg-warning">
+        <div className="p-4 rounded-md bg-warning">
           <p className="text-warning-foreground">Warning Background - Proper foreground color</p>
         </div>
         
-        <div className="p-4 rounded-lg bg-error">
+        <div className="p-4 rounded-md bg-error">
           <p className="text-error-foreground">Error Background - Consistent color scheme</p>
         </div>
       </div>
       
-      <div className="mt-6 p-4 rounded-lg bg-muted border border-border">
+      <div className="mt-6 p-4 rounded-md bg-muted border border-border">
         <h3 className="font-medium text-foreground mb-2">Theme Reactivity</h3>
         <p className="text-muted-foreground text-sm">
           This component automatically updates when themes change, 

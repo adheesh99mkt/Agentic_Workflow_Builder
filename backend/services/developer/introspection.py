@@ -173,18 +173,10 @@ class IntrospectionService:
                     "target_column": row['foreign_column_name']
                 }
 
-            # 6. Build JSON Structure
-            schema_metadata = {"tables": {}, "views": {}}
+            # 6. Build JSON Structure - VIEWS ONLY (NOT TABLES)
+            schema_metadata = {"views": {}}  # Only views, no tables
             
-            # Initialize tables
-            for t_row in tables_rows:
-                t_name = t_row['table_name']
-                schema_metadata["tables"][t_name] = {
-                    "description": t_row['description'] or "",
-                    "columns": {}
-                }
-            
-            # Initialize views
+            # Initialize views only - ignore tables for view-only access
             for v_row in views_rows:
                 v_name = v_row['table_name']
                 schema_metadata["views"][v_name] = {
@@ -192,15 +184,12 @@ class IntrospectionService:
                     "columns": {}
                 }
             
-            # Populate columns for both tables and views
+            # Populate columns for views only
             for c_row in columns_rows:
                 t_name = c_row['table_name']
                 
-                # Add to tables if it exists
-                if t_name in schema_metadata["tables"]:
-                    target_section = schema_metadata["tables"]
-                # Add to views if it exists
-                elif t_name in schema_metadata["views"]:
+                # Add to views only
+                if t_name in schema_metadata["views"]:
                     target_section = schema_metadata["views"]
                 else:
                     continue

@@ -15,6 +15,7 @@ import {
 import { ChevronDown, ChevronUp, ChevronsUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
+import Loader from "./loader";
 
 // ============================================================
 // Table Props with Pagination
@@ -101,7 +102,7 @@ function Table<T>({
             {/* Table Container */}
             <div
                 className={cn(
-                    "w-full overflow-auto rounded-lg",
+                    "w-full overflow-auto rounded-md",
                     bordered && "border border-slate-200 dark:border-slate-700"
                 )}
                 style={{ maxHeight }}
@@ -156,10 +157,8 @@ function Table<T>({
                                     colSpan={columns.length}
                                     className="px-4 py-12 text-center text-slate-600 dark:text-slate-400"
                                 >
-                                    <div className="flex items-center justify-center gap-3">
-                                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-                                        <span>Loading...</span>
-                                    </div>
+                                    <Loader message="Loading..." submessage="Please wait..." />
+
                                 </td>
                             </tr>
                         ) : table.getRowModel().rows.length === 0 ? (

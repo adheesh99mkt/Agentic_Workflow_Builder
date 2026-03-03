@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Keycloak admin credentials
-KEYCLOAK_URL = os.getenv("KEYCLOAK_URL", "http://localhost:8080")
+KEYCLOAK_URL = os.getenv("KEYCLOAK_URL", "http://localhost:8081")
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = os.getenv("KEYCLOAK_ADMIN_PASSWORD", "admin123")
 
@@ -70,10 +70,12 @@ def setup_keycloak():
                 "publicClient": True,
                 "redirectUris": [
                     "http://localhost:3000/*",
+                    "http://localhost:3001/*",
                     "http://localhost:5173/*"
                 ],
                 "webOrigins": [
                     "http://localhost:3000",
+                    "http://localhost:3001",
                     "http://localhost:5173"
                 ],
                 "protocol": "openid-connect",

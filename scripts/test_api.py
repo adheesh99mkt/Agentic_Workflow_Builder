@@ -15,7 +15,7 @@ from pathlib import Path
 
 # Configuration
 BASE_URL = "http://localhost:8000"
-KEYCLOAK_URL = "http://localhost:8080"
+KEYCLOAK_URL = "http://localhost:8081"
 REALM = "ai-platform"
 
 # Test workspace configuration
@@ -347,7 +347,7 @@ To run the full test:
    python setup_keycloak.py
 
 2. Create a test user in Keycloak admin console:
-   - Go to http://localhost:8080
+   - Go to http://localhost:8081
    - Login with admin/admin123
    - Go to realm 'ai-platform'
    - Create a user
